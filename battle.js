@@ -56,6 +56,15 @@ export class Battle {
       bladedancer: {
         idle: new Image(),
         attack: new Image()
+      },
+      orcwarrior: {
+        idle: new Image(),
+        attack: new Image(),
+        attack2: new Image()
+      },
+      orcshaman: {
+        idle: new Image(),
+        attack: new Image()
       }
     };
     
@@ -71,6 +80,13 @@ export class Battle {
     this.sprites.ranger.attack.src = 'elfarcher-attack.png';
     this.sprites.bladedancer.idle.src = 'bladedancer.png';
     this.sprites.bladedancer.attack.src = 'bladedancer-attack.png';
+
+    // Add new orc sprites
+    this.sprites.orcwarrior.idle.src = 'orcwarrior.png';
+    this.sprites.orcwarrior.attack.src = 'orcwarrior-attack.png';
+    this.sprites.orcwarrior.attack2.src = 'orcwarrior-attack2.png';
+    this.sprites.orcshaman.idle.src = 'orcshaman.png';
+    this.sprites.orcshaman.attack.src = 'orcshaman-attack.png';
 
     // Double sprite sizes
     this.spriteSize = {
@@ -437,8 +453,10 @@ export class Battle {
         const isCrossbowman = unit.name === "Crossbowman";
         const isRanger = unit.name === "Ranger";
         const isBladedancer = unit.name === "Bladedancer";
-        
-        if (isKnight || isCrossbowman || isRanger || isBladedancer) {
+        const isBerserker = unit.name === "Berserker";
+        const isShaman = unit.name === "Shaman";
+
+        if (isKnight || isCrossbowman || isRanger || isBladedancer || isBerserker || isShaman) {
           // Determine which sprite to use
           let sprite;
           if (isKnight) {
@@ -469,12 +487,32 @@ export class Battle {
                 sprite = this.sprites.ranger.attack;
               }
             }
-          } else { // isBladedancer
+          } else if (isBladedancer) {
             sprite = this.sprites.bladedancer.idle;
             if (unit.currentAction) {
               const timeToComplete = unit.currentAction.duration - unit.currentAction.progress;
               if (timeToComplete <= 0.4 && (unit.currentAction.name === "Swift Strike" || unit.currentAction.name === "Nature's Fury")) {
                 sprite = this.sprites.bladedancer.attack;
+              }
+            }
+          } else if (isBerserker) {
+            sprite = this.sprites.orcwarrior.idle;
+            if (unit.currentAction) {
+              const timeToComplete = unit.currentAction.duration - unit.currentAction.progress;
+              if (timeToComplete <= 0.4) {
+                if (unit.currentAction.name === "Rage Strike") {
+                  sprite = this.sprites.orcwarrior.attack;
+                } else if (unit.currentAction.name === "Blood Frenzy") {
+                  sprite = this.sprites.orcwarrior.attack2;
+                }
+              }
+            }
+          } else if (isShaman) {
+            sprite = this.sprites.orcshaman.idle;
+            if (unit.currentAction) {
+              const timeToComplete = unit.currentAction.duration - unit.currentAction.progress;
+              if (timeToComplete <= 0.4 && (unit.currentAction.name === "Lightning Bolt" || unit.currentAction.name === "Chain Lightning")) {
+                sprite = this.sprites.orcshaman.attack;
               }
             }
           }
