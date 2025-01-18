@@ -76,10 +76,13 @@ export class Battle {
       }
     };
     
-    // Load sprites with .webp extension
+    // Add a loading promise
+    this.loadingPromise = this.loadSprites();
+
+    // Now set all sprite sources
     this.sprites.knight.idle.src = 'swordman.webp';
     this.sprites.knight.attack.src = 'swordman-attack.webp';
-    this.sprites.knight.shield.src = 'swordman-shield.webp';  
+    this.sprites.knight.shield.src = 'swordman-shield.webp';
     this.sprites.crossbowman.idle.src = 'crossbowman.webp';
     this.sprites.crossbowman.attack.src = 'crossbowman-attack.webp';
     this.sprites.ranger.idle.src = 'elfarcher.webp';
@@ -106,8 +109,6 @@ export class Battle {
     // Setup HUD toggle
     this.setupHUDToggle();
 
-    // Add a loading promise
-    this.loadingPromise = this.loadSprites();
   }
 
   loadSprites() {
