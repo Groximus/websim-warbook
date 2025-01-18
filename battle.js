@@ -663,7 +663,7 @@ export class Battle {
           this.ctx.fillText(effectsText, unit.x, textY);
         }
 
-        // Health bar adjusted for unit size
+        // Health bar
         const healthPercent = unit.stats.health / unit.stats.baseHealth;
         const healthBarWidth = 60 * sizeScale;
         const healthBarHeight = 8;
@@ -673,8 +673,9 @@ export class Battle {
         this.ctx.fillStyle = '#500';
         this.ctx.fillRect(unit.x - healthBarWidth/2, healthBarY, healthBarWidth, healthBarHeight);
         
-        // Health bar fill
-        this.ctx.fillStyle = '#f00';
+        // Health bar fill - green for player units, red for AI units
+        const side = this.gameState.activeUnits.player.includes(unit) ? 'player' : 'ai';
+        this.ctx.fillStyle = side === 'player' ? '#00f000' : '#f00';
         this.ctx.fillRect(
           unit.x - healthBarWidth/2, 
           healthBarY,

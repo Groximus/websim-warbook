@@ -17,9 +17,10 @@ const ABILITIES = {
   tailSwipe: { name: "Tail Swipe", chance: 40, damage: 25, type: "physical", areaEffect: true }
 };
 
-const createUnit = (name, cost, stats, abilities) => ({
+const createUnit = (name, cost, stats, abilities, level = 1) => ({
   name,
   cost,
+  level,
   stats: {
     ...stats,
     possibleActions: abilities.map(ability => ({ ...ABILITIES[ability] }))
@@ -57,7 +58,7 @@ export const UNITS = {
       range: 100,
       size: "medium",
       chargeBonus: 0
-    }, ["charge", "thrust"])
+    }, ["charge", "thrust"], 2)
   },
   orc: {
     melee: createUnit("Berserker", 100, {
@@ -109,6 +110,6 @@ export const UNITS = {
       protection: 25,
       range: 80,
       size: "medium"
-    }, ["walk", "clawAttack", "tailSwipe"])
+    }, ["walk", "clawAttack", "tailSwipe"], 2)
   }
 };

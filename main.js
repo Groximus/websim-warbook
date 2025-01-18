@@ -94,6 +94,7 @@ function setupRecruitmentPhase() {
     };
 
     return `${unit.name}
+Level: ${unit.level}
 Size: ${stats.size}
 Movement Speed: ${stats.movementSpeed}
 Health: ${stats.baseHealth}
@@ -247,6 +248,7 @@ function setupEnemySelection() {
         };
 
         return `${unit.name}
+Level: ${unit.level}
 Size: ${stats.size}
 Movement Speed: ${stats.movementSpeed}
 Health: ${stats.baseHealth}
