@@ -105,20 +105,50 @@ export class Battle {
 
     // Setup HUD toggle
     this.setupHUDToggle();
+
+    // Add a loading promise
+    this.loadingPromise = this.loadSprites();
   }
 
-  setupHUDToggle() {
-    const hudToggle = document.getElementById('hud-toggle');
-    hudToggle.addEventListener('click', () => {
-      this.showHUD = !this.showHUD;
-      hudToggle.textContent = `Show HUD: ${this.showHUD ? 'ON' : 'OFF'}`;
+  loadSprites() {
+    return new Promise((resolve, reject) => {
+      const totalSprites = Object.values(this.sprites).reduce(
+        (count, variants) => count + Object.keys(variants).length, 
+        0
+      );
+      let loadedSprites = 0;
+
+      const checkAllLoaded = () => {
+        loadedSprites++;
+        if (loadedSprites === totalSprites) {
+          resolve();
+        }
+      };
+
+      // Load all sprites with error handling
+      for (const unitType in this.sprites) {
+        for (const state in this.sprites[unitType]) {
+          const img = this.sprites[unitType][state];
+          img.onload = checkAllLoaded;
+          img.onerror = (e) => {
+            console.error(`Failed to load sprite: ${unitType}-${state}`, e);
+            checkAllLoaded(); // Count failed loads to avoid hanging
+          };
+        }
+      }
     });
   }
 
-  start() {
-    this.gameState.prepareSpawnQueues();
-    this.scheduleSpawns();
-    this.animate();
+  async start() {
+    // Wait for all sprites to load before starting
+    try {
+      await this.loadingPromise;
+      this.gameState.prepareSpawnQueues();
+      this.scheduleSpawns();
+      this.animate(0);
+    } catch (error) {
+      console.error('Failed to load sprites:', error);
+    }
   }
 
   scheduleSpawns() {
@@ -878,5 +908,13 @@ export class Battle {
         this.ctx.globalAlpha = 1;
       }
     }
+  }
+
+  setupHUDToggle() {
+    const hudToggle = document.getElementById('hud-toggle');
+    hudToggle.addEventListener('click', () => {
+      this.showHUD = !this.showHUD;
+      hudToggle.textContent = `Show HUD: ${this.showHUD ? 'ON' : 'OFF'}`;
+    });
   }
 }
