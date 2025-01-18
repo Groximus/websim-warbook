@@ -18,8 +18,9 @@ export class GameState {
 
   setPlayerFaction(faction) {
     this.playerFaction = faction;
-    const availableFactions = ['human', 'orc', 'elf'].filter(f => f !== faction);
-    this.aiFaction = availableFactions[Math.floor(Math.random() * availableFactions.length)];
+    // Allow AI to pick any faction including player's faction
+    const allFactions = ['human', 'orc', 'elf'];
+    this.aiFaction = allFactions[Math.floor(Math.random() * allFactions.length)];
   }
 
   recruitUnit(unitType, isAI = false) {
