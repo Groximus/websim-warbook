@@ -18,11 +18,11 @@ export class GameState {
 
   setPlayerFaction(faction) {
     this.playerFaction = faction;
-    const allFactions = ['human', 'orc', 'elf'];
-    this.aiFaction = allFactions[Math.floor(Math.random() * allFactions.length)];
   }
 
-  setAIArmy(army) {
+  setAIArmy(army, faction) {
+    // Store the AI faction
+    this.aiFaction = faction;
     // Deep copy of AI units to ensure each unit has independent stats
     this.aiUnits = army.map(unit => this.deepCopyUnit(unit));
   }

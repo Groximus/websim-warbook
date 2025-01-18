@@ -568,29 +568,33 @@ export class Battle {
 
       // Only draw HUD elements if showHUD is true
       if (this.showHUD) {
-        // Draw effects
-        if (unit.effects.length > 0) {
+        // Draw effects and current action
+        if (unit.currentAction || unit.effects.length > 0) {
           let textY = unit.y - 60;
-          const effectsText = unit.effects.map(e => e.name).join(', ');
-          this.ctx.fillStyle = '#ff0';
-          this.ctx.font = '24px Arial';
-          this.ctx.textAlign = 'center';
-          this.ctx.fillText(effectsText, unit.x, textY);
-          textY += 30;
           
-          // Action text
+          // Draw current action text first
           const actionText = unit.currentAction ? unit.currentAction.name : "Idle";
           this.ctx.fillStyle = '#fff';
           this.ctx.font = '24px Arial';
           this.ctx.textAlign = 'center';
           this.ctx.fillText(actionText, unit.x, textY);
+          textY += 30;
+          
+          // Draw effects text if any
+          if (unit.effects.length > 0) {
+            const effectsText = unit.effects.map(e => e.name).join(', ');
+            this.ctx.fillStyle = '#ff0';
+            this.ctx.font = '24px Arial';
+            this.ctx.textAlign = 'center';
+            this.ctx.fillText(effectsText, unit.x, textY);
+          }
         }
 
         // Health bar
         const healthPercent = unit.stats.health / unit.stats.baseHealth;
         const healthBarWidth = 60;
         const healthBarHeight = 8;
-        const healthBarY = unit.y - 50;
+        const healthBarY = unit.y - 40;
 
         // Health bar background
         this.ctx.fillStyle = '#500';
@@ -608,7 +612,7 @@ export class Battle {
         // Action progress bar
         if (unit.currentAction && unit.currentAction.name !== "Walk") {
           const actionPercent = unit.currentAction.progress / unit.currentAction.duration;
-          const actionBarY = unit.y - 40;
+          const actionBarY = healthBarY + 10;
           
           // Action bar background
           this.ctx.fillStyle = '#553300';
