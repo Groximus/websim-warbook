@@ -25,7 +25,8 @@ export class Battle {
       "Nature's Fury": 2.8,
       "Precise Shot": 1.8,
       "Poison Arrow": 2.4,
-      "Chain Lightning": 2.2
+      "Chain Lightning": 2.2,
+      "Thrust": 1.8
     };
 
     // Add effect durations
@@ -37,6 +38,9 @@ export class Battle {
     // Add action check timer
     this.actionCheckInterval = 100; // 100ms
     this.lastActionCheck = {}; // Track last check time for each unit
+
+    // Add charge damage multiplier tracking
+    this.chargeDamageMultipliers = new Map();
 
     // Update sprite loading section
     this.sprites = {
@@ -183,17 +187,17 @@ export class Battle {
     // Update effects
     this.updateEffects(unit, deltaTime);
 
-    // Handle charging damage bonus
-    if (unit.currentAction && unit.currentAction.name === "Charge") {
-      unit.stats.chargeDamageBonus = (unit.stats.chargeDamageBonus || 0) + (10 * deltaTime);
-    } else {
-      unit.stats.chargeDamageBonus = 0;
-    }
-
     // Check for new target every 100ms
     if (this.lastActionCheck[unit] >= this.actionCheckInterval) {
       unit.currentTarget = this.findTarget(unit);
       this.lastActionCheck[unit] = 0;
+
+      // Handle charge damage multiplier
+      if (unit.name === "Lancer" && unit.currentAction?.name === "Charge") {
+        let multiplier = this.chargeDamageMultipliers.get(unit) || 1.0;
+        multiplier += 0.1; // 10% increase every 100ms
+        this.chargeDamageMultipliers.set(unit, multiplier);
+      }
     }
 
     if (unit.currentTarget) {
@@ -203,9 +207,13 @@ export class Battle {
       const effectiveRange = unit.stats.range + this.getUnitRadius(unit);
       
       if (dist > unit.stats.range) {
-        this.moveTowardsTarget(unit, deltaTime);
-        // Set Charge action for Lancer instead of Walk
-        unit.currentAction = { name: unit.name === "Lancer" ? "Charge" : "Walk" };
+        if (unit.name === "Lancer") {
+          this.moveTowardsTarget(unit, deltaTime);
+          unit.currentAction = { name: "Charge" };
+        } else {
+          this.moveTowardsTarget(unit, deltaTime);
+          unit.currentAction = { name: "Walk" };
+        }
       } else {
         if (!unit.currentAction || unit.currentAction.name === "Walk" || unit.currentAction.name === "Charge") {
           this.selectNewAction(unit);
@@ -224,6 +232,14 @@ export class Battle {
                 effect: unit.currentAction.effect,
                 chainDamage: unit.currentAction.chainDamage
               };
+
+              // Apply charge multiplier for Lancer's Thrust
+              if (unit.name === "Lancer" && unit.currentAction.name === "Thrust") {
+                const chargeMultiplier = this.chargeDamageMultipliers.get(unit) || 1.0;
+                actionEffect.damage *= chargeMultiplier;
+                // Reset multiplier after attack
+                this.chargeDamageMultipliers.set(unit, 1.0);
+              }
               
               if (actionEffect.chainDamage) {
                 // Handle Chain Lightning
@@ -282,12 +298,6 @@ export class Battle {
             this.lastActionCheck[unit] = this.actionCheckInterval;
           }
         }
-      }
-
-      // When calculating damage, add the charge bonus for Lancer's Thrust
-      if (unit.currentAction && unit.currentAction.damage && unit.currentTarget && unit.name === "Lancer") {
-        const chargeBonus = 1 + (unit.stats.chargeDamageBonus / 100);
-        unit.currentAction.damage *= chargeBonus;
       }
     }
 
@@ -370,7 +380,7 @@ export class Battle {
     if (dist <= unit.stats.range) {
       // Create a copy of possible actions to avoid reference sharing
       const actions = unit.stats.possibleActions
-        .filter(a => a.name !== "Walk" && a.name !== "Charge")
+        .filter(a => a.name !== "Walk")
         .map(action => ({...action})); // Create new object for each action
       
       let totalChance = 0;
@@ -390,7 +400,7 @@ export class Battle {
     }
     
     // Default to walk if no action selected or out of range
-    unit.currentAction = { name: unit.name === "Lancer" ? "Charge" : "Walk" };
+    unit.currentAction = { name: "Walk" };
   }
 
   updateEffects(unit, deltaTime) {
@@ -530,9 +540,8 @@ export class Battle {
       const isBerserker = unit.name === "Berserker";
       const isShaman = unit.name === "Shaman";
       const isLancer = unit.name === "Lancer";
-
+      
       if (isKnight || isCrossbowman || isRanger || isBladedancer || isBerserker || isShaman || isLancer) {
-        // Determine which sprite to use
         let sprite;
         if (isKnight) {
           sprite = this.sprites.knight.idle;
@@ -681,16 +690,6 @@ export class Battle {
             healthBarWidth * actionPercent,
             healthBarHeight
           );
-        }
-
-        // If Lancer, display charge bonus
-        if (unit.name === "Lancer" && unit.stats.chargeDamageBonus > 0) {
-          textY += 30;
-          const chargeText = `Charge: +${Math.floor(unit.stats.chargeDamageBonus)}%`;
-          this.ctx.fillStyle = '#ff0';
-          this.ctx.font = '24px Arial';
-          this.ctx.textAlign = 'center';
-          this.ctx.fillText(chargeText, unit.x, textY);
         }
       }
     }
