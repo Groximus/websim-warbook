@@ -30,6 +30,9 @@ export class Battle {
     // Add action check timer
     this.actionCheckInterval = 100; // 100ms
     this.lastActionCheck = {}; // Track last check time for each unit
+
+    // Add effects tracking
+    this.effects = new Map(); // Map to store effects per unit
   }
 
   start() {
@@ -214,6 +217,14 @@ export class Battle {
   }
 
   performAction(unit, deltaTime) {
+    // Handle status effects
+    this.updateEffects(unit, deltaTime);
+
+    // If unit is stunned, don't progress action
+    if (this.hasEffect(unit, 'stun')) {
+      return;
+    }
+
     if (unit.currentAction && unit.currentAction.name !== "Walk") {
       // Update action progress
       unit.currentAction.progress += deltaTime;
@@ -224,6 +235,11 @@ export class Battle {
         if (unit.currentAction.damage && unit.currentTarget) {
           const damage = this.calculateDamage(unit.currentAction, unit.currentTarget);
           unit.currentTarget.stats.health -= damage;
+
+          // Apply effects
+          if (unit.currentAction.effect) {
+            this.applyEffect(unit.currentTarget, unit.currentAction.effect);
+          }
           
           if (unit.currentTarget.stats.health <= 0) {
             this.removeUnit(unit.currentTarget);
@@ -235,6 +251,80 @@ export class Battle {
         // Reset action check timer to allow immediate new action selection
         this.lastActionCheck[unit] = this.actionCheckInterval;
       }
+    }
+  }
+
+  applyEffect(unit, effectType) {
+    if (!this.effects.has(unit)) {
+      this.effects.set(unit, new Map());
+    }
+    
+    const unitEffects = this.effects.get(unit);
+    
+    switch (effectType) {
+      case 'stun':
+        unitEffects.set('stun', {
+          duration: 1,
+          remaining: 1
+        });
+        break;
+      case 'poison':
+        unitEffects.set('poison', {
+          duration: 3,
+          remaining: 3,
+          damagePerSecond: 5
+        });
+        break;
+    }
+  }
+
+  updateEffects(unit, deltaTime) {
+    if (!this.effects.has(unit)) return;
+    
+    const unitEffects = this.effects.get(unit);
+    
+    for (const [effect, data] of unitEffects.entries()) {
+      data.remaining -= deltaTime;
+      
+      if (data.remaining <= 0) {
+        unitEffects.delete(effect);
+        continue;
+      }
+      
+      // Handle ongoing effect impacts
+      switch (effect) {
+        case 'poison':
+          unit.stats.health -= data.damagePerSecond * deltaTime;
+          if (unit.stats.health <= 0) {
+            this.removeUnit(unit);
+            return;
+          }
+          break;
+      }
+    }
+    
+    if (unitEffects.size === 0) {
+      this.effects.delete(unit);
+    }
+  }
+
+  hasEffect(unit, effectType) {
+    return this.effects.has(unit) && this.effects.get(unit).has(effectType);
+  }
+
+  getActiveEffects(unit) {
+    if (!this.effects.has(unit)) return [];
+    return Array.from(this.effects.get(unit).keys());
+  }
+
+  removeUnit(unit) {
+    const side = unit.side;
+    const index = this.gameState.activeUnits[side].indexOf(unit);
+    if (index > -1) {
+      this.gameState.activeUnits[side].splice(index, 1);
+      // Clean up the action check timer and effects for the removed unit
+      delete this.lastActionCheck[unit];
+      this.effects.delete(unit);
     }
   }
 
@@ -269,16 +359,6 @@ export class Battle {
     return action.damage * (1 - reduction / 100);
   }
 
-  removeUnit(unit) {
-    const side = unit.side;
-    const index = this.gameState.activeUnits[side].indexOf(unit);
-    if (index > -1) {
-      this.gameState.activeUnits[side].splice(index, 1);
-      // Clean up the action check timer for the removed unit
-      delete this.lastActionCheck[unit];
-    }
-  }
-
   getDistance(unit1, unit2) {
     const dx = unit2.x - unit1.x;
     const dy = unit2.y - unit1.y;
@@ -299,42 +379,58 @@ export class Battle {
         this.ctx.arc(unit.x, unit.y, 10, 0, Math.PI * 2);
         this.ctx.fill();
 
+        const baseY = unit.y - 25;
+        let currentY = baseY;
+
         // Health bar
         const healthPercent = unit.stats.health / unit.stats.baseHealth;
-        const healthBarWidth = 30;
-        const healthBarHeight = 4;
-        const healthBarY = unit.y - 25;
+        const barWidth = 30;
+        const barHeight = 4;
 
         // Health bar background
         this.ctx.fillStyle = '#500';
-        this.ctx.fillRect(unit.x - healthBarWidth/2, healthBarY, healthBarWidth, healthBarHeight);
+        this.ctx.fillRect(unit.x - barWidth/2, currentY, barWidth, barHeight);
         
         // Health bar fill
         this.ctx.fillStyle = '#f00';
         this.ctx.fillRect(
-          unit.x - healthBarWidth/2, 
-          healthBarY,
-          healthBarWidth * healthPercent,
-          healthBarHeight
+          unit.x - barWidth/2, 
+          currentY,
+          barWidth * healthPercent,
+          barHeight
         );
+
+        currentY += 5;
 
         // Action progress bar
         if (unit.currentAction && unit.currentAction.name !== "Walk") {
           const actionPercent = unit.currentAction.progress / unit.currentAction.duration;
-          const actionBarY = unit.y - 20;
           
           // Action bar background
           this.ctx.fillStyle = '#553300';
-          this.ctx.fillRect(unit.x - healthBarWidth/2, actionBarY, healthBarWidth, healthBarHeight);
+          this.ctx.fillRect(unit.x - barWidth/2, currentY, barWidth, barHeight);
           
           // Action bar fill
           this.ctx.fillStyle = '#ffaa00';
           this.ctx.fillRect(
-            unit.x - healthBarWidth/2,
-            actionBarY,
-            healthBarWidth * actionPercent,
-            healthBarHeight
+            unit.x - barWidth/2,
+            currentY,
+            barWidth * actionPercent,
+            barHeight
           );
+          
+          currentY += 5;
+        }
+
+        // Effects text
+        const effects = this.getActiveEffects(unit);
+        if (effects.length > 0) {
+          const effectsText = effects.join(', ');
+          this.ctx.fillStyle = '#ff00ff';
+          this.ctx.font = '12px Arial';
+          this.ctx.textAlign = 'center';
+          this.ctx.fillText(effectsText, unit.x, currentY);
+          currentY += 15;
         }
 
         // Action text
@@ -342,7 +438,7 @@ export class Battle {
         this.ctx.fillStyle = '#fff';
         this.ctx.font = '12px Arial';
         this.ctx.textAlign = 'center';
-        this.ctx.fillText(actionText, unit.x, unit.y - 30);
+        this.ctx.fillText(actionText, unit.x, currentY);
       }
     }
   }
