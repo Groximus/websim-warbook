@@ -76,6 +76,21 @@ function setupRecruitmentPhase() {
 
   function getUnitStatsText(unit) {
     const stats = unit.stats;
+    // Get action durations from Battle class
+    const actionDurations = {
+      "Slash": 2.0,
+      "Shield Bash": 2.4,
+      "Shoot": 1.6,
+      "Rage Strike": 1.8,
+      "Blood Frenzy": 3.0,
+      "Lightning Bolt": 2.2,
+      "Chain Lightning": 2.2,
+      "Swift Strike": 1.4,
+      "Nature's Fury": 2.8,
+      "Precise Shot": 1.8,
+      "Poison Arrow": 2.4
+    };
+
     return `${unit.name}
 Movement Speed: ${stats.movementSpeed}
 Health: ${stats.baseHealth}
@@ -87,6 +102,7 @@ Actions:
 ${stats.possibleActions.map(action => {
   if (action.name === 'Walk') return '';
   let text = `${action.name} (${action.chance}% chance)`;
+  if (actionDurations[action.name]) text += `\n  Duration: ${actionDurations[action.name]}s`;
   if (action.damage) text += `\n  Damage: ${action.damage}`;
   if (action.type) text += `\n  Type: ${action.type}`;
   if (action.effect) text += `\n  Effect: ${action.effect}`;
@@ -176,55 +192,68 @@ ${stats.possibleActions.map(action => {
 }
 
 function setupEnemySelection() {
-  const enemyArmies = document.querySelector('.enemy-armies');
-  enemyArmies.innerHTML = '';
-  updatePlayerArmyToolbar('enemy');
+    const enemyArmies = document.querySelector('.enemy-armies');
+    enemyArmies.innerHTML = '';
+    updatePlayerArmyToolbar('enemy');
+    let tooltip = null;
 
-  // Generate 3 different AI armies with random factions
-  const armies = [];
-  for (let i = 0; i < 3; i++) {
-    // Randomly select a faction for each army
-    const allFactions = ['human', 'orc', 'elf'];
-    const randomFaction = allFactions[Math.floor(Math.random() * allFactions.length)];
-    const army = generateAIArmy(randomFaction);
-    armies.push({ faction: randomFaction, units: army });
-    
-    const armyDiv = document.createElement('div');
-    armyDiv.className = 'enemy-army';
-    
-    // Count units by type
-    const unitCounts = {};
-    army.forEach(unit => {
-      unitCounts[unit.name] = (unitCounts[unit.name] || 0) + 1;
-    });
-    
-    // Display unit counts with sprites
-    Object.entries(unitCounts).forEach(([unitName, count]) => {
-      const unitCount = document.createElement('div');
-      unitCount.className = 'unit-count';
-      unitCount.innerHTML = `
-        <img src="${getUnitSprite(unitName)}">
-        <span>x${count}</span>
-      `;
-      armyDiv.appendChild(unitCount);
-    });
-    
-    const battleButton = document.createElement('button');
-    battleButton.textContent = 'Battle';
-    battleButton.addEventListener('click', () => {
-      gameState.setAIFaction(randomFaction);  // Set the chosen army's faction
-      gameState.setAIArmy(army);
-      enemySelect.classList.add('hidden');
-      battlePhase.classList.remove('hidden');
-      
-      const canvas = document.getElementById('battlefield');
-      battle = new Battle(canvas, gameState);
-      battle.start();
-    });
-    
-    armyDiv.appendChild(battleButton);
-    enemyArmies.appendChild(armyDiv);
-  }
+    // Generate 3 different AI armies with random factions
+    const armies = [];
+    for (let i = 0; i < 3; i++) {
+        // Randomly select a faction for each army
+        const allFactions = ['human', 'orc', 'elf'];
+        const randomFaction = allFactions[Math.floor(Math.random() * allFactions.length)];
+        const army = generateAIArmy(randomFaction);
+        armies.push({ faction: randomFaction, units: army });
+        
+        const armyDiv = document.createElement('div');
+        armyDiv.className = 'enemy-army';
+        
+        // Count units by type
+        const unitCounts = {};
+        army.forEach(unit => {
+            unitCounts[unit.name] = (unitCounts[unit.name] || 0) + 1;
+        });
+        
+        // Display unit counts with sprites
+        Object.entries(unitCounts).forEach(([unitName, count]) => {
+            const unitCount = document.createElement('div');
+            unitCount.className = 'unit-count';
+            const unitData = army.find(u => u.name === unitName);
+            
+            unitCount.innerHTML = `
+                <img src="${getUnitSprite(unitName)}">
+                <span>x${count}</span>
+            `;
+
+            // Add tooltip functionality
+            const unitImage = unitCount.querySelector('img');
+            unitImage.addEventListener('mousemove', (e) => showTooltip(e, unitData));
+            unitImage.addEventListener('mouseleave', () => {
+                if (tooltip) {
+                    tooltip.style.display = 'none';
+                }
+            });
+            
+            armyDiv.appendChild(unitCount);
+        });
+        
+        const battleButton = document.createElement('button');
+        battleButton.textContent = 'Battle';
+        battleButton.addEventListener('click', () => {
+            gameState.setAIFaction(randomFaction);  // Set the chosen army's faction
+            gameState.setAIArmy(army);
+            enemySelect.classList.add('hidden');
+            battlePhase.classList.remove('hidden');
+            
+            const canvas = document.getElementById('battlefield');
+            battle = new Battle(canvas, gameState);
+            battle.start();
+        });
+        
+        armyDiv.appendChild(battleButton);
+        enemyArmies.appendChild(armyDiv);
+    }
 }
 
 function generateAIArmy(faction) {
