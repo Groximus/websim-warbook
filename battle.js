@@ -65,10 +65,6 @@ export class Battle {
       orcshaman: {
         idle: new Image(),
         attack: new Image()
-      },
-      lancer: {
-        idle: new Image(),
-        attack: new Image()
       }
     };
     
@@ -92,10 +88,6 @@ export class Battle {
     this.sprites.orcshaman.idle.src = 'orcshaman.png';
     this.sprites.orcshaman.attack.src = 'orcshaman-attack.png';
 
-    // Load Lancer sprite
-    this.sprites.lancer.idle.src = 'Lancer.png';
-    this.sprites.lancer.attack.src = 'Lancer-attack.png';
-
     // Double sprite sizes
     this.spriteSize = {
       width: 64,   
@@ -107,10 +99,6 @@ export class Battle {
 
     // Setup HUD toggle
     this.setupHUDToggle();
-
-    // Add charge damage multiplier tracking
-    this.chargeDamageMultipliers = new Map();
-    this.lastChargeCheck = new Map();
   }
 
   setupHUDToggle() {
@@ -184,12 +172,6 @@ export class Battle {
   }
 
   updateUnit(unit, deltaTime) {
-    // Initialize charge tracking for Lancers
-    if (unit.name === "Lancer" && !this.chargeDamageMultipliers.has(unit)) {
-      this.chargeDamageMultipliers.set(unit, 1.0);
-      this.lastChargeCheck.set(unit, 0);
-    }
-
     // Initialize or update last action check time
     if (!this.lastActionCheck[unit]) {
       this.lastActionCheck[unit] = 0;
@@ -208,30 +190,17 @@ export class Battle {
     if (unit.currentTarget) {
       const dist = this.getDistance(unit, unit.currentTarget);
       
+      // Add unit radius to attack range to make it border-based
+      const effectiveRange = unit.stats.range + this.getUnitRadius(unit);
+      
       if (dist > unit.stats.range) {
-        // Special handling for Lancer's charge
-        if (unit.name === "Lancer") {
-          this.moveTowardsTarget(unit, deltaTime);
-          unit.currentAction = { name: "Charge" };
-          
-          // Update charge multiplier every 100ms
-          this.lastChargeCheck.set(unit, (this.lastChargeCheck.get(unit) || 0) + deltaTime * 1000);
-          if (this.lastChargeCheck.get(unit) >= 100) {
-            this.chargeDamageMultipliers.set(
-              unit,
-              this.chargeDamageMultipliers.get(unit) * 1.1
-            );
-            this.lastChargeCheck.set(unit, 0);
-          }
-        } else {
-          this.moveTowardsTarget(unit, deltaTime);
-          unit.currentAction = { name: "Walk" };
-        }
+        this.moveTowardsTarget(unit, deltaTime);
+        unit.currentAction = { name: "Walk" };
       } else {
-        if (!unit.currentAction || unit.currentAction.name === "Walk" || unit.currentAction.name === "Charge") {
+        if (!unit.currentAction || unit.currentAction.name === "Walk") {
           this.selectNewAction(unit);
         }
-        if (unit.currentAction && unit.currentAction.name !== "Walk" && unit.currentAction.name !== "Charge") {
+        if (unit.currentAction && unit.currentAction.name !== "Walk") {
           // Only progress action if unit is not stunned
           if (!this.hasEffect(unit, "stun")) {
             unit.currentAction.progress += deltaTime;
@@ -239,17 +208,8 @@ export class Battle {
           
           if (unit.currentAction.progress >= unit.currentAction.duration) {
             if (unit.currentAction.damage && unit.currentTarget) {
-              let finalDamage = unit.currentAction.damage;
-              
-              // Apply charge multiplier for Lancer's Thrust
-              if (unit.name === "Lancer" && unit.currentAction.name === "Thrust") {
-                finalDamage *= this.chargeDamageMultipliers.get(unit);
-                // Reset charge multiplier after attack
-                this.chargeDamageMultipliers.set(unit, 1.0);
-              }
-
               const actionEffect = {
-                damage: finalDamage,
+                damage: unit.currentAction.damage,
                 type: unit.currentAction.type,
                 effect: unit.currentAction.effect,
                 chainDamage: unit.currentAction.chainDamage
@@ -363,9 +323,9 @@ export class Battle {
   }
 
   keepUnitInBounds(unit) {
-    const UNIT_RADIUS = 20; 
-    unit.x = Math.max(UNIT_RADIUS, Math.min(this.canvas.width - UNIT_RADIUS, unit.x));
-    unit.y = Math.max(UNIT_RADIUS, Math.min(this.canvas.height - UNIT_RADIUS, unit.y));
+    const radius = this.getUnitRadius(unit);
+    unit.x = Math.max(radius, Math.min(this.canvas.width - radius, unit.x));
+    unit.y = Math.max(radius, Math.min(this.canvas.height - radius, unit.y));
   }
 
   moveTowardsTarget(unit, deltaTime) {
@@ -452,23 +412,19 @@ export class Battle {
     
     if (enemies.length === 0) return null;
     
-    // Find closest enemy within range
-    let bestTarget = null;
-    let closestDistance = Infinity;
+    // Find closest enemy
+    let closestEnemy = enemies[0];
+    let closestDistance = this.getDistance(unit, enemies[0]);
     
     for (const enemy of enemies) {
       const distance = this.getDistance(unit, enemy);
-      // Add 60 range bonus when targeting medium units
-      const rangeBonus = enemy.stats.size === "medium" ? 60 : 0;
-      const effectiveRange = unit.stats.range + rangeBonus;
-      
-      if (distance <= effectiveRange && distance < closestDistance) {
+      if (distance < closestDistance) {
         closestDistance = distance;
-        bestTarget = enemy;
+        closestEnemy = enemy;
       }
     }
     
-    return bestTarget;
+    return closestEnemy;
   }
 
   calculateDamage(action, target) {
@@ -494,7 +450,26 @@ export class Battle {
   getDistance(unit1, unit2) {
     const dx = unit2.x - unit1.x;
     const dy = unit2.y - unit1.y;
-    return Math.sqrt(dx * dx + dy * dy);
+    const centerDistance = Math.sqrt(dx * dx + dy * dy);
+    
+    // Get radius of each unit based on their size
+    const unit1Radius = this.getUnitRadius(unit1);
+    const unit2Radius = this.getUnitRadius(unit2);
+    
+    // Subtract both unit radii from center distance to get border-to-border distance
+    return Math.max(0, centerDistance - unit1Radius - unit2Radius);
+  }
+
+  getUnitRadius(unit) {
+    const baseRadius = 20; // Base radius for small units
+    switch(unit.stats.size) {
+      case "medium":
+        return baseRadius * 1.5;
+      case "big":
+        return baseRadius * 2;
+      default: // "small"
+        return baseRadius;
+    }
   }
 
   render() {
@@ -538,20 +513,11 @@ export class Battle {
       const isBladedancer = unit.name === "Bladedancer";
       const isBerserker = unit.name === "Berserker";
       const isShaman = unit.name === "Shaman";
-      const isLancer = unit.name === "Lancer";
-      
-      if (isKnight || isCrossbowman || isRanger || isBladedancer || isBerserker || isShaman || isLancer) {
+
+      if (isKnight || isCrossbowman || isRanger || isBladedancer || isBerserker || isShaman) {
         // Determine which sprite to use
         let sprite;
-        if (isLancer) {
-          sprite = this.sprites.lancer.idle;
-          if (unit.currentAction) {
-            const timeToComplete = unit.currentAction.duration - unit.currentAction.progress;
-            if (timeToComplete <= 0.4 && unit.currentAction.name === "Thrust") {
-              sprite = this.sprites.lancer.attack;
-            }
-          }
-        } else if (isKnight) {
+        if (isKnight) {
           sprite = this.sprites.knight.idle;
           if (unit.currentAction) {
             const timeToComplete = unit.currentAction.duration - unit.currentAction.progress;
@@ -674,7 +640,7 @@ export class Battle {
         );
 
         // Action progress bar adjusted for unit size
-        if (unit.currentAction && unit.currentAction.name !== "Walk" && unit.currentAction.name !== "Charge") {
+        if (unit.currentAction && unit.currentAction.name !== "Walk") {
           const actionPercent = unit.currentAction.progress / unit.currentAction.duration;
           const actionBarY = unit.y - (30 * sizeScale);
           
@@ -690,16 +656,6 @@ export class Battle {
             healthBarWidth * actionPercent,
             healthBarHeight
           );
-        }
-
-        // Add charge multiplier display for Lancer
-        if (unit.name === "Lancer" && unit.currentAction && unit.currentAction.name === "Charge") {
-          const multiplier = this.chargeDamageMultipliers.get(unit);
-          const multiplierText = `Charge: ${Math.round((multiplier - 1) * 100)}%`;
-          this.ctx.fillStyle = '#ff0';
-          this.ctx.font = '20px Arial';
-          this.ctx.textAlign = 'center';
-          this.ctx.fillText(multiplierText, unit.x, textY + 30);
         }
       }
     }
