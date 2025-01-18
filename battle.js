@@ -9,8 +9,23 @@ export class Battle {
     this.canvas.width = 1200;
     this.canvas.height = 600;
 
-    // Add timer for target updates
-    this.lastTargetUpdate = 0;
+    // Add default action durations
+    this.actionDurations = {
+      // Human
+      "Slash": 1.0,
+      "Shield Bash": 1.2,
+      "Shoot": 0.8,
+      // Orc
+      "Rage Strike": 0.9,
+      "Blood Frenzy": 1.5,
+      "Lightning Bolt": 1.1,
+      "Heal": 1.3,
+      // Elf
+      "Swift Strike": 0.7,
+      "Nature's Fury": 1.4,
+      "Precise Shot": 0.9,
+      "Poison Arrow": 1.2
+    };
   }
 
   start() {
@@ -70,48 +85,68 @@ export class Battle {
   }
 
   updateUnit(unit, deltaTime) {
-    // Check for closest target every second
-    const currentTime = performance.now();
-    if (currentTime - this.lastTargetUpdate > 1000) {  // 1 second passed
-      this.lastTargetUpdate = currentTime;
-      unit.currentTarget = this.findClosestTarget(unit);
+    if (!unit.currentTarget) {
+      unit.currentTarget = this.findTarget(unit);
     }
 
     if (unit.currentTarget) {
       const dist = this.getDistance(unit, unit.currentTarget);
       
-      // Update walk action chance based on range
-      const walkAction = unit.stats.possibleActions.find(a => a.name === "Walk");
-      if (walkAction) {
-        walkAction.chance = dist <= unit.stats.range ? 0 : 100;
-      }
-      
       if (dist > unit.stats.range) {
         this.moveTowardsTarget(unit, deltaTime);
+        unit.currentAction = { name: "Walk" };
       } else {
-        this.performAction(unit);
+        this.performAction(unit, deltaTime);
       }
     }
   }
 
-  findClosestTarget(unit) {
+  performAction(unit, deltaTime) {
+    if (!unit.currentAction) {
+      const actions = unit.stats.possibleActions.filter(a => a.name !== "Walk");
+      let totalChance = 0;
+      const roll = Math.random() * 100;
+
+      for (const action of actions) {
+        totalChance += action.chance;
+        if (roll <= totalChance) {
+          unit.currentAction = {
+            ...action,
+            duration: this.actionDurations[action.name],
+            progress: 0
+          };
+          break;
+        }
+      }
+    } else if (unit.currentAction.name !== "Walk") {
+      // Update action progress
+      unit.currentAction.progress += deltaTime;
+      
+      // When action completes
+      if (unit.currentAction.progress >= unit.currentAction.duration) {
+        // Apply damage
+        if (unit.currentAction.damage && unit.currentTarget) {
+          const damage = this.calculateDamage(unit.currentAction, unit.currentTarget);
+          unit.currentTarget.stats.health -= damage;
+          
+          if (unit.currentTarget.stats.health <= 0) {
+            this.removeUnit(unit.currentTarget);
+            unit.currentTarget = null;
+          }
+        }
+        // Clear the action
+        unit.currentAction = null;
+      }
+    }
+  }
+
+  findTarget(unit) {
     const enemySide = unit.side === 'player' ? 'ai' : 'player';
     const enemies = this.gameState.activeUnits[enemySide];
     
     if (enemies.length === 0) return null;
     
-    let closestEnemy = enemies[0];
-    let closestDistance = this.getDistance(unit, enemies[0]);
-    
-    for (let i = 1; i < enemies.length; i++) {
-      const distance = this.getDistance(unit, enemies[i]);
-      if (distance < closestDistance) {
-        closestDistance = distance;
-        closestEnemy = enemies[i];
-      }
-    }
-    
-    return closestEnemy;
+    return enemies[Math.floor(Math.random() * enemies.length)];
   }
 
   moveTowardsTarget(unit, deltaTime) {
@@ -123,32 +158,6 @@ export class Battle {
       const speed = unit.stats.movementSpeed * deltaTime;
       unit.x += (dx / distance) * speed;
       unit.y += (dy / distance) * speed;
-    }
-  }
-
-  performAction(unit) {
-    if (!unit.currentAction) {
-      const actions = unit.stats.possibleActions.filter(a => a.name !== "Walk");
-      let totalChance = 0;
-      const roll = Math.random() * 100;
-
-      for (const action of actions) {
-        totalChance += action.chance;
-        if (roll <= totalChance) {
-          unit.currentAction = {...action};
-          // Apply damage
-          if (action.damage) {
-            const damage = this.calculateDamage(action, unit.currentTarget);
-            unit.currentTarget.stats.health -= damage;
-            
-            if (unit.currentTarget.stats.health <= 0) {
-              this.removeUnit(unit.currentTarget);
-              unit.currentTarget = null;
-            }
-          }
-          break;
-        }
-      }
     }
   }
 
@@ -184,6 +193,7 @@ export class Battle {
       const color = side === 'player' ? '#90EE90' : '#8B0000';
       
       for (const unit of this.gameState.activeUnits[side]) {
+        // Draw unit
         this.ctx.fillStyle = color;
         this.ctx.beginPath();
         this.ctx.arc(unit.x, unit.y, 10, 0, Math.PI * 2);
@@ -191,10 +201,48 @@ export class Battle {
 
         // Health bar
         const healthPercent = unit.stats.health / unit.stats.baseHealth;
-        this.ctx.fillStyle = '#000';
-        this.ctx.fillRect(unit.x - 15, unit.y - 20, 30, 5);
-        this.ctx.fillStyle = '#0f0';
-        this.ctx.fillRect(unit.x - 15, unit.y - 20, 30 * healthPercent, 5);
+        const healthBarWidth = 30;
+        const healthBarHeight = 4;
+        const healthBarY = unit.y - 25;
+
+        // Health bar background
+        this.ctx.fillStyle = '#500';
+        this.ctx.fillRect(unit.x - healthBarWidth/2, healthBarY, healthBarWidth, healthBarHeight);
+        
+        // Health bar fill
+        this.ctx.fillStyle = '#f00';
+        this.ctx.fillRect(
+          unit.x - healthBarWidth/2, 
+          healthBarY,
+          healthBarWidth * healthPercent,
+          healthBarHeight
+        );
+
+        // Action progress bar
+        if (unit.currentAction && unit.currentAction.name !== "Walk") {
+          const actionPercent = unit.currentAction.progress / unit.currentAction.duration;
+          const actionBarY = unit.y - 20;
+          
+          // Action bar background
+          this.ctx.fillStyle = '#553300';
+          this.ctx.fillRect(unit.x - healthBarWidth/2, actionBarY, healthBarWidth, healthBarHeight);
+          
+          // Action bar fill
+          this.ctx.fillStyle = '#ffaa00';
+          this.ctx.fillRect(
+            unit.x - healthBarWidth/2,
+            actionBarY,
+            healthBarWidth * actionPercent,
+            healthBarHeight
+          );
+        }
+
+        // Action text
+        const actionText = unit.currentAction ? unit.currentAction.name : "Idle";
+        this.ctx.fillStyle = '#fff';
+        this.ctx.font = '12px Arial';
+        this.ctx.textAlign = 'center';
+        this.ctx.fillText(actionText, unit.x, unit.y - 30);
       }
     }
   }

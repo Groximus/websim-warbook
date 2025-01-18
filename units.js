@@ -6,6 +6,7 @@ export const UNITS = {
       stats: {
         movementSpeed: 120,
         health: 150,
+        baseHealth: 150,
         armor: 60,
         protection: 20,
         range: 20,
@@ -22,6 +23,7 @@ export const UNITS = {
       stats: {
         movementSpeed: 100,
         health: 100,
+        baseHealth: 100,
         armor: 30,
         protection: 10,
         range: 200,
@@ -39,6 +41,7 @@ export const UNITS = {
       stats: {
         movementSpeed: 140,
         health: 180,
+        baseHealth: 180,
         armor: 40,
         protection: 10,
         range: 25,
@@ -55,6 +58,7 @@ export const UNITS = {
       stats: {
         movementSpeed: 90,
         health: 90,
+        baseHealth: 90,
         armor: 20,
         protection: 40,
         range: 180,
@@ -73,6 +77,7 @@ export const UNITS = {
       stats: {
         movementSpeed: 150,
         health: 120,
+        baseHealth: 120,
         armor: 30,
         protection: 30,
         range: 30,
@@ -89,6 +94,7 @@ export const UNITS = {
       stats: {
         movementSpeed: 110,
         health: 95,
+        baseHealth: 95,
         armor: 25,
         protection: 25,
         range: 220,
