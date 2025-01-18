@@ -471,6 +471,19 @@ export class Battle {
       const side = this.gameState.activeUnits.player.includes(unit) ? 'player' : 'ai';
       const color = side === 'player' ? '#90EE90' : '#8B0000';
       
+      // Get size scaling factor based on unit size
+      let sizeScale = 1;
+      switch(unit.stats.size) {
+        case "medium":
+          sizeScale = 1.5;
+          break;
+        case "big":
+          sizeScale = 2;
+          break;
+        default: // "small"
+          sizeScale = 1;
+      }
+
       // Check unit type
       const isKnight = unit.name === "Knight";
       const isCrossbowman = unit.name === "Crossbowman";
@@ -540,11 +553,11 @@ export class Battle {
           }
         }
         
-        // Draw sprite
+        // Draw sprite with size scaling
         const flipX = side === 'ai' ? -1 : 1;
         this.ctx.save();
         this.ctx.translate(unit.x, unit.y);
-        this.ctx.scale(flipX, 1);
+        this.ctx.scale(flipX * sizeScale, sizeScale);
         this.ctx.drawImage(
           sprite,
           -this.spriteSize.width/2,
@@ -554,17 +567,17 @@ export class Battle {
         );
         this.ctx.restore();
       } else {
-        // Draw circle for other units
+        // Draw circle for other units with size scaling
         this.ctx.fillStyle = color;
         this.ctx.beginPath();
-        this.ctx.arc(unit.x, unit.y, 20, 0, Math.PI * 2);  
+        this.ctx.arc(unit.x, unit.y, 20 * sizeScale, 0, Math.PI * 2);  
         this.ctx.fill();
       }
 
       // Only draw HUD elements if showHUD is true
       if (this.showHUD) {
-        // Draw effects and action text
-        let textY = unit.y - 60;  // Start position for text
+        // Adjust text and health bar positions based on unit size
+        let textY = unit.y - (60 * sizeScale);
         
         // Action text
         const actionText = unit.currentAction ? unit.currentAction.name : "Idle";
@@ -585,11 +598,11 @@ export class Battle {
           this.ctx.fillText(effectsText, unit.x, textY);
         }
 
-        // Health bar
+        // Health bar adjusted for unit size
         const healthPercent = unit.stats.health / unit.stats.baseHealth;
-        const healthBarWidth = 60;
+        const healthBarWidth = 60 * sizeScale;
         const healthBarHeight = 8;
-        const healthBarY = unit.y - 40;  // Moved up to be below text
+        const healthBarY = unit.y - (40 * sizeScale);
 
         // Health bar background
         this.ctx.fillStyle = '#500';
@@ -604,10 +617,10 @@ export class Battle {
           healthBarHeight
         );
 
-        // Action progress bar
+        // Action progress bar adjusted for unit size
         if (unit.currentAction && unit.currentAction.name !== "Walk") {
           const actionPercent = unit.currentAction.progress / unit.currentAction.duration;
-          const actionBarY = unit.y - 30;  // Moved up to be below health bar
+          const actionBarY = unit.y - (30 * sizeScale);
           
           // Action bar background
           this.ctx.fillStyle = '#553300';

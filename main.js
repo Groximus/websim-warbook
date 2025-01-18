@@ -92,6 +92,7 @@ function setupRecruitmentPhase() {
     };
 
     return `${unit.name}
+Size: ${stats.size}
 Movement Speed: ${stats.movementSpeed}
 Health: ${stats.baseHealth}
 Armor: ${stats.armor}
@@ -224,6 +225,7 @@ function setupEnemySelection() {
         };
 
         return `${unit.name}
+Size: ${stats.size}
 Movement Speed: ${stats.movementSpeed}
 Health: ${stats.baseHealth}
 Armor: ${stats.armor}

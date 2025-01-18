@@ -9,7 +9,8 @@ export const UNITS = {
         baseHealth: 150,
         armor: 60,
         protection: 20,
-        range: 70,  
+        range: 70,
+        size: "medium",
         possibleActions: [
           { name: "Walk", chance: 100 },
           { name: "Slash", chance: 70, damage: 25, type: "physical" },
@@ -26,7 +27,8 @@ export const UNITS = {
         baseHealth: 100,
         armor: 30,
         protection: 10,
-        range: 250,  
+        range: 250,
+        size: "small",
         possibleActions: [
           { name: "Walk", chance: 100 },
           { name: "Shoot", chance: 80, damage: 35, type: "physical" }
@@ -44,7 +46,8 @@ export const UNITS = {
         baseHealth: 180,
         armor: 40,
         protection: 10,
-        range: 75,  
+        range: 75,
+        size: "big",
         possibleActions: [
           { name: "Walk", chance: 100 },
           { name: "Rage Strike", chance: 80, damage: 35, type: "physical" },
@@ -61,7 +64,8 @@ export const UNITS = {
         baseHealth: 90,
         armor: 20,
         protection: 40,
-        range: 230,  
+        range: 230,
+        size: "medium",
         possibleActions: [
           { name: "Walk", chance: 100 },
           { name: "Lightning Bolt", chance: 70, damage: 30, type: "magical" },
@@ -80,7 +84,8 @@ export const UNITS = {
         baseHealth: 120,
         armor: 30,
         protection: 30,
-        range: 80,  
+        range: 80,
+        size: "small",
         possibleActions: [
           { name: "Walk", chance: 100 },
           { name: "Swift Strike", chance: 90, damage: 20, type: "physical" },
@@ -97,7 +102,8 @@ export const UNITS = {
         baseHealth: 95,
         armor: 25,
         protection: 25,
-        range: 270,  
+        range: 270,
+        size: "small",
         possibleActions: [
           { name: "Walk", chance: 100 },
           { name: "Precise Shot", chance: 75, damage: 40, type: "physical" },
