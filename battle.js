@@ -142,7 +142,17 @@ export class Battle {
       currentTarget: null,
       currentAction: null,
       side,
-      effects: [] 
+      effects: [],
+      stats: {  
+        ...unit.stats,
+        health: unit.stats.health,
+        baseHealth: unit.stats.baseHealth,
+        movementSpeed: unit.stats.movementSpeed,
+        armor: unit.stats.armor,
+        protection: unit.stats.protection,
+        range: unit.stats.range,
+        possibleActions: unit.stats.possibleActions.map(action => ({...action}))
+      }
     };
     
     this.gameState.activeUnits[side].push(spawnedUnit);

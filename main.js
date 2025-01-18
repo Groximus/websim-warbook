@@ -109,14 +109,11 @@ function setupEnemySelection() {
   enemyArmies.innerHTML = '';
   updatePlayerArmyToolbar('enemy');
 
-  // Generate 3 different AI armies with random factions
+  // Generate 3 different AI armies
   const armies = [];
   for (let i = 0; i < 3; i++) {
-    // Randomly select a faction for each army
-    const allFactions = ['human', 'orc', 'elf'];
-    const randomFaction = allFactions[Math.floor(Math.random() * allFactions.length)];
-    const army = generateAIArmy(randomFaction);
-    armies.push({ faction: randomFaction, units: army });
+    const army = generateAIArmy();
+    armies.push(army);
     
     const armyDiv = document.createElement('div');
     armyDiv.className = 'enemy-army';
@@ -141,7 +138,6 @@ function setupEnemySelection() {
     const battleButton = document.createElement('button');
     battleButton.textContent = 'Battle';
     battleButton.addEventListener('click', () => {
-      gameState.setAIFaction(randomFaction);  // Set the chosen army's faction
       gameState.setAIArmy(army);
       enemySelect.classList.add('hidden');
       battlePhase.classList.remove('hidden');
@@ -156,13 +152,13 @@ function setupEnemySelection() {
   }
 }
 
-function generateAIArmy(faction) {
+function generateAIArmy() {
   const army = [];
   let gold = 1100;
-  const factionUnits = UNITS[faction];
+  const faction = UNITS[gameState.aiFaction];
   
   while (gold >= 100) {
-    const unitTypes = Object.values(factionUnits);
+    const unitTypes = Object.values(faction);
     const randomUnit = unitTypes[Math.floor(Math.random() * unitTypes.length)];
     if (gold >= randomUnit.cost) {
       army.push(randomUnit);
