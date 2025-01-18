@@ -34,7 +34,15 @@ export class GameState {
       } else {
         this.playerGold -= cost;
       }
-      units.push({...unitType});
+      // Create a deep copy of the unit type and its stats to avoid sharing references
+      const newUnit = {
+        ...unitType,
+        stats: {
+          ...unitType.stats,
+          possibleActions: unitType.stats.possibleActions.map(action => ({...action}))
+        }
+      };
+      units.push(newUnit);
       return true;
     }
     return false;
