@@ -69,24 +69,24 @@ export class Battle {
     };
     
     // Load existing sprites
-    this.sprites.knight.idle.src = 'swordman.png';
-    this.sprites.knight.attack.src = 'swordman-attack.png';
-    this.sprites.knight.shield.src = 'swordman-shield.png';  
-    this.sprites.crossbowman.idle.src = 'crossbowman.png';
-    this.sprites.crossbowman.attack.src = 'crossbowman-attack.png';
+    this.sprites.knight.idle.src = 'swordman.webp';
+    this.sprites.knight.attack.src = 'swordman-attack.webp';
+    this.sprites.knight.shield.src = 'swordman-shield.webp';  
+    this.sprites.crossbowman.idle.src = 'crossbowman.webp';
+    this.sprites.crossbowman.attack.src = 'crossbowman-attack.webp';
 
     // Add new sprites
-    this.sprites.ranger.idle.src = 'elfarcher.png';
-    this.sprites.ranger.attack.src = 'elfarcher-attack.png';
-    this.sprites.bladedancer.idle.src = 'bladedancer.png';
-    this.sprites.bladedancer.attack.src = 'bladedancer-attack.png';
+    this.sprites.ranger.idle.src = 'elfarcher.webp';
+    this.sprites.ranger.attack.src = 'elfarcher-attack.webp';
+    this.sprites.bladedancer.idle.src = 'bladedancer.webp';
+    this.sprites.bladedancer.attack.src = 'bladedancer-attack.webp';
 
     // Add new orc sprites
-    this.sprites.orcwarrior.idle.src = 'orcwarrior.png';
-    this.sprites.orcwarrior.attack.src = 'orcwarrior-attack.png';
-    this.sprites.orcwarrior.attack2.src = 'orcwarrior-attack2.png';
-    this.sprites.orcshaman.idle.src = 'orcshaman.png';
-    this.sprites.orcshaman.attack.src = 'orcshaman-attack.png';
+    this.sprites.orcwarrior.idle.src = 'orcwarrior.webp';
+    this.sprites.orcwarrior.attack.src = 'orcwarrior-attack.webp';
+    this.sprites.orcwarrior.attack2.src = 'orcwarrior-attack2.webp';
+    this.sprites.orcshaman.idle.src = 'orcshaman.webp';
+    this.sprites.orcshaman.attack.src = 'orcshaman-attack.webp';
 
     // Double sprite sizes
     this.spriteSize = {

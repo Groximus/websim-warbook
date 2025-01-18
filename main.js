@@ -50,12 +50,12 @@ function updatePlayerArmyToolbar(phase = 'recruit') {
 
 function getUnitSprite(unitName) {
   const spriteMap = {
-    'Knight': 'swordman.png',
-    'Crossbowman': 'crossbowman.png',
-    'Ranger': 'elfarcher.png',
-    'Bladedancer': 'bladedancer.png',
-    'Berserker': 'orcwarrior.png',
-    'Shaman': 'orcshaman.png'
+    'Knight': 'swordman.webp',
+    'Crossbowman': 'crossbowman.webp',
+    'Ranger': 'elfarcher.webp',
+    'Bladedancer': 'bladedancer.webp',
+    'Berserker': 'orcwarrior.webp',
+    'Shaman': 'orcshaman.webp'
   };
   return spriteMap[unitName];
 }
