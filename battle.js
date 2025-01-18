@@ -25,7 +25,8 @@ export class Battle {
       "Nature's Fury": 2.8,
       "Precise Shot": 1.8,
       "Poison Arrow": 2.4,
-      "Chain Lightning": 2.2
+      "Chain Lightning": 2.2,
+      "Thrust": 2.0,
     };
 
     // Add effect durations
@@ -38,55 +39,72 @@ export class Battle {
     this.actionCheckInterval = 100; // 100ms
     this.lastActionCheck = {}; // Track last check time for each unit
 
-    // Update sprite loading section
-    this.sprites = {
-      knight: {
-        idle: new Image(),
-        attack: new Image(),
-        shield: new Image()  
+    // Redesign sprite system with action mappings
+    this.unitSprites = {
+      Knight: {
+        idle: 'swordman.webp',
+        actions: {
+          Slash: { sprite: 'swordman-attack.webp', triggerTime: 0.4 },
+          "Shield Bash": { sprite: 'swordman-shield.webp', triggerTime: 0.4 }
+        }
       },
-      crossbowman: {
-        idle: new Image(),
-        attack: new Image()
+      Crossbowman: {
+        idle: 'crossbowman.webp',
+        actions: {
+          Shoot: { sprite: 'crossbowman-attack.webp', triggerTime: 0.4 }
+        }
       },
-      ranger: {
-        idle: new Image(),
-        attack: new Image()
+      Ranger: {
+        idle: 'elfarcher.webp',
+        actions: {
+          "Precise Shot": { sprite: 'elfarcher-attack.webp', triggerTime: 0.4 },
+          "Poison Arrow": { sprite: 'elfarcher-attack.webp', triggerTime: 0.4 }
+        }
       },
-      bladedancer: {
-        idle: new Image(),
-        attack: new Image()
+      Bladedancer: {
+        idle: 'bladedancer.webp',
+        actions: {
+          "Swift Strike": { sprite: 'bladedancer-attack.webp', triggerTime: 0.4 },
+          "Nature's Fury": { sprite: 'bladedancer-attack.webp', triggerTime: 0.4 }
+        }
       },
-      orcwarrior: {
-        idle: new Image(),
-        attack: new Image(),
-        attack2: new Image()
+      Berserker: {
+        idle: 'orcwarrior.webp',
+        actions: {
+          "Rage Strike": { sprite: 'orcwarrior-attack.webp', triggerTime: 0.4 },
+          "Blood Frenzy": { sprite: 'orcwarrior-attack2.webp', triggerTime: 0.4 }
+        }
       },
-      orcshaman: {
-        idle: new Image(),
-        attack: new Image()
+      Shaman: {
+        idle: 'orcshaman.webp',
+        actions: {
+          "Lightning Bolt": { sprite: 'orcshaman-attack.webp', triggerTime: 0.4 },
+          "Chain Lightning": { sprite: 'orcshaman-attack.webp', triggerTime: 0.4 }
+        }
+      },
+      Lancer: {
+        idle: 'Lancer.webp',
+        actions: {
+          Thrust: { sprite: 'Lancer-attack.webp', triggerTime: 0.4 }
+        }
       }
     };
-    
-    // Load existing sprites
-    this.sprites.knight.idle.src = 'swordman.png';
-    this.sprites.knight.attack.src = 'swordman-attack.png';
-    this.sprites.knight.shield.src = 'swordman-shield.png';  
-    this.sprites.crossbowman.idle.src = 'crossbowman.png';
-    this.sprites.crossbowman.attack.src = 'crossbowman-attack.png';
 
-    // Add new sprites
-    this.sprites.ranger.idle.src = 'elfarcher.png';
-    this.sprites.ranger.attack.src = 'elfarcher-attack.png';
-    this.sprites.bladedancer.idle.src = 'bladedancer.png';
-    this.sprites.bladedancer.attack.src = 'bladedancer-attack.png';
+    // Initialize sprite images
+    this.sprites = {};
+    for (const [unitType, spriteData] of Object.entries(this.unitSprites)) {
+      this.sprites[unitType] = {
+        idle: new Image()
+      };
+      this.sprites[unitType].idle.src = spriteData.idle;
 
-    // Add new orc sprites
-    this.sprites.orcwarrior.idle.src = 'orcwarrior.png';
-    this.sprites.orcwarrior.attack.src = 'orcwarrior-attack.png';
-    this.sprites.orcwarrior.attack2.src = 'orcwarrior-attack2.png';
-    this.sprites.orcshaman.idle.src = 'orcshaman.png';
-    this.sprites.orcshaman.attack.src = 'orcshaman-attack.png';
+      // Load action sprites
+      this.sprites[unitType].actions = {};
+      for (const [actionName, actionData] of Object.entries(spriteData.actions)) {
+        this.sprites[unitType].actions[actionName] = new Image();
+        this.sprites[unitType].actions[actionName].src = actionData.sprite;
+      }
+    }
 
     // Double sprite sizes
     this.spriteSize = {
@@ -99,18 +117,6 @@ export class Battle {
 
     // Setup HUD toggle
     this.setupHUDToggle();
-
-    // Add charge damage multipliers tracking
-    this.chargeDamageMultipliers = new Map();
-    
-    // Add sprite loading for lancer
-    this.sprites.lancer = {
-      idle: this.sprites.knight.idle,  // Temporarily use knight sprites until we have proper ones
-      attack: this.sprites.knight.attack
-    };
-
-    // Add tracking for last charge check
-    this.lastChargeCheck = {};
   }
 
   setupHUDToggle() {
@@ -188,128 +194,124 @@ export class Battle {
     if (!this.lastActionCheck[unit]) {
       this.lastActionCheck[unit] = 0;
     }
-    if (!this.lastChargeCheck[unit]) {
-      this.lastChargeCheck[unit] = 0;
-    }
     this.lastActionCheck[unit] += deltaTime * 1000;
-    this.lastChargeCheck[unit] += deltaTime * 1000;
 
     // Update effects
     this.updateEffects(unit, deltaTime);
 
-    // Check for new target every 100ms
-    if (this.lastActionCheck[unit] >= this.actionCheckInterval) {
-      unit.currentTarget = this.findTarget(unit);
-      this.lastActionCheck[unit] = 0;
+    // Handle Lancer's charge mechanic
+    if (unit.name === "Lancer" && unit.currentTarget) {
+      const dist = this.getDistance(unit, unit.currentTarget);
+      
+      if (dist > unit.stats.range) {
+        if (!unit.stats.chargeBonus) unit.stats.chargeBonus = 0;
+        
+        this.lastActionCheck[unit] += deltaTime * 1000;
+        if (this.lastActionCheck[unit] >= 100) { // Every 100ms
+          unit.stats.chargeBonus += 10; // Increase damage bonus by 10%
+          this.lastActionCheck[unit] = 0;
+        }
+        unit.currentAction = { name: "Charge" };
+      } else {
+        if (unit.currentAction?.name === "Charge") {
+          // If was charging, immediately start Thrust
+          unit.currentAction = {
+            name: "Thrust",
+            duration: this.actionDurations["Thrust"],
+            progress: 0,
+            damage: unit.stats.possibleActions.find(a => a.name === "Thrust").damage * (1 + unit.stats.chargeBonus / 100),
+            type: "physical"
+          };
+          unit.stats.chargeBonus = 0; // Reset charge bonus
+        }
+      }
     }
 
     if (unit.currentTarget) {
       const dist = this.getDistance(unit, unit.currentTarget);
       
-      // Handle charge mechanic for Lancer
-      if (unit.name === "Lancer" && unit.stats.possibleActions[0].name === "Charge") {
-        if (dist > unit.stats.range) {
-          // Update charge multiplier every 100ms
-          if (this.lastChargeCheck[unit] >= 100) {
-            const currentMultiplier = this.chargeDamageMultipliers.get(unit) || 1;
-            this.chargeDamageMultipliers.set(unit, currentMultiplier + 0.1);
-            this.lastChargeCheck[unit] = 0;
-          }
+      if (dist > unit.stats.range) {
+        if (unit.name === "Lancer") {
           this.moveTowardsTarget(unit, deltaTime);
-          unit.currentAction = { name: "Charge" };
         } else {
-          // When in range, convert charge bonus to Thrust damage
-          if (!unit.currentAction || unit.currentAction.name === "Charge") {
-            const chargeMultiplier = this.chargeDamageMultipliers.get(unit) || 1;
-            // Update Thrust action with accumulated charge bonus
-            unit.stats.possibleActions[1].damage = 30 * chargeMultiplier;
-            this.selectNewAction(unit);
-            // Reset charge multiplier
-            this.chargeDamageMultipliers.set(unit, 1);
-          }
-        }
-      } else {
-        // Normal unit behavior
-        if (dist > unit.stats.range) {
           this.moveTowardsTarget(unit, deltaTime);
           unit.currentAction = { name: "Walk" };
-        } else {
-          if (!unit.currentAction || unit.currentAction.name === "Walk") {
-            this.selectNewAction(unit);
+        }
+      } else {
+        if (!unit.currentAction || unit.currentAction.name === "Walk") {
+          this.selectNewAction(unit);
+        }
+        if (unit.currentAction && unit.currentAction.name !== "Walk") {
+          // Only progress action if unit is not stunned
+          if (!this.hasEffect(unit, "stun")) {
+            unit.currentAction.progress += deltaTime;
           }
-        }
-      }
-
-      if (unit.currentAction && unit.currentAction.name !== "Walk" && unit.currentAction.name !== "Charge") {
-        // Only progress action if unit is not stunned
-        if (!this.hasEffect(unit, "stun")) {
-          unit.currentAction.progress += deltaTime;
-        }
-        
-        if (unit.currentAction.progress >= unit.currentAction.duration) {
-          if (unit.currentAction.damage && unit.currentTarget) {
-            const actionEffect = {
-              damage: unit.currentAction.damage,
-              type: unit.currentAction.type,
-              effect: unit.currentAction.effect,
-              chainDamage: unit.currentAction.chainDamage
-            };
-            
-            if (actionEffect.chainDamage) {
-              // Handle Chain Lightning
-              const enemySide = unit.side === 'player' ? 'ai' : 'player';
-              const enemies = this.gameState.activeUnits[enemySide];
+          
+          if (unit.currentAction.progress >= unit.currentAction.duration) {
+            if (unit.currentAction.damage && unit.currentTarget) {
+              const actionEffect = {
+                damage: unit.currentAction.damage,
+                type: unit.currentAction.type,
+                effect: unit.currentAction.effect,
+                chainDamage: unit.currentAction.chainDamage
+              };
               
-              // First, damage the primary target
-              const mainDamage = this.calculateDamage(actionEffect, unit.currentTarget);
-              unit.currentTarget.stats.health -= mainDamage;
+              if (actionEffect.chainDamage) {
+                // Handle Chain Lightning
+                const enemySide = unit.side === 'player' ? 'ai' : 'player';
+                const enemies = this.gameState.activeUnits[enemySide];
+                
+                // First, damage the primary target
+                const mainDamage = this.calculateDamage(actionEffect, unit.currentTarget);
+                unit.currentTarget.stats.health -= mainDamage;
 
-              // Find 2 closest enemies excluding the main target
-              const otherTargets = enemies
-                .filter(enemy => enemy !== unit.currentTarget)
-                .sort((a, b) => 
-                  this.getDistance(unit.currentTarget, a) - 
-                  this.getDistance(unit.currentTarget, b)
-                )
-                .slice(0, 2);
+                // Find 2 closest enemies excluding the main target
+                const otherTargets = enemies
+                  .filter(enemy => enemy !== unit.currentTarget)
+                  .sort((a, b) => 
+                    this.getDistance(unit.currentTarget, a) - 
+                    this.getDistance(unit.currentTarget, b)
+                  )
+                  .slice(0, 2);
 
-              // Deal chain damage to additional targets
-              for (const chainTarget of otherTargets) {
-                const chainEffect = {
-                  ...actionEffect,
-                  damage: actionEffect.damage * 0.5  
-                };
-                const chainDamage = this.calculateDamage(chainEffect, chainTarget);
-                chainTarget.stats.health -= chainDamage;
-              }
+                // Deal chain damage to additional targets
+                for (const chainTarget of otherTargets) {
+                  const chainEffect = {
+                    ...actionEffect,
+                    damage: actionEffect.damage * 0.5  
+                  };
+                  const chainDamage = this.calculateDamage(chainEffect, chainTarget);
+                  chainTarget.stats.health -= chainDamage;
+                }
 
-              // Check for deaths
-              for (const target of [unit.currentTarget, ...otherTargets]) {
-                if (target.stats.health <= 0) {
-                  this.removeUnit(target);
-                  if (target === unit.currentTarget) {
-                    unit.currentTarget = null;
+                // Check for deaths
+                for (const target of [unit.currentTarget, ...otherTargets]) {
+                  if (target.stats.health <= 0) {
+                    this.removeUnit(target);
+                    if (target === unit.currentTarget) {
+                      unit.currentTarget = null;
+                    }
                   }
                 }
-              }
-            } else {
-              // Handle normal damage
-              const damage = this.calculateDamage(actionEffect, unit.currentTarget);
-              unit.currentTarget.stats.health -= damage;
-              
-              // Apply effects
-              if (unit.currentAction.effect) {
-                this.addEffect(unit.currentTarget, unit.currentAction.effect);
-              }
-              
-              if (unit.currentTarget.stats.health <= 0) {
-                this.removeUnit(unit.currentTarget);
-                unit.currentTarget = null;
+              } else {
+                // Handle normal damage
+                const damage = this.calculateDamage(actionEffect, unit.currentTarget);
+                unit.currentTarget.stats.health -= damage;
+                
+                // Apply effects
+                if (unit.currentAction.effect) {
+                  this.addEffect(unit.currentTarget, unit.currentAction.effect);
+                }
+                
+                if (unit.currentTarget.stats.health <= 0) {
+                  this.removeUnit(unit.currentTarget);
+                  unit.currentTarget = null;
+                }
               }
             }
+            unit.currentAction = null;
+            this.lastActionCheck[unit] = this.actionCheckInterval;
           }
-          unit.currentAction = null;
-          this.lastActionCheck[unit] = this.actionCheckInterval;
         }
       }
     }
@@ -362,9 +364,9 @@ export class Battle {
   }
 
   keepUnitInBounds(unit) {
-    const UNIT_RADIUS = 20; 
-    unit.x = Math.max(UNIT_RADIUS, Math.min(this.canvas.width - UNIT_RADIUS, unit.x));
-    unit.y = Math.max(UNIT_RADIUS, Math.min(this.canvas.height - UNIT_RADIUS, unit.y));
+    const radius = this.getUnitRadius(unit);
+    unit.x = Math.max(radius, Math.min(this.canvas.width - radius, unit.x));
+    unit.y = Math.max(radius, Math.min(this.canvas.height - radius, unit.y));
   }
 
   moveTowardsTarget(unit, deltaTime) {
@@ -389,8 +391,20 @@ export class Battle {
   selectNewAction(unit) {
     const dist = this.getDistance(unit, unit.currentTarget);
     
-    // Only consider non-walk actions when in range
     if (dist <= unit.stats.range) {
+      if (unit.name === "Lancer") {
+        // Lancer always does Thrust when in range
+        unit.currentAction = {
+          name: "Thrust",
+          duration: this.actionDurations["Thrust"],
+          progress: 0,
+          damage: unit.stats.possibleActions.find(a => a.name === "Thrust").damage * (1 + unit.stats.chargeBonus / 100),
+          type: "physical"
+        };
+        unit.stats.chargeBonus = 0; // Reset charge bonus
+        return;
+      }
+
       // Create a copy of possible actions to avoid reference sharing
       const actions = unit.stats.possibleActions
         .filter(a => a.name !== "Walk")
@@ -412,8 +426,10 @@ export class Battle {
       }
     }
     
-    // Default to walk if no action selected or out of range
-    unit.currentAction = { name: "Walk" };
+    // Default to walk/charge based on unit type
+    unit.currentAction = { 
+      name: unit.name === "Lancer" ? "Charge" : "Walk" 
+    };
   }
 
   updateEffects(unit, deltaTime) {
@@ -489,7 +505,45 @@ export class Battle {
   getDistance(unit1, unit2) {
     const dx = unit2.x - unit1.x;
     const dy = unit2.y - unit1.y;
-    return Math.sqrt(dx * dx + dy * dy);
+    const centerDistance = Math.sqrt(dx * dx + dy * dy);
+    
+    // Get radius of each unit based on their size
+    const unit1Radius = this.getUnitRadius(unit1);
+    const unit2Radius = this.getUnitRadius(unit2);
+    
+    // Subtract both unit radii from center distance to get border-to-border distance
+    return Math.max(0, centerDistance - unit1Radius - unit2Radius);
+  }
+
+  getUnitRadius(unit) {
+    const baseRadius = 20; // Base radius for small units
+    switch(unit.stats.size) {
+      case "medium":
+        return baseRadius * 1.5;
+      case "big":
+        return baseRadius * 2;
+      default: // "small"
+        return baseRadius;
+    }
+  }
+
+  getCurrentSprite(unit) {
+    const unitType = unit.name;
+    const sprites = this.sprites[unitType];
+    
+    if (!sprites) return null;
+
+    if (unit.currentAction && unit.currentAction.name !== "Walk") {
+      const actionData = this.unitSprites[unitType]?.actions[unit.currentAction.name];
+      if (actionData) {
+        const timeToComplete = unit.currentAction.duration - unit.currentAction.progress;
+        if (timeToComplete <= actionData.triggerTime) {
+          return sprites.actions[unit.currentAction.name];
+        }
+      }
+    }
+    
+    return sprites.idle;
   }
 
   render() {
@@ -513,98 +567,14 @@ export class Battle {
       const side = this.gameState.activeUnits.player.includes(unit) ? 'player' : 'ai';
       const color = side === 'player' ? '#90EE90' : '#8B0000';
       
-      // Get size scaling factor based on unit size
       let sizeScale = 1;
       switch(unit.stats.size) {
-        case "medium":
-          sizeScale = 1.5;
-          break;
-        case "big":
-          sizeScale = 2;
-          break;
-        default: // "small"
-          sizeScale = 1;
+        case "medium": sizeScale = 1.5; break;
+        case "big": sizeScale = 2; break;
       }
 
-      // Check unit type
-      const isKnight = unit.name === "Knight";
-      const isCrossbowman = unit.name === "Crossbowman";
-      const isRanger = unit.name === "Ranger";
-      const isBladedancer = unit.name === "Bladedancer";
-      const isBerserker = unit.name === "Berserker";
-      const isShaman = unit.name === "Shaman";
-      const isLancer = unit.name === "Lancer";
-
-      if (isKnight || isCrossbowman || isRanger || isBladedancer || isBerserker || isShaman || isLancer) {
-        // Determine which sprite to use
-        let sprite;
-        if (isKnight) {
-          sprite = this.sprites.knight.idle;
-          if (unit.currentAction) {
-            const timeToComplete = unit.currentAction.duration - unit.currentAction.progress;
-            if (timeToComplete <= 0.4) {
-              if (unit.currentAction.name === "Slash") {
-                sprite = this.sprites.knight.attack;
-              } else if (unit.currentAction.name === "Shield Bash") {
-                sprite = this.sprites.knight.shield;
-              }
-            }
-          }
-        } else if (isCrossbowman) {
-          sprite = this.sprites.crossbowman.idle;
-          if (unit.currentAction) {
-            const timeToComplete = unit.currentAction.duration - unit.currentAction.progress;
-            if (timeToComplete <= 0.4 && unit.currentAction.name === "Shoot") {
-              sprite = this.sprites.crossbowman.attack;
-            }
-          }
-        } else if (isRanger) {
-          sprite = this.sprites.ranger.idle;
-          if (unit.currentAction) {
-            const timeToComplete = unit.currentAction.duration - unit.currentAction.progress;
-            if (timeToComplete <= 0.4 && (unit.currentAction.name === "Precise Shot" || unit.currentAction.name === "Poison Arrow")) {
-              sprite = this.sprites.ranger.attack;
-            }
-          }
-        } else if (isBladedancer) {
-          sprite = this.sprites.bladedancer.idle;
-          if (unit.currentAction) {
-            const timeToComplete = unit.currentAction.duration - unit.currentAction.progress;
-            if (timeToComplete <= 0.4 && (unit.currentAction.name === "Swift Strike" || unit.currentAction.name === "Nature's Fury")) {
-              sprite = this.sprites.bladedancer.attack;
-            }
-          }
-        } else if (isBerserker) {
-          sprite = this.sprites.orcwarrior.idle;
-          if (unit.currentAction) {
-            const timeToComplete = unit.currentAction.duration - unit.currentAction.progress;
-            if (timeToComplete <= 0.4) {
-              if (unit.currentAction.name === "Rage Strike") {
-                sprite = this.sprites.orcwarrior.attack;
-              } else if (unit.currentAction.name === "Blood Frenzy") {
-                sprite = this.sprites.orcwarrior.attack2;
-              }
-            }
-          }
-        } else if (isShaman) {
-          sprite = this.sprites.orcshaman.idle;
-          if (unit.currentAction) {
-            const timeToComplete = unit.currentAction.duration - unit.currentAction.progress;
-            if (timeToComplete <= 0.4 && (unit.currentAction.name === "Lightning Bolt" || unit.currentAction.name === "Chain Lightning")) {
-              sprite = this.sprites.orcshaman.attack;
-            }
-          }
-        } else if (isLancer) {
-          sprite = this.sprites.lancer.idle;
-          if (unit.currentAction) {
-            const timeToComplete = unit.currentAction.duration - unit.currentAction.progress;
-            if (timeToComplete <= 0.4 && unit.currentAction.name === "Thrust") {
-              sprite = this.sprites.lancer.attack;
-            }
-          }
-        }
-        
-        // Draw sprite with size scaling
+      const sprite = this.getCurrentSprite(unit);
+      if (sprite) {
         const flipX = side === 'ai' ? -1 : 1;
         this.ctx.save();
         this.ctx.translate(unit.x, unit.y);
@@ -618,7 +588,7 @@ export class Battle {
         );
         this.ctx.restore();
       } else {
-        // Draw circle for other units with size scaling
+        // Fallback to circle drawing if no sprite is found
         this.ctx.fillStyle = color;
         this.ctx.beginPath();
         this.ctx.arc(unit.x, unit.y, 20 * sizeScale, 0, Math.PI * 2);  
@@ -689,17 +659,7 @@ export class Battle {
       }
     }
     
-    // Add to the unit rendering section:
-    if (unit.name === "Lancer" && unit.currentAction) {
-      const chargeMultiplier = this.chargeDamageMultipliers.get(unit) || 1;
-      if (unit.currentAction.name === "Charge") {
-        // Show charge multiplier above unit during charge
-        this.ctx.fillStyle = '#ff0';
-        this.ctx.font = '20px Arial';
-        this.ctx.textAlign = 'center';
-        this.ctx.fillText(`${(chargeMultiplier * 100).toFixed(0)}%`, unit.x, unit.y - 80);
-      }
-    }
+    // ... rest of render method remains the same ...
   }
 
   drawActionEffect(unit) {
@@ -732,6 +692,9 @@ export class Battle {
         break;
       case "Poison Arrow":
         this.drawPoisonArrowEffect(unit, visualProgress);
+        break;
+      case "Thrust":
+        this.drawMeleeAttackEffect(unit, visualProgress);
         break;
     }
   }
