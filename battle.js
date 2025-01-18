@@ -93,6 +93,20 @@ export class Battle {
       width: 64,   
       height: 64   
     };
+
+    // Add HUD visibility state
+    this.showHUD = true;
+
+    // Setup HUD toggle
+    this.setupHUDToggle();
+  }
+
+  setupHUDToggle() {
+    const hudToggle = document.getElementById('hud-toggle');
+    hudToggle.addEventListener('click', () => {
+      this.showHUD = !this.showHUD;
+      hudToggle.textContent = `Show HUD: ${this.showHUD ? 'ON' : 'OFF'}`;
+    });
   }
 
   start() {
@@ -438,7 +452,7 @@ export class Battle {
     let allUnits = [
       ...this.gameState.activeUnits.player,
       ...this.gameState.activeUnits.ai
-    ].sort((a, b) => a.y - b.y);  // Sort by Y position - lower Y values (top) drawn first
+    ].sort((a, b) => a.y - b.y);  
 
     // Draw action effects first (behind units)
     for (const unit of allUnits) {
@@ -542,62 +556,63 @@ export class Battle {
         this.ctx.fill();
       }
 
-      // Double all Y-offset positions for text and bars
-      let textY = unit.y - 60;  
-      
-      // Draw effects
-      if (unit.effects.length > 0) {
-        const effectsText = unit.effects.map(e => e.name).join(', ');
-        this.ctx.fillStyle = '#ff0';
-        this.ctx.font = '24px Arial';  
-        this.ctx.textAlign = 'center';
-        this.ctx.fillText(effectsText, unit.x, textY);
-        textY += 30;  
-      }
+      // Only draw HUD elements if showHUD is true
+      if (this.showHUD) {
+        // Draw effects
+        if (unit.effects.length > 0) {
+          let textY = unit.y - 60;
+          const effectsText = unit.effects.map(e => e.name).join(', ');
+          this.ctx.fillStyle = '#ff0';
+          this.ctx.font = '24px Arial';
+          this.ctx.textAlign = 'center';
+          this.ctx.fillText(effectsText, unit.x, textY);
+          textY += 30;
+          
+          // Action text
+          const actionText = unit.currentAction ? unit.currentAction.name : "Idle";
+          this.ctx.fillStyle = '#fff';
+          this.ctx.font = '24px Arial';
+          this.ctx.textAlign = 'center';
+          this.ctx.fillText(actionText, unit.x, textY);
+        }
 
-      // Action text
-      const actionText = unit.currentAction ? unit.currentAction.name : "Idle";
-      this.ctx.fillStyle = '#fff';
-      this.ctx.font = '24px Arial';  
-      this.ctx.textAlign = 'center';
-      this.ctx.fillText(actionText, unit.x, textY);
+        // Health bar
+        const healthPercent = unit.stats.health / unit.stats.baseHealth;
+        const healthBarWidth = 60;
+        const healthBarHeight = 8;
+        const healthBarY = unit.y - 50;
 
-      // Health bar (doubled sizes)
-      const healthPercent = unit.stats.health / unit.stats.baseHealth;
-      const healthBarWidth = 60;  
-      const healthBarHeight = 8;  
-      const healthBarY = unit.y - 50;  
-
-      // Health bar background
-      this.ctx.fillStyle = '#500';
-      this.ctx.fillRect(unit.x - healthBarWidth/2, healthBarY, healthBarWidth, healthBarHeight);
-      
-      // Health bar fill
-      this.ctx.fillStyle = '#f00';
-      this.ctx.fillRect(
-        unit.x - healthBarWidth/2, 
-        healthBarY,
-        healthBarWidth * healthPercent,
-        healthBarHeight
-      );
-
-      // Action progress bar (doubled sizes)
-      if (unit.currentAction && unit.currentAction.name !== "Walk") {
-        const actionPercent = unit.currentAction.progress / unit.currentAction.duration;
-        const actionBarY = unit.y - 40;  
+        // Health bar background
+        this.ctx.fillStyle = '#500';
+        this.ctx.fillRect(unit.x - healthBarWidth/2, healthBarY, healthBarWidth, healthBarHeight);
         
-        // Action bar background
-        this.ctx.fillStyle = '#553300';
-        this.ctx.fillRect(unit.x - healthBarWidth/2, actionBarY, healthBarWidth, healthBarHeight);
-        
-        // Action bar fill
-        this.ctx.fillStyle = '#ffaa00';
+        // Health bar fill
+        this.ctx.fillStyle = '#f00';
         this.ctx.fillRect(
-          unit.x - healthBarWidth/2,
-          actionBarY,
-          healthBarWidth * actionPercent,
+          unit.x - healthBarWidth/2, 
+          healthBarY,
+          healthBarWidth * healthPercent,
           healthBarHeight
         );
+
+        // Action progress bar
+        if (unit.currentAction && unit.currentAction.name !== "Walk") {
+          const actionPercent = unit.currentAction.progress / unit.currentAction.duration;
+          const actionBarY = unit.y - 40;
+          
+          // Action bar background
+          this.ctx.fillStyle = '#553300';
+          this.ctx.fillRect(unit.x - healthBarWidth/2, actionBarY, healthBarWidth, healthBarHeight);
+          
+          // Action bar fill
+          this.ctx.fillStyle = '#ffaa00';
+          this.ctx.fillRect(
+            unit.x - healthBarWidth/2,
+            actionBarY,
+            healthBarWidth * actionPercent,
+            healthBarHeight
+          );
+        }
       }
     }
   }
