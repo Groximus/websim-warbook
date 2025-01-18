@@ -42,60 +42,47 @@ export class Battle {
     // Add charge damage multiplier tracking
     this.chargeDamageMultipliers = new Map();
 
-    // Update sprite loading section
+    // Update sprite loading section with error handling
     this.sprites = {
       knight: {
-        idle: new Image(),
-        attack: new Image(),
-        shield: new Image()  
+        idle: this.loadImage('swordman.webp'),
+        attack: this.loadImage('swordman-attack.webp'),
+        shield: this.loadImage('swordman-shield.webp')  
       },
       crossbowman: {
-        idle: new Image(),
-        attack: new Image()
+        idle: this.loadImage('crossbowman.webp'),
+        attack: this.loadImage('crossbowman-attack.webp')
       },
       ranger: {
-        idle: new Image(),
-        attack: new Image()
+        idle: this.loadImage('elfarcher.webp'),
+        attack: this.loadImage('elfarcher-attack.webp')
       },
       bladedancer: {
-        idle: new Image(),
-        attack: new Image()
+        idle: this.loadImage('bladedancer.webp'),
+        attack: this.loadImage('bladedancer-attack.webp')
       },
       orcwarrior: {
-        idle: new Image(),
-        attack: new Image(),
-        attack2: new Image()
+        idle: this.loadImage('orcwarrior.webp'),
+        attack: this.loadImage('orcwarrior-attack.webp'),
+        attack2: this.loadImage('orcwarrior-attack2.webp')
       },
       orcshaman: {
-        idle: new Image(),
-        attack: new Image()
+        idle: this.loadImage('orcshaman.webp'),
+        attack: this.loadImage('orcshaman-attack.webp')
       },
       lancer: {
-        idle: new Image(),
-        attack: new Image()
+        idle: this.loadImage('Lancer.webp'),
+        attack: this.loadImage('Lancer-attack.webp')
       }
     };
-    
-    // Add a loading promise
-    this.loadingPromise = this.loadSprites();
 
-    // Now set all sprite sources
-    this.sprites.knight.idle.src = 'swordman.webp';
-    this.sprites.knight.attack.src = 'swordman-attack.webp';
-    this.sprites.knight.shield.src = 'swordman-shield.webp';
-    this.sprites.crossbowman.idle.src = 'crossbowman.webp';
-    this.sprites.crossbowman.attack.src = 'crossbowman-attack.webp';
-    this.sprites.ranger.idle.src = 'elfarcher.webp';
-    this.sprites.ranger.attack.src = 'elfarcher-attack.webp';
-    this.sprites.bladedancer.idle.src = 'bladedancer.webp';
-    this.sprites.bladedancer.attack.src = 'bladedancer-attack.webp';
-    this.sprites.orcwarrior.idle.src = 'orcwarrior.webp';
-    this.sprites.orcwarrior.attack.src = 'orcwarrior-attack.webp';
-    this.sprites.orcwarrior.attack2.src = 'orcwarrior-attack2.webp';
-    this.sprites.orcshaman.idle.src = 'orcshaman.webp';
-    this.sprites.orcshaman.attack.src = 'orcshaman-attack.webp';
-    this.sprites.lancer.idle.src = 'Lancer.webp';
-    this.sprites.lancer.attack.src = 'Lancer-attack.webp';
+    // Add loading status tracking
+    this.loadingComplete = false;
+    this.spritesLoaded = 0;
+    this.totalSprites = Object.values(this.sprites).reduce(
+      (count, variants) => count + Object.keys(variants).length, 
+      0
+    );
 
     // Double sprite sizes
     this.spriteSize = {
@@ -108,47 +95,49 @@ export class Battle {
 
     // Setup HUD toggle
     this.setupHUDToggle();
-
   }
 
-  loadSprites() {
+  loadImage(src) {
+    const img = new Image();
+    img.src = src;
+    
     return new Promise((resolve, reject) => {
-      const totalSprites = Object.values(this.sprites).reduce(
-        (count, variants) => count + Object.keys(variants).length, 
-        0
-      );
-      let loadedSprites = 0;
-
-      const checkAllLoaded = () => {
-        loadedSprites++;
-        if (loadedSprites === totalSprites) {
-          resolve();
+      img.onload = () => {
+        this.spritesLoaded++;
+        if (this.spritesLoaded === this.totalSprites) {
+          this.loadingComplete = true;
         }
+        resolve(img);
       };
-
-      // Load all sprites with error handling
-      for (const unitType in this.sprites) {
-        for (const state in this.sprites[unitType]) {
-          const img = this.sprites[unitType][state];
-          img.onload = checkAllLoaded;
-          img.onerror = (e) => {
-            console.error(`Failed to load sprite: ${unitType}-${state}`, e);
-            checkAllLoaded(); // Count failed loads to avoid hanging
-          };
-        }
-      }
+      img.onerror = () => {
+        console.error(`Failed to load image: ${src}`);
+        reject(new Error(`Failed to load image: ${src}`));
+      };
     });
   }
 
-  async start() {
-    // Wait for all sprites to load before starting
+  async loadSprites() {
     try {
-      await this.loadingPromise;
+      // Wait for all sprite variants to load
+      for (const unitType in this.sprites) {
+        for (const state in this.sprites[unitType]) {
+          this.sprites[unitType][state] = await this.sprites[unitType][state];
+        }
+      }
+      this.loadingComplete = true;
+    } catch (error) {
+      console.error('Error loading sprites:', error);
+    }
+  }
+
+  async start() {
+    try {
+      await this.loadSprites();
       this.gameState.prepareSpawnQueues();
       this.scheduleSpawns();
       this.animate(0);
     } catch (error) {
-      console.error('Failed to load sprites:', error);
+      console.error('Failed to start battle:', error);
     }
   }
 
@@ -537,6 +526,21 @@ export class Battle {
   }
 
   render() {
+    if (!this.loadingComplete) {
+      // Draw loading screen
+      this.ctx.fillStyle = '#000';
+      this.ctx.fillRect(0, 0, this.canvas.width, this.canvas.height);
+      this.ctx.fillStyle = '#fff';
+      this.ctx.font = '24px Arial';
+      this.ctx.textAlign = 'center';
+      this.ctx.fillText(
+        `Loading... ${Math.round((this.spritesLoaded / this.totalSprites) * 100)}%`,
+        this.canvas.width / 2,
+        this.canvas.height / 2
+      );
+      return;
+    }
+
     this.ctx.clearRect(0, 0, this.canvas.width, this.canvas.height);
 
     // Collect all units into a single array and sort them by Y position
@@ -731,8 +735,6 @@ export class Battle {
         }
       }
     }
-    
-    // ... rest of render method remains the same ...
   }
 
   drawActionEffect(unit) {
