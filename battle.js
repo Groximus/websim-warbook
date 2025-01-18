@@ -27,6 +27,8 @@ export class Battle {
       "Poison Arrow": 2.4,
       "Chain Lightning": 2.2,
       "Thrust": 2.0,
+      "Claw Attack": 2.0,
+      "Tail Swipe": 2.4
     };
 
     // Add effect durations
@@ -86,6 +88,13 @@ export class Battle {
         idle: 'Lancer.webp',
         actions: {
           Thrust: { sprite: 'Lancer-attack.webp', triggerTime: 0.4 }
+        }
+      },
+      "Swamp Monster": {
+        idle: 'swampmonster.webp',
+        actions: {
+          "Claw Attack": { sprite: 'swampmonster-attack.webp', triggerTime: 0.4 },
+          "Tail Swipe": { sprite: 'swampmonster-attack.webp', triggerTime: 0.4 }
         }
       }
     };
@@ -256,64 +265,81 @@ export class Battle {
           }
           
           if (unit.currentAction.progress >= unit.currentAction.duration) {
-            if (unit.currentAction.damage && unit.currentTarget) {
-              const actionEffect = {
-                damage: unit.currentAction.damage,
-                type: unit.currentAction.type,
-                effect: unit.currentAction.effect,
-                chainDamage: unit.currentAction.chainDamage
-              };
-              
-              if (actionEffect.chainDamage) {
-                // Handle Chain Lightning
-                const enemySide = unit.side === 'player' ? 'ai' : 'player';
-                const enemies = this.gameState.activeUnits[enemySide];
-                
-                // First, damage the primary target
-                const mainDamage = this.calculateDamage(actionEffect, unit.currentTarget);
-                unit.currentTarget.stats.health -= mainDamage;
-
-                // Find 2 closest enemies excluding the main target
-                const otherTargets = enemies
-                  .filter(enemy => enemy !== unit.currentTarget)
-                  .sort((a, b) => 
-                    this.getDistance(unit.currentTarget, a) - 
-                    this.getDistance(unit.currentTarget, b)
-                  )
-                  .slice(0, 2);
-
-                // Deal chain damage to additional targets
-                for (const chainTarget of otherTargets) {
-                  const chainEffect = {
-                    ...actionEffect,
-                    damage: actionEffect.damage * 0.5  
+            if (unit.currentAction.damage) {
+              if (unit.currentAction.areaEffect && unit.currentAction.areaTargets) {
+                // Handle area effect damage
+                for (const target of unit.currentAction.areaTargets) {
+                  const actionEffect = {
+                    damage: unit.currentAction.damage,
+                    type: unit.currentAction.type
                   };
-                  const chainDamage = this.calculateDamage(chainEffect, chainTarget);
-                  chainTarget.stats.health -= chainDamage;
-                }
-
-                // Check for deaths
-                for (const target of [unit.currentTarget, ...otherTargets]) {
+                  const damage = this.calculateDamage(actionEffect, target);
+                  target.stats.health -= damage;
+                  
                   if (target.stats.health <= 0) {
                     this.removeUnit(target);
-                    if (target === unit.currentTarget) {
-                      unit.currentTarget = null;
-                    }
                   }
                 }
-              } else {
+              } else if (unit.currentTarget) {
                 // Handle normal damage
-                const damage = this.calculateDamage(actionEffect, unit.currentTarget);
-                unit.currentTarget.stats.health -= damage;
+                const actionEffect = {
+                  damage: unit.currentAction.damage,
+                  type: unit.currentAction.type,
+                  effect: unit.currentAction.effect,
+                  chainDamage: unit.currentAction.chainDamage
+                };
                 
-                // Apply effects
-                if (unit.currentAction.effect) {
-                  this.addEffect(unit.currentTarget, unit.currentAction.effect);
-                }
-                
-                if (unit.currentTarget.stats.health <= 0) {
-                  this.removeUnit(unit.currentTarget);
-                  unit.currentTarget = null;
+                if (actionEffect.chainDamage) {
+                  // Handle Chain Lightning
+                  const enemySide = unit.side === 'player' ? 'ai' : 'player';
+                  const enemies = this.gameState.activeUnits[enemySide];
+                  
+                  // First, damage the primary target
+                  const mainDamage = this.calculateDamage(actionEffect, unit.currentTarget);
+                  unit.currentTarget.stats.health -= mainDamage;
+
+                  // Find 2 closest enemies excluding the main target
+                  const otherTargets = enemies
+                    .filter(enemy => enemy !== unit.currentTarget)
+                    .sort((a, b) => 
+                      this.getDistance(unit.currentTarget, a) - 
+                      this.getDistance(unit.currentTarget, b)
+                    )
+                    .slice(0, 2);
+
+                  // Deal chain damage to additional targets
+                  for (const chainTarget of otherTargets) {
+                    const chainEffect = {
+                      ...actionEffect,
+                      damage: actionEffect.damage * 0.5  
+                    };
+                    const chainDamage = this.calculateDamage(chainEffect, chainTarget);
+                    chainTarget.stats.health -= chainDamage;
+                  }
+
+                  // Check for deaths
+                  for (const target of [unit.currentTarget, ...otherTargets]) {
+                    if (target.stats.health <= 0) {
+                      this.removeUnit(target);
+                      if (target === unit.currentTarget) {
+                        unit.currentTarget = null;
+                      }
+                    }
+                  }
+                } else {
+                  // Handle normal damage
+                  const damage = this.calculateDamage(actionEffect, unit.currentTarget);
+                  unit.currentTarget.stats.health -= damage;
+                  
+                  // Apply effects
+                  if (unit.currentAction.effect) {
+                    this.addEffect(unit.currentTarget, unit.currentAction.effect);
+                  }
+                  
+                  if (unit.currentTarget.stats.health <= 0) {
+                    this.removeUnit(unit.currentTarget);
+                    unit.currentTarget = null;
+                  }
                 }
               }
             }
@@ -426,9 +452,20 @@ export class Battle {
         if (roll <= totalChance) {
           unit.currentAction = {
             ...action,
-            duration: this.actionDurations[action.name],
+            duration: this.actionDurations[action.name] || 2.0, // Default duration if not specified
             progress: 0
           };
+
+          // Handle area effect abilities
+          if (action.areaEffect) {
+            // Find all enemy units in range
+            const enemySide = unit.side === 'player' ? 'ai' : 'player';
+            const targets = this.gameState.activeUnits[enemySide].filter(enemy => 
+              this.getDistance(unit, enemy) <= unit.stats.range
+            );
+            unit.currentAction.areaTargets = targets;
+          }
+          
           return;
         }
       }
@@ -666,8 +703,6 @@ export class Battle {
         }
       }
     }
-    
-    // ... rest of render method remains the same ...
   }
 
   drawActionEffect(unit) {
@@ -685,7 +720,11 @@ export class Battle {
       case "Rage Strike":
       case "Blood Frenzy":
       case "Swift Strike":
+      case "Claw Attack":
         this.drawMeleeAttackEffect(unit, visualProgress);
+        break;
+      case "Tail Swipe":
+        this.drawTailSwipeEffect(unit, visualProgress);
         break;
       case "Shoot":
       case "Precise Shot":
@@ -725,6 +764,23 @@ export class Battle {
       radius, 
       progress * Math.PI * 2 - Math.PI, 
       (progress + 0.2) * Math.PI * 2 - Math.PI
+    );
+    this.ctx.stroke();
+  }
+
+  drawTailSwipeEffect(unit, progress) {
+    // Draw a circular sweep effect around the unit
+    const radius = unit.stats.range;
+    this.ctx.strokeStyle = '#8B4513';  // Brown color for tail swipe
+    this.ctx.lineWidth = 4;
+    
+    this.ctx.beginPath();
+    this.ctx.arc(
+      unit.x,
+      unit.y,
+      radius,
+      -Math.PI / 2,
+      (-Math.PI / 2) + (Math.PI * 2 * progress)
     );
     this.ctx.stroke();
   }

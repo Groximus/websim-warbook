@@ -128,6 +128,24 @@ export const UNITS = {
           { name: "Poison Arrow", chance: 30, damage: 15, type: "physical", effect: "poison" }
         ]
       }
+    },
+    swampMonster: {
+      name: "Swamp Monster",
+      cost: 150,
+      stats: {
+        movementSpeed: 35,
+        health: 180,
+        baseHealth: 180,
+        armor: 30,
+        protection: 25,
+        range: 80,
+        size: "medium",
+        possibleActions: [
+          { name: "Walk", chance: 100 },
+          { name: "Claw Attack", chance: 60, damage: 35, type: "physical" },
+          { name: "Tail Swipe", chance: 40, damage: 25, type: "physical", areaEffect: true }
+        ]
+      }
     }
   }
 };
