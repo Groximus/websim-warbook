@@ -26,6 +26,10 @@ export class Battle {
       "Precise Shot": 0.9,
       "Poison Arrow": 1.2
     };
+
+    // Add action check timer
+    this.actionCheckInterval = 100; // 100ms
+    this.lastActionCheck = {}; // Track last check time for each unit
   }
 
   start() {
@@ -89,6 +93,12 @@ export class Battle {
       unit.currentTarget = this.findTarget(unit);
     }
 
+    // Initialize or update last action check time
+    if (!this.lastActionCheck[unit]) {
+      this.lastActionCheck[unit] = 0;
+    }
+    this.lastActionCheck[unit] += deltaTime * 1000; // Convert to milliseconds
+
     if (unit.currentTarget) {
       const dist = this.getDistance(unit, unit.currentTarget);
       
@@ -96,13 +106,21 @@ export class Battle {
         this.moveTowardsTarget(unit, deltaTime);
         unit.currentAction = { name: "Walk" };
       } else {
+        // Check for new action every 100ms when in range
+        if (!unit.currentAction || (unit.currentAction.name === "Walk" && this.lastActionCheck[unit] >= this.actionCheckInterval)) {
+          this.lastActionCheck[unit] = 0;
+          this.selectNewAction(unit);
+        }
         this.performAction(unit, deltaTime);
       }
     }
   }
 
-  performAction(unit, deltaTime) {
-    if (!unit.currentAction) {
+  selectNewAction(unit) {
+    const dist = this.getDistance(unit, unit.currentTarget);
+    
+    // Only consider non-walk actions when in range
+    if (dist <= unit.stats.range) {
       const actions = unit.stats.possibleActions.filter(a => a.name !== "Walk");
       let totalChance = 0;
       const roll = Math.random() * 100;
@@ -115,10 +133,17 @@ export class Battle {
             duration: this.actionDurations[action.name],
             progress: 0
           };
-          break;
+          return;
         }
       }
-    } else if (unit.currentAction.name !== "Walk") {
+    }
+    
+    // Default to walk if no action selected or out of range
+    unit.currentAction = { name: "Walk" };
+  }
+
+  performAction(unit, deltaTime) {
+    if (unit.currentAction && unit.currentAction.name !== "Walk") {
       // Update action progress
       unit.currentAction.progress += deltaTime;
       
@@ -136,6 +161,8 @@ export class Battle {
         }
         // Clear the action
         unit.currentAction = null;
+        // Reset action check timer to allow immediate new action selection
+        this.lastActionCheck[unit] = this.actionCheckInterval;
       }
     }
   }
@@ -176,6 +203,8 @@ export class Battle {
     const index = this.gameState.activeUnits[side].indexOf(unit);
     if (index > -1) {
       this.gameState.activeUnits[side].splice(index, 1);
+      // Clean up the action check timer for the removed unit
+      delete this.lastActionCheck[unit];
     }
   }
 
