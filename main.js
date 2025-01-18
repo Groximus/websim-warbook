@@ -21,6 +21,40 @@ factionSelect.querySelectorAll('button').forEach(button => {
   });
 });
 
+function getUnitSprite(unitName) {
+  const spriteMap = {
+    'Knight': 'swordman.png',
+    'Crossbowman': 'crossbowman.png',
+    'Ranger': 'elfarcher.png',
+    'Bladedancer': 'bladedancer.png',
+    'Berserker': 'orcwarrior.png',
+    'Shaman': 'orcshaman.png'
+  };
+  return spriteMap[unitName];
+}
+
+function getUnitStats(unit) {
+  const stats = unit.stats;
+  return `${unit.name}
+Cost: ${unit.cost} gold
+Health: ${stats.baseHealth}
+Movement Speed: ${stats.movementSpeed}
+Armor: ${stats.armor}
+Magic Protection: ${stats.protection}
+Attack Range: ${stats.range}
+
+Actions:
+${stats.possibleActions.map(action => 
+  action.name === "Walk" ? "" :
+  `${action.name}:
+   Chance: ${action.chance}%
+   ${action.damage ? `Damage: ${action.damage}` : ""}
+   ${action.type ? `Type: ${action.type}` : ""}
+   ${action.effect ? `Effect: ${action.effect}` : ""}
+   ${action.chainDamage ? "Can chain to multiple targets" : ""}`
+).filter(text => text).join("\n\n")}`;
+}
+
 function updatePlayerArmyToolbar(phase = 'recruit') {
   const toolbar = document.getElementById(
     phase === 'recruit' ? 'player-army-toolbar' : 'player-army-toolbar-enemy-phase'
@@ -38,6 +72,17 @@ function updatePlayerArmyToolbar(phase = 'recruit') {
     
     const img = document.createElement('img');
     img.src = getUnitSprite(unitName);
+    img.className = 'unit-image';
+    
+    // Add mouseover event for tooltip
+    img.addEventListener('mouseover', (e) => {
+      const tooltipContent = getUnitStats(
+        gameState.playerUnits.find(unit => unit.name === unitName)
+      );
+      showTooltip(e, tooltipContent);
+    });
+    
+    img.addEventListener('mouseout', hideTooltip);
     
     const countSpan = document.createElement('span');
     countSpan.textContent = `x${count}`;
@@ -46,18 +91,6 @@ function updatePlayerArmyToolbar(phase = 'recruit') {
     unitDiv.appendChild(countSpan);
     toolbar.appendChild(unitDiv);
   });
-}
-
-function getUnitSprite(unitName) {
-  const spriteMap = {
-    'Knight': 'swordman.png',
-    'Crossbowman': 'crossbowman.png',
-    'Ranger': 'elfarcher.png',
-    'Bladedancer': 'bladedancer.png',
-    'Berserker': 'orcwarrior.png',
-    'Shaman': 'orcshaman.png'
-  };
-  return spriteMap[unitName];
 }
 
 function setupRecruitmentPhase() {
@@ -75,22 +108,35 @@ function setupRecruitmentPhase() {
     availableUnits.forEach(unit => {
       const card = document.createElement('div');
       card.className = 'recruitment-card';
-      card.innerHTML = `
-        <h3>${unit.name}</h3>
-        <img src="${getUnitSprite(unit.name)}" width="64" height="64">
-        <p>Cost: ${unit.cost} gold</p>
-        <button ${gameState.playerGold < unit.cost ? 'disabled' : ''}>
-          Recruit
-        </button>
-      `;
       
-      card.querySelector('button').addEventListener('click', () => {
+      const img = document.createElement('img');
+      img.src = getUnitSprite(unit.name);
+      img.className = 'unit-image';
+      img.width = 64;
+      img.height = 64;
+      
+      // Add mouseover event for tooltip
+      img.addEventListener('mouseover', (e) => {
+        showTooltip(e, getUnitStats(unit));
+      });
+      
+      img.addEventListener('mouseout', hideTooltip);
+      
+      card.innerHTML = `<h3>${unit.name}</h3>`;
+      card.appendChild(img);
+      card.innerHTML += `<p>Cost: ${unit.cost} gold</p>`;
+      
+      const button = document.createElement('button');
+      button.textContent = 'Recruit';
+      button.disabled = gameState.playerGold < unit.cost;
+      button.addEventListener('click', () => {
         if (gameState.recruitUnit(unit)) {
           updateDisplay();
           updatePlayerArmyToolbar('recruit');
         }
       });
       
+      card.appendChild(button);
       recruitmentOptions.appendChild(card);
     });
   }
@@ -133,17 +179,27 @@ function setupEnemySelection() {
     Object.entries(unitCounts).forEach(([unitName, count]) => {
       const unitCount = document.createElement('div');
       unitCount.className = 'unit-count';
-      unitCount.innerHTML = `
-        <img src="${getUnitSprite(unitName)}">
-        <span>x${count}</span>
-      `;
+      
+      const img = document.createElement('img');
+      img.src = getUnitSprite(unitName);
+      img.className = 'unit-image';
+      
+      // Add mouseover event for tooltip
+      img.addEventListener('mouseover', (e) => {
+        showTooltip(e, getUnitStats(army.find(unit => unit.name === unitName)));
+      });
+      
+      img.addEventListener('mouseout', hideTooltip);
+      
+      unitCount.appendChild(img);
+      unitCount.innerHTML += `<span>x${count}</span>`;
       armyDiv.appendChild(unitCount);
     });
     
     const battleButton = document.createElement('button');
     battleButton.textContent = 'Battle';
     battleButton.addEventListener('click', () => {
-      gameState.setAIArmy(army, randomFaction); // Pass the faction to setAIArmy
+      gameState.setAIArmy(army, randomFaction);
       enemySelect.classList.add('hidden');
       battlePhase.classList.remove('hidden');
       
@@ -175,4 +231,40 @@ function generateAIArmy(faction) {
   }
   
   return army;
+}
+
+// Add tooltip functions
+let currentTooltip = null;
+
+function showTooltip(event, content) {
+  if (currentTooltip) {
+    document.body.removeChild(currentTooltip);
+  }
+  
+  const tooltip = document.createElement('div');
+  tooltip.className = 'tooltip';
+  tooltip.textContent = content;
+  
+  // Position tooltip near cursor
+  tooltip.style.left = event.pageX + 10 + 'px';
+  tooltip.style.top = event.pageY + 10 + 'px';
+  
+  // Adjust if tooltip would go off screen
+  const rect = tooltip.getBoundingClientRect();
+  if (event.pageX + rect.width + 20 > window.innerWidth) {
+    tooltip.style.left = event.pageX - rect.width - 10 + 'px';
+  }
+  if (event.pageY + rect.height + 20 > window.innerHeight) {
+    tooltip.style.top = event.pageY - rect.height - 10 + 'px';
+  }
+  
+  document.body.appendChild(tooltip);
+  currentTooltip = tooltip;
+}
+
+function hideTooltip() {
+  if (currentTooltip) {
+    document.body.removeChild(currentTooltip);
+    currentTooltip = null;
+  }
 }
