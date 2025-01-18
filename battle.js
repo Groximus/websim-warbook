@@ -28,7 +28,8 @@ export class Battle {
       "Chain Lightning": 2.2,
       "Thrust": 2.0,
       "Claw Attack": 2.0,
-      "Tail Swipe": 2.4
+      "Tail Swipe": 2.4,
+      "Huge Sword": 2.0
     };
 
     // Add effect durations
@@ -95,6 +96,12 @@ export class Battle {
         actions: {
           "Claw Attack": { sprite: 'swampmonster-attack.webp', triggerTime: 0.4 },
           "Tail Swipe": { sprite: 'swampmonster-attack.webp', triggerTime: 0.4 }
+        }
+      },
+      "Beast Slayer": {
+        idle: 'beastslayer.webp',
+        actions: {
+          "Huge Sword": { sprite: 'beastslayer-attack.webp', triggerTime: 0.4 }
         }
       }
     };
@@ -527,13 +534,21 @@ export class Battle {
   }
 
   calculateDamage(action, target) {
+    let damage = action.damage;
+    
+    // Apply size multipliers for Huge Sword
+    if (action.sizeMultiplier && target.stats.size) {
+      const multiplier = action.sizeMultiplier[target.stats.size] || 1;
+      damage *= multiplier;
+    }
+
     let reduction = 0;
     if (action.type === 'physical') {
       reduction = target.stats.armor;
     } else if (action.type === 'magical') {
       reduction = target.stats.protection;
     }
-    return action.damage * (1 - reduction / 100);
+    return damage * (1 - reduction / 100);
   }
 
   removeUnit(unit) {
@@ -728,7 +743,8 @@ export class Battle {
       "Chain Lightning": this.drawLightningEffect,
       "Nature's Fury": this.drawNatureFuryEffect,
       "Poison Arrow": this.drawPoisonArrowEffect,
-      Thrust: this.drawMeleeAttackEffect
+      Thrust: this.drawMeleeAttackEffect,
+      "Huge Sword": this.drawMeleeAttackEffect
     };
 
     const handler = effectHandlers[unit.currentAction.name];

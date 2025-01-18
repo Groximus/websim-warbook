@@ -14,7 +14,17 @@ const ABILITIES = {
   poisonArrow: { name: "Poison Arrow", chance: 30, damage: 15, type: "physical", effect: "poison" },
   thrust: { name: "Thrust", chance: 100, damage: 30, type: "physical" },
   clawAttack: { name: "Claw Attack", chance: 60, damage: 35, type: "physical" },
-  tailSwipe: { name: "Tail Swipe", chance: 40, damage: 25, type: "physical", areaEffect: true }
+  tailSwipe: { name: "Tail Swipe", chance: 40, damage: 25, type: "physical", areaEffect: true },
+  hugeSword: { 
+    name: "Huge Sword", 
+    chance: 100, 
+    damage: 40, 
+    type: "physical",
+    sizeMultiplier: {
+      medium: 1.5,
+      big: 2.0
+    }
+  }
 };
 
 const createUnit = (name, cost, stats, abilities, level = 1) => ({
@@ -79,7 +89,17 @@ export const UNITS = {
       protection: 30,
       range: 200,
       size: "small"
-    }, ["walk", "lightningBolt", "chainLightning"])
+    }, ["walk", "lightningBolt", "chainLightning"]),
+
+    slayer: createUnit("Beast Slayer", 140, {
+      movementSpeed: 40,
+      baseHealth: 120,
+      health: 120,
+      armor: 35,
+      protection: 15,
+      range: 60,
+      size: "small"
+    }, ["walk", "hugeSword"])
   },
   elf: {
     melee: createUnit("Bladedancer", 120, {
