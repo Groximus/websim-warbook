@@ -55,7 +55,8 @@ function getUnitSprite(unitName) {
     'Ranger': 'elfarcher.png',
     'Bladedancer': 'bladedancer.png',
     'Berserker': 'orcwarrior.png',
-    'Shaman': 'orcshaman.png'
+    'Shaman': 'orcshaman.png',
+    'Lancer': 'Lancer.png'
   };
   return spriteMap[unitName];
 }

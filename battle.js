@@ -65,6 +65,10 @@ export class Battle {
       orcshaman: {
         idle: new Image(),
         attack: new Image()
+      },
+      lancer: {
+        idle: new Image(),
+        attack: new Image()
       }
     };
     
@@ -88,6 +92,10 @@ export class Battle {
     this.sprites.orcshaman.idle.src = 'orcshaman.png';
     this.sprites.orcshaman.attack.src = 'orcshaman-attack.png';
 
+    // Load Lancer sprite
+    this.sprites.lancer.idle.src = 'Lancer.png';
+    this.sprites.lancer.attack.src = 'Lancer-attack.png';
+
     // Double sprite sizes
     this.spriteSize = {
       width: 64,   
@@ -99,6 +107,10 @@ export class Battle {
 
     // Setup HUD toggle
     this.setupHUDToggle();
+
+    // Add charge damage multiplier tracking
+    this.chargeDamageMultipliers = new Map();
+    this.lastChargeCheck = new Map();
   }
 
   setupHUDToggle() {
@@ -172,6 +184,12 @@ export class Battle {
   }
 
   updateUnit(unit, deltaTime) {
+    // Initialize charge tracking for Lancers
+    if (unit.name === "Lancer" && !this.chargeDamageMultipliers.has(unit)) {
+      this.chargeDamageMultipliers.set(unit, 1.0);
+      this.lastChargeCheck.set(unit, 0);
+    }
+
     // Initialize or update last action check time
     if (!this.lastActionCheck[unit]) {
       this.lastActionCheck[unit] = 0;
@@ -191,13 +209,29 @@ export class Battle {
       const dist = this.getDistance(unit, unit.currentTarget);
       
       if (dist > unit.stats.range) {
-        this.moveTowardsTarget(unit, deltaTime);
-        unit.currentAction = { name: "Walk" };
+        // Special handling for Lancer's charge
+        if (unit.name === "Lancer") {
+          this.moveTowardsTarget(unit, deltaTime);
+          unit.currentAction = { name: "Charge" };
+          
+          // Update charge multiplier every 100ms
+          this.lastChargeCheck.set(unit, (this.lastChargeCheck.get(unit) || 0) + deltaTime * 1000);
+          if (this.lastChargeCheck.get(unit) >= 100) {
+            this.chargeDamageMultipliers.set(
+              unit,
+              this.chargeDamageMultipliers.get(unit) * 1.1
+            );
+            this.lastChargeCheck.set(unit, 0);
+          }
+        } else {
+          this.moveTowardsTarget(unit, deltaTime);
+          unit.currentAction = { name: "Walk" };
+        }
       } else {
-        if (!unit.currentAction || unit.currentAction.name === "Walk") {
+        if (!unit.currentAction || unit.currentAction.name === "Walk" || unit.currentAction.name === "Charge") {
           this.selectNewAction(unit);
         }
-        if (unit.currentAction && unit.currentAction.name !== "Walk") {
+        if (unit.currentAction && unit.currentAction.name !== "Walk" && unit.currentAction.name !== "Charge") {
           // Only progress action if unit is not stunned
           if (!this.hasEffect(unit, "stun")) {
             unit.currentAction.progress += deltaTime;
@@ -205,8 +239,17 @@ export class Battle {
           
           if (unit.currentAction.progress >= unit.currentAction.duration) {
             if (unit.currentAction.damage && unit.currentTarget) {
+              let finalDamage = unit.currentAction.damage;
+              
+              // Apply charge multiplier for Lancer's Thrust
+              if (unit.name === "Lancer" && unit.currentAction.name === "Thrust") {
+                finalDamage *= this.chargeDamageMultipliers.get(unit);
+                // Reset charge multiplier after attack
+                this.chargeDamageMultipliers.set(unit, 1.0);
+              }
+
               const actionEffect = {
-                damage: unit.currentAction.damage,
+                damage: finalDamage,
                 type: unit.currentAction.type,
                 effect: unit.currentAction.effect,
                 chainDamage: unit.currentAction.chainDamage
@@ -491,11 +534,20 @@ export class Battle {
       const isBladedancer = unit.name === "Bladedancer";
       const isBerserker = unit.name === "Berserker";
       const isShaman = unit.name === "Shaman";
-
-      if (isKnight || isCrossbowman || isRanger || isBladedancer || isBerserker || isShaman) {
+      const isLancer = unit.name === "Lancer";
+      
+      if (isKnight || isCrossbowman || isRanger || isBladedancer || isBerserker || isShaman || isLancer) {
         // Determine which sprite to use
         let sprite;
-        if (isKnight) {
+        if (isLancer) {
+          sprite = this.sprites.lancer.idle;
+          if (unit.currentAction) {
+            const timeToComplete = unit.currentAction.duration - unit.currentAction.progress;
+            if (timeToComplete <= 0.4 && unit.currentAction.name === "Thrust") {
+              sprite = this.sprites.lancer.attack;
+            }
+          }
+        } else if (isKnight) {
           sprite = this.sprites.knight.idle;
           if (unit.currentAction) {
             const timeToComplete = unit.currentAction.duration - unit.currentAction.progress;
@@ -618,7 +670,7 @@ export class Battle {
         );
 
         // Action progress bar adjusted for unit size
-        if (unit.currentAction && unit.currentAction.name !== "Walk") {
+        if (unit.currentAction && unit.currentAction.name !== "Walk" && unit.currentAction.name !== "Charge") {
           const actionPercent = unit.currentAction.progress / unit.currentAction.duration;
           const actionBarY = unit.y - (30 * sizeScale);
           
@@ -634,6 +686,16 @@ export class Battle {
             healthBarWidth * actionPercent,
             healthBarHeight
           );
+        }
+
+        // Add charge multiplier display for Lancer
+        if (unit.name === "Lancer" && unit.currentAction && unit.currentAction.name === "Charge") {
+          const multiplier = this.chargeDamageMultipliers.get(unit);
+          const multiplierText = `Charge: ${Math.round((multiplier - 1) * 100)}%`;
+          this.ctx.fillStyle = '#ff0';
+          this.ctx.font = '20px Arial';
+          this.ctx.textAlign = 'center';
+          this.ctx.fillText(multiplierText, unit.x, textY + 30);
         }
       }
     }
