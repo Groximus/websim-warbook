@@ -10,7 +10,7 @@ export const UNITS = {
         armor: 60,
         protection: 20,
         range: 70,
-        size: "medium",
+        size: "small",
         possibleActions: [
           { name: "Walk", chance: 100 },
           { name: "Slash", chance: 70, damage: 25, type: "physical" },
@@ -47,7 +47,7 @@ export const UNITS = {
         armor: 40,
         protection: 10,
         range: 75,
-        size: "big",
+        size: "small",
         possibleActions: [
           { name: "Walk", chance: 100 },
           { name: "Rage Strike", chance: 80, damage: 35, type: "physical" },
@@ -65,7 +65,7 @@ export const UNITS = {
         armor: 20,
         protection: 40,
         range: 230,
-        size: "medium",
+        size: "small",
         possibleActions: [
           { name: "Walk", chance: 100 },
           { name: "Lightning Bolt", chance: 70, damage: 30, type: "magical" },
