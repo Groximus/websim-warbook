@@ -434,167 +434,170 @@ export class Battle {
   render() {
     this.ctx.clearRect(0, 0, this.canvas.width, this.canvas.height);
 
+    // Collect all units into a single array and sort them by Y position
+    let allUnits = [
+      ...this.gameState.activeUnits.player,
+      ...this.gameState.activeUnits.ai
+    ].sort((a, b) => a.y - b.y);  // Sort by Y position - lower Y values (top) drawn first
+
     // Draw action effects first (behind units)
-    for (const side of ['player', 'ai']) {
-      for (const unit of this.gameState.activeUnits[side]) {
-        if (unit.currentAction && unit.currentTarget && unit.currentAction.name !== "Walk") {
-          this.drawActionEffect(unit);
-        }
+    for (const unit of allUnits) {
+      if (unit.currentAction && unit.currentTarget && unit.currentAction.name !== "Walk") {
+        this.drawActionEffect(unit);
       }
     }
 
-    // Draw units
-    for (const side of ['player', 'ai']) {
+    // Draw units in Y-order
+    for (const unit of allUnits) {
+      const side = this.gameState.activeUnits.player.includes(unit) ? 'player' : 'ai';
       const color = side === 'player' ? '#90EE90' : '#8B0000';
       
-      for (const unit of this.gameState.activeUnits[side]) {
-        // Check unit type
-        const isKnight = unit.name === "Knight";
-        const isCrossbowman = unit.name === "Crossbowman";
-        const isRanger = unit.name === "Ranger";
-        const isBladedancer = unit.name === "Bladedancer";
-        const isBerserker = unit.name === "Berserker";
-        const isShaman = unit.name === "Shaman";
+      // Check unit type
+      const isKnight = unit.name === "Knight";
+      const isCrossbowman = unit.name === "Crossbowman";
+      const isRanger = unit.name === "Ranger";
+      const isBladedancer = unit.name === "Bladedancer";
+      const isBerserker = unit.name === "Berserker";
+      const isShaman = unit.name === "Shaman";
 
-        if (isKnight || isCrossbowman || isRanger || isBladedancer || isBerserker || isShaman) {
-          // Determine which sprite to use
-          let sprite;
-          if (isKnight) {
-            sprite = this.sprites.knight.idle;
-            if (unit.currentAction) {
-              const timeToComplete = unit.currentAction.duration - unit.currentAction.progress;
-              if (timeToComplete <= 0.4) {
-                if (unit.currentAction.name === "Slash") {
-                  sprite = this.sprites.knight.attack;
-                } else if (unit.currentAction.name === "Shield Bash") {
-                  sprite = this.sprites.knight.shield;
-                }
-              }
-            }
-          } else if (isCrossbowman) {
-            sprite = this.sprites.crossbowman.idle;
-            if (unit.currentAction) {
-              const timeToComplete = unit.currentAction.duration - unit.currentAction.progress;
-              if (timeToComplete <= 0.4 && unit.currentAction.name === "Shoot") {
-                sprite = this.sprites.crossbowman.attack;
-              }
-            }
-          } else if (isRanger) {
-            sprite = this.sprites.ranger.idle;
-            if (unit.currentAction) {
-              const timeToComplete = unit.currentAction.duration - unit.currentAction.progress;
-              if (timeToComplete <= 0.4 && (unit.currentAction.name === "Precise Shot" || unit.currentAction.name === "Poison Arrow")) {
-                sprite = this.sprites.ranger.attack;
-              }
-            }
-          } else if (isBladedancer) {
-            sprite = this.sprites.bladedancer.idle;
-            if (unit.currentAction) {
-              const timeToComplete = unit.currentAction.duration - unit.currentAction.progress;
-              if (timeToComplete <= 0.4 && (unit.currentAction.name === "Swift Strike" || unit.currentAction.name === "Nature's Fury")) {
-                sprite = this.sprites.bladedancer.attack;
-              }
-            }
-          } else if (isBerserker) {
-            sprite = this.sprites.orcwarrior.idle;
-            if (unit.currentAction) {
-              const timeToComplete = unit.currentAction.duration - unit.currentAction.progress;
-              if (timeToComplete <= 0.4) {
-                if (unit.currentAction.name === "Rage Strike") {
-                  sprite = this.sprites.orcwarrior.attack;
-                } else if (unit.currentAction.name === "Blood Frenzy") {
-                  sprite = this.sprites.orcwarrior.attack2;
-                }
-              }
-            }
-          } else if (isShaman) {
-            sprite = this.sprites.orcshaman.idle;
-            if (unit.currentAction) {
-              const timeToComplete = unit.currentAction.duration - unit.currentAction.progress;
-              if (timeToComplete <= 0.4 && (unit.currentAction.name === "Lightning Bolt" || unit.currentAction.name === "Chain Lightning")) {
-                sprite = this.sprites.orcshaman.attack;
+      if (isKnight || isCrossbowman || isRanger || isBladedancer || isBerserker || isShaman) {
+        // Determine which sprite to use
+        let sprite;
+        if (isKnight) {
+          sprite = this.sprites.knight.idle;
+          if (unit.currentAction) {
+            const timeToComplete = unit.currentAction.duration - unit.currentAction.progress;
+            if (timeToComplete <= 0.4) {
+              if (unit.currentAction.name === "Slash") {
+                sprite = this.sprites.knight.attack;
+              } else if (unit.currentAction.name === "Shield Bash") {
+                sprite = this.sprites.knight.shield;
               }
             }
           }
-          
-          // Draw sprite
-          const flipX = side === 'ai' ? -1 : 1;
-          this.ctx.save();
-          this.ctx.translate(unit.x, unit.y);
-          this.ctx.scale(flipX, 1);
-          this.ctx.drawImage(
-            sprite,
-            -this.spriteSize.width/2,
-            -this.spriteSize.height/2,
-            this.spriteSize.width,
-            this.spriteSize.height
-          );
-          this.ctx.restore();
-        } else {
-          // Draw circle for other units
-          this.ctx.fillStyle = color;
-          this.ctx.beginPath();
-          this.ctx.arc(unit.x, unit.y, 20, 0, Math.PI * 2);  
-          this.ctx.fill();
+        } else if (isCrossbowman) {
+          sprite = this.sprites.crossbowman.idle;
+          if (unit.currentAction) {
+            const timeToComplete = unit.currentAction.duration - unit.currentAction.progress;
+            if (timeToComplete <= 0.4 && unit.currentAction.name === "Shoot") {
+              sprite = this.sprites.crossbowman.attack;
+            }
+          }
+        } else if (isRanger) {
+          sprite = this.sprites.ranger.idle;
+          if (unit.currentAction) {
+            const timeToComplete = unit.currentAction.duration - unit.currentAction.progress;
+            if (timeToComplete <= 0.4 && (unit.currentAction.name === "Precise Shot" || unit.currentAction.name === "Poison Arrow")) {
+              sprite = this.sprites.ranger.attack;
+            }
+          }
+        } else if (isBladedancer) {
+          sprite = this.sprites.bladedancer.idle;
+          if (unit.currentAction) {
+            const timeToComplete = unit.currentAction.duration - unit.currentAction.progress;
+            if (timeToComplete <= 0.4 && (unit.currentAction.name === "Swift Strike" || unit.currentAction.name === "Nature's Fury")) {
+              sprite = this.sprites.bladedancer.attack;
+            }
+          }
+        } else if (isBerserker) {
+          sprite = this.sprites.orcwarrior.idle;
+          if (unit.currentAction) {
+            const timeToComplete = unit.currentAction.duration - unit.currentAction.progress;
+            if (timeToComplete <= 0.4) {
+              if (unit.currentAction.name === "Rage Strike") {
+                sprite = this.sprites.orcwarrior.attack;
+              } else if (unit.currentAction.name === "Blood Frenzy") {
+                sprite = this.sprites.orcwarrior.attack2;
+              }
+            }
+          }
+        } else if (isShaman) {
+          sprite = this.sprites.orcshaman.idle;
+          if (unit.currentAction) {
+            const timeToComplete = unit.currentAction.duration - unit.currentAction.progress;
+            if (timeToComplete <= 0.4 && (unit.currentAction.name === "Lightning Bolt" || unit.currentAction.name === "Chain Lightning")) {
+              sprite = this.sprites.orcshaman.attack;
+            }
+          }
         }
-
-        // Double all Y-offset positions for text and bars
-        let textY = unit.y - 60;  
         
-        // Draw effects
-        if (unit.effects.length > 0) {
-          const effectsText = unit.effects.map(e => e.name).join(', ');
-          this.ctx.fillStyle = '#ff0';
-          this.ctx.font = '24px Arial';  
-          this.ctx.textAlign = 'center';
-          this.ctx.fillText(effectsText, unit.x, textY);
-          textY += 30;  
-        }
+        // Draw sprite
+        const flipX = side === 'ai' ? -1 : 1;
+        this.ctx.save();
+        this.ctx.translate(unit.x, unit.y);
+        this.ctx.scale(flipX, 1);
+        this.ctx.drawImage(
+          sprite,
+          -this.spriteSize.width/2,
+          -this.spriteSize.height/2,
+          this.spriteSize.width,
+          this.spriteSize.height
+        );
+        this.ctx.restore();
+      } else {
+        // Draw circle for other units
+        this.ctx.fillStyle = color;
+        this.ctx.beginPath();
+        this.ctx.arc(unit.x, unit.y, 20, 0, Math.PI * 2);  
+        this.ctx.fill();
+      }
 
-        // Action text
-        const actionText = unit.currentAction ? unit.currentAction.name : "Idle";
-        this.ctx.fillStyle = '#fff';
+      // Double all Y-offset positions for text and bars
+      let textY = unit.y - 60;  
+      
+      // Draw effects
+      if (unit.effects.length > 0) {
+        const effectsText = unit.effects.map(e => e.name).join(', ');
+        this.ctx.fillStyle = '#ff0';
         this.ctx.font = '24px Arial';  
         this.ctx.textAlign = 'center';
-        this.ctx.fillText(actionText, unit.x, textY);
+        this.ctx.fillText(effectsText, unit.x, textY);
+        textY += 30;  
+      }
 
-        // Health bar (doubled sizes)
-        const healthPercent = unit.stats.health / unit.stats.baseHealth;
-        const healthBarWidth = 60;  
-        const healthBarHeight = 8;  
-        const healthBarY = unit.y - 50;  
+      // Action text
+      const actionText = unit.currentAction ? unit.currentAction.name : "Idle";
+      this.ctx.fillStyle = '#fff';
+      this.ctx.font = '24px Arial';  
+      this.ctx.textAlign = 'center';
+      this.ctx.fillText(actionText, unit.x, textY);
 
-        // Health bar background
-        this.ctx.fillStyle = '#500';
-        this.ctx.fillRect(unit.x - healthBarWidth/2, healthBarY, healthBarWidth, healthBarHeight);
+      // Health bar (doubled sizes)
+      const healthPercent = unit.stats.health / unit.stats.baseHealth;
+      const healthBarWidth = 60;  
+      const healthBarHeight = 8;  
+      const healthBarY = unit.y - 50;  
+
+      // Health bar background
+      this.ctx.fillStyle = '#500';
+      this.ctx.fillRect(unit.x - healthBarWidth/2, healthBarY, healthBarWidth, healthBarHeight);
+      
+      // Health bar fill
+      this.ctx.fillStyle = '#f00';
+      this.ctx.fillRect(
+        unit.x - healthBarWidth/2, 
+        healthBarY,
+        healthBarWidth * healthPercent,
+        healthBarHeight
+      );
+
+      // Action progress bar (doubled sizes)
+      if (unit.currentAction && unit.currentAction.name !== "Walk") {
+        const actionPercent = unit.currentAction.progress / unit.currentAction.duration;
+        const actionBarY = unit.y - 40;  
         
-        // Health bar fill
-        this.ctx.fillStyle = '#f00';
+        // Action bar background
+        this.ctx.fillStyle = '#553300';
+        this.ctx.fillRect(unit.x - healthBarWidth/2, actionBarY, healthBarWidth, healthBarHeight);
+        
+        // Action bar fill
+        this.ctx.fillStyle = '#ffaa00';
         this.ctx.fillRect(
-          unit.x - healthBarWidth/2, 
-          healthBarY,
-          healthBarWidth * healthPercent,
+          unit.x - healthBarWidth/2,
+          actionBarY,
+          healthBarWidth * actionPercent,
           healthBarHeight
         );
-
-        // Action progress bar (doubled sizes)
-        if (unit.currentAction && unit.currentAction.name !== "Walk") {
-          const actionPercent = unit.currentAction.progress / unit.currentAction.duration;
-          const actionBarY = unit.y - 40;  
-          
-          // Action bar background
-          this.ctx.fillStyle = '#553300';
-          this.ctx.fillRect(unit.x - healthBarWidth/2, actionBarY, healthBarWidth, healthBarHeight);
-          
-          // Action bar fill
-          this.ctx.fillStyle = '#ffaa00';
-          this.ctx.fillRect(
-            unit.x - healthBarWidth/2,
-            actionBarY,
-            healthBarWidth * actionPercent,
-            healthBarHeight
-          );
-        }
       }
     }
   }
