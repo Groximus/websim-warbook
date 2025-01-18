@@ -452,19 +452,23 @@ export class Battle {
     
     if (enemies.length === 0) return null;
     
-    // Find closest enemy
-    let closestEnemy = enemies[0];
-    let closestDistance = this.getDistance(unit, enemies[0]);
+    // Find closest enemy within range
+    let bestTarget = null;
+    let closestDistance = Infinity;
     
     for (const enemy of enemies) {
       const distance = this.getDistance(unit, enemy);
-      if (distance < closestDistance) {
+      // Add 60 range bonus when targeting medium units
+      const rangeBonus = enemy.stats.size === "medium" ? 60 : 0;
+      const effectiveRange = unit.stats.range + rangeBonus;
+      
+      if (distance <= effectiveRange && distance < closestDistance) {
         closestDistance = distance;
-        closestEnemy = enemy;
+        bestTarget = enemy;
       }
     }
     
-    return closestEnemy;
+    return bestTarget;
   }
 
   calculateDamage(action, target) {
