@@ -37,6 +37,23 @@ export class Battle {
     // Add action check timer
     this.actionCheckInterval = 100; // 100ms
     this.lastActionCheck = {}; // Track last check time for each unit
+
+    // Add sprite loading
+    this.sprites = {
+      knight: {
+        idle: new Image(),
+        attack: new Image()
+      }
+    };
+    
+    this.sprites.knight.idle.src = 'swordman.png';
+    this.sprites.knight.attack.src = 'swordman-attack.png';
+    
+    // Add sprite sizes
+    this.spriteSize = {
+      width: 32,
+      height: 32
+    };
   }
 
   start() {
@@ -387,16 +404,43 @@ export class Battle {
       }
     }
 
-    // Draw units (same as before)
+    // Draw units
     for (const side of ['player', 'ai']) {
       const color = side === 'player' ? '#90EE90' : '#8B0000';
       
       for (const unit of this.gameState.activeUnits[side]) {
-        // Draw unit
-        this.ctx.fillStyle = color;
-        this.ctx.beginPath();
-        this.ctx.arc(unit.x, unit.y, 10, 0, Math.PI * 2);
-        this.ctx.fill();
+        // Check if unit is a Knight
+        const isKnight = unit.name === "Knight";
+        
+        if (isKnight) {
+          // Determine which sprite to use
+          let sprite = this.sprites.knight.idle;
+          if (unit.currentAction && 
+              unit.currentAction.name === "Slash" && 
+              unit.currentAction.duration - unit.currentAction.progress <= 0.4) {
+            sprite = this.sprites.knight.attack;
+          }
+          
+          // Draw sprite
+          const flipX = side === 'ai' ? -1 : 1;
+          this.ctx.save();
+          this.ctx.translate(unit.x, unit.y);
+          this.ctx.scale(flipX, 1);
+          this.ctx.drawImage(
+            sprite,
+            -this.spriteSize.width/2,
+            -this.spriteSize.height/2,
+            this.spriteSize.width,
+            this.spriteSize.height
+          );
+          this.ctx.restore();
+        } else {
+          // Draw circle for non-knight units
+          this.ctx.fillStyle = color;
+          this.ctx.beginPath();
+          this.ctx.arc(unit.x, unit.y, 10, 0, Math.PI * 2);
+          this.ctx.fill();
+        }
 
         let textY = unit.y - 30;
         
