@@ -199,6 +199,11 @@ export class Battle {
     // Update effects
     this.updateEffects(unit, deltaTime);
 
+    // If unit has no target, find one
+    if (!unit.currentTarget) {
+      unit.currentTarget = this.findTarget(unit);
+    }
+
     // Handle Lancer's charge mechanic
     if (unit.name === "Lancer" && unit.currentTarget) {
       const dist = this.getDistance(unit, unit.currentTarget);
@@ -230,6 +235,7 @@ export class Battle {
     if (unit.currentTarget) {
       const dist = this.getDistance(unit, unit.currentTarget);
       
+      // If unit is not in range, make it move
       if (dist > unit.stats.range) {
         if (unit.name === "Lancer") {
           this.moveTowardsTarget(unit, deltaTime);
@@ -238,7 +244,8 @@ export class Battle {
           unit.currentAction = { name: "Walk" };
         }
       } else {
-        if (!unit.currentAction || unit.currentAction.name === "Walk") {
+        // Only select new action if we don't have one or if we're just walking
+        if (!unit.currentAction || unit.currentAction.name === "Walk" || unit.currentAction.name === "Charge") {
           this.selectNewAction(unit);
         }
         if (unit.currentAction && unit.currentAction.name !== "Walk") {
