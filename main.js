@@ -197,6 +197,82 @@ function setupEnemySelection() {
     updatePlayerArmyToolbar('enemy');
     let tooltip = null;
 
+    function createTooltip() {
+        if (!tooltip) {
+            tooltip = document.createElement('div');
+            tooltip.className = 'unit-tooltip';
+            document.body.appendChild(tooltip);
+        }
+        return tooltip;
+    }
+
+    function getUnitStatsText(unit) {
+        const stats = unit.stats;
+        // Get action durations from Battle class
+        const actionDurations = {
+            "Slash": 2.0,
+            "Shield Bash": 2.4,
+            "Shoot": 1.6,
+            "Rage Strike": 1.8,
+            "Blood Frenzy": 3.0,
+            "Lightning Bolt": 2.2,
+            "Chain Lightning": 2.2,
+            "Swift Strike": 1.4,
+            "Nature's Fury": 2.8,
+            "Precise Shot": 1.8,
+            "Poison Arrow": 2.4
+        };
+
+        return `${unit.name}
+Movement Speed: ${stats.movementSpeed}
+Health: ${stats.baseHealth}
+Armor: ${stats.armor}
+Magic Protection: ${stats.protection}
+Attack Range: ${stats.range}
+
+Actions:
+${stats.possibleActions.map(action => {
+            if (action.name === 'Walk') return '';
+            let text = `${action.name} (${action.chance}% chance)`;
+            if (actionDurations[action.name]) text += `\n  Duration: ${actionDurations[action.name]}s`;
+            if (action.damage) text += `\n  Damage: ${action.damage}`;
+            if (action.type) text += `\n  Type: ${action.type}`;
+            if (action.effect) text += `\n  Effect: ${action.effect}`;
+            if (action.chainDamage) text += `\n  Chains to nearby targets`;
+            return text;
+        }).filter(text => text).join('\n\n')}`;
+    }
+
+    function showTooltip(event, unit) {
+        const tooltip = createTooltip();
+        tooltip.textContent = getUnitStatsText(unit);
+
+        // Get viewport and tooltip dimensions
+        const viewportWidth = window.innerWidth;
+        const viewportHeight = window.innerHeight;
+        const tooltipRect = tooltip.getBoundingClientRect();
+
+        // Calculate initial position
+        let left = event.pageX + 10;
+        let top = event.pageY + 10;
+
+        // Adjust position if tooltip would overflow viewport
+        if (left + tooltipRect.width > viewportWidth) {
+            left = event.pageX - tooltipRect.width - 10;
+        }
+        if (top + tooltipRect.height > viewportHeight) {
+            top = event.pageY - tooltipRect.height - 10;
+        }
+
+        // Ensure tooltip doesn't go off the left or top of the viewport
+        left = Math.max(10, left);
+        top = Math.max(10, top);
+
+        tooltip.style.left = `${left}px`;
+        tooltip.style.top = `${top}px`;
+        tooltip.style.display = 'block';
+    }
+
     // Generate 3 different AI armies with random factions
     const armies = [];
     for (let i = 0; i < 3; i++) {
@@ -241,7 +317,7 @@ function setupEnemySelection() {
         const battleButton = document.createElement('button');
         battleButton.textContent = 'Battle';
         battleButton.addEventListener('click', () => {
-            gameState.setAIFaction(randomFaction);  // Set the chosen army's faction
+            gameState.setAIFaction(randomFaction);
             gameState.setAIArmy(army);
             enemySelect.classList.add('hidden');
             battlePhase.classList.remove('hidden');
