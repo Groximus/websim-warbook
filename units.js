@@ -65,7 +65,7 @@ export const UNITS = {
         possibleActions: [
           { name: "Walk", chance: 100 },
           { name: "Lightning Bolt", chance: 70, damage: 30, type: "magical" },
-          { name: "Heal", chance: 30, healing: 20 }
+          { name: "Chain Lightning", chance: 30, damage: 40, type: "magical", chainDamage: true }
         ]
       }
     }

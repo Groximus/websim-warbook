@@ -24,7 +24,8 @@ export class Battle {
       "Swift Strike": 1.4,
       "Nature's Fury": 2.8,
       "Precise Shot": 1.8,
-      "Poison Arrow": 2.4
+      "Poison Arrow": 2.4,
+      "Chain Lightning": 2.2
     };
 
     // Add effect durations
@@ -132,19 +133,61 @@ export class Battle {
               const actionEffect = {
                 damage: unit.currentAction.damage,
                 type: unit.currentAction.type,
-                effect: unit.currentAction.effect
+                effect: unit.currentAction.effect,
+                chainDamage: unit.currentAction.chainDamage
               };
-              const damage = this.calculateDamage(actionEffect, unit.currentTarget);
-              unit.currentTarget.stats.health -= damage;
               
-              // Apply effects
-              if (unit.currentAction.effect) {
-                this.addEffect(unit.currentTarget, unit.currentAction.effect);
-              }
-              
-              if (unit.currentTarget.stats.health <= 0) {
-                this.removeUnit(unit.currentTarget);
-                unit.currentTarget = null;
+              if (actionEffect.chainDamage) {
+                // Handle Chain Lightning
+                const enemySide = unit.side === 'player' ? 'ai' : 'player';
+                const enemies = this.gameState.activeUnits[enemySide];
+                
+                // First, damage the primary target
+                const mainDamage = this.calculateDamage(actionEffect, unit.currentTarget);
+                unit.currentTarget.stats.health -= mainDamage;
+
+                // Find 2 closest enemies excluding the main target
+                const otherTargets = enemies
+                  .filter(enemy => enemy !== unit.currentTarget)
+                  .sort((a, b) => 
+                    this.getDistance(unit.currentTarget, a) - 
+                    this.getDistance(unit.currentTarget, b)
+                  )
+                  .slice(0, 2);
+
+                // Deal chain damage to additional targets
+                for (const chainTarget of otherTargets) {
+                  const chainEffect = {
+                    ...actionEffect,
+                    damage: actionEffect.damage * 0.5  // 50% damage to chained targets
+                  };
+                  const chainDamage = this.calculateDamage(chainEffect, chainTarget);
+                  chainTarget.stats.health -= chainDamage;
+                }
+
+                // Check for deaths
+                for (const target of [unit.currentTarget, ...otherTargets]) {
+                  if (target.stats.health <= 0) {
+                    this.removeUnit(target);
+                    if (target === unit.currentTarget) {
+                      unit.currentTarget = null;
+                    }
+                  }
+                }
+              } else {
+                // Handle normal damage
+                const damage = this.calculateDamage(actionEffect, unit.currentTarget);
+                unit.currentTarget.stats.health -= damage;
+                
+                // Apply effects
+                if (unit.currentAction.effect) {
+                  this.addEffect(unit.currentTarget, unit.currentAction.effect);
+                }
+                
+                if (unit.currentTarget.stats.health <= 0) {
+                  this.removeUnit(unit.currentTarget);
+                  unit.currentTarget = null;
+                }
               }
             }
             unit.currentAction = null;
@@ -400,6 +443,37 @@ export class Battle {
             healthBarWidth * actionPercent,
             healthBarHeight
           );
+        }
+      }
+    }
+
+    // Add visualization for Chain Lightning
+    for (const side of ['player', 'ai']) {
+      for (const unit of this.gameState.activeUnits[side]) {
+        if (unit.currentAction && unit.currentAction.name === "Chain Lightning" && unit.currentTarget) {
+          // Draw lightning effect
+          this.ctx.strokeStyle = '#00ffff';
+          this.ctx.lineWidth = 2;
+          this.ctx.beginPath();
+          this.ctx.moveTo(unit.x, unit.y);
+          this.ctx.lineTo(unit.currentTarget.x, unit.currentTarget.y);
+          
+          // Find and draw to chain targets
+          const enemySide = unit.side === 'player' ? 'ai' : 'player';
+          const chainTargets = this.gameState.activeUnits[enemySide]
+            .filter(enemy => enemy !== unit.currentTarget)
+            .sort((a, b) => 
+              this.getDistance(unit.currentTarget, a) - 
+              this.getDistance(unit.currentTarget, b)
+            )
+            .slice(0, 2);
+
+          for (const chainTarget of chainTargets) {
+            this.ctx.moveTo(unit.currentTarget.x, unit.currentTarget.y);
+            this.ctx.lineTo(chainTarget.x, chainTarget.y);
+          }
+          
+          this.ctx.stroke();
         }
       }
     }
