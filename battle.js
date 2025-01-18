@@ -65,6 +65,10 @@ export class Battle {
       orcshaman: {
         idle: new Image(),
         attack: new Image()
+      },
+      lancer: {
+        idle: new Image(),
+        attack: new Image()
       }
     };
     
@@ -83,6 +87,8 @@ export class Battle {
     this.sprites.orcwarrior.attack2.src = 'orcwarrior-attack2.webp';
     this.sprites.orcshaman.idle.src = 'orcshaman.webp';
     this.sprites.orcshaman.attack.src = 'orcshaman-attack.webp';
+    this.sprites.lancer.idle.src = 'Lancer.webp';
+    this.sprites.lancer.attack.src = 'Lancer-attack.webp';
 
     // Double sprite sizes
     this.spriteSize = {
@@ -177,6 +183,13 @@ export class Battle {
     // Update effects
     this.updateEffects(unit, deltaTime);
 
+    // Handle charging damage bonus
+    if (unit.currentAction && unit.currentAction.name === "Charge") {
+      unit.stats.chargeDamageBonus = (unit.stats.chargeDamageBonus || 0) + (10 * deltaTime);
+    } else {
+      unit.stats.chargeDamageBonus = 0;
+    }
+
     // Check for new target every 100ms
     if (this.lastActionCheck[unit] >= this.actionCheckInterval) {
       unit.currentTarget = this.findTarget(unit);
@@ -191,12 +204,13 @@ export class Battle {
       
       if (dist > unit.stats.range) {
         this.moveTowardsTarget(unit, deltaTime);
-        unit.currentAction = { name: "Walk" };
+        // Set Charge action for Lancer instead of Walk
+        unit.currentAction = { name: unit.name === "Lancer" ? "Charge" : "Walk" };
       } else {
-        if (!unit.currentAction || unit.currentAction.name === "Walk") {
+        if (!unit.currentAction || unit.currentAction.name === "Walk" || unit.currentAction.name === "Charge") {
           this.selectNewAction(unit);
         }
-        if (unit.currentAction && unit.currentAction.name !== "Walk") {
+        if (unit.currentAction && unit.currentAction.name !== "Walk" && unit.currentAction.name !== "Charge") {
           // Only progress action if unit is not stunned
           if (!this.hasEffect(unit, "stun")) {
             unit.currentAction.progress += deltaTime;
@@ -268,6 +282,12 @@ export class Battle {
             this.lastActionCheck[unit] = this.actionCheckInterval;
           }
         }
+      }
+
+      // When calculating damage, add the charge bonus for Lancer's Thrust
+      if (unit.currentAction && unit.currentAction.damage && unit.currentTarget && unit.name === "Lancer") {
+        const chargeBonus = 1 + (unit.stats.chargeDamageBonus / 100);
+        unit.currentAction.damage *= chargeBonus;
       }
     }
 
@@ -350,7 +370,7 @@ export class Battle {
     if (dist <= unit.stats.range) {
       // Create a copy of possible actions to avoid reference sharing
       const actions = unit.stats.possibleActions
-        .filter(a => a.name !== "Walk")
+        .filter(a => a.name !== "Walk" && a.name !== "Charge")
         .map(action => ({...action})); // Create new object for each action
       
       let totalChance = 0;
@@ -370,7 +390,7 @@ export class Battle {
     }
     
     // Default to walk if no action selected or out of range
-    unit.currentAction = { name: "Walk" };
+    unit.currentAction = { name: unit.name === "Lancer" ? "Charge" : "Walk" };
   }
 
   updateEffects(unit, deltaTime) {
@@ -479,7 +499,7 @@ export class Battle {
 
     // Draw action effects first (behind units)
     for (const unit of allUnits) {
-      if (unit.currentAction && unit.currentTarget && unit.currentAction.name !== "Walk") {
+      if (unit.currentAction && unit.currentTarget && unit.currentAction.name !== "Walk" && unit.currentAction.name !== "Charge") {
         this.drawActionEffect(unit);
       }
     }
@@ -509,8 +529,9 @@ export class Battle {
       const isBladedancer = unit.name === "Bladedancer";
       const isBerserker = unit.name === "Berserker";
       const isShaman = unit.name === "Shaman";
+      const isLancer = unit.name === "Lancer";
 
-      if (isKnight || isCrossbowman || isRanger || isBladedancer || isBerserker || isShaman) {
+      if (isKnight || isCrossbowman || isRanger || isBladedancer || isBerserker || isShaman || isLancer) {
         // Determine which sprite to use
         let sprite;
         if (isKnight) {
@@ -567,6 +588,14 @@ export class Battle {
             const timeToComplete = unit.currentAction.duration - unit.currentAction.progress;
             if (timeToComplete <= 0.4 && (unit.currentAction.name === "Lightning Bolt" || unit.currentAction.name === "Chain Lightning")) {
               sprite = this.sprites.orcshaman.attack;
+            }
+          }
+        } else if (isLancer) {
+          sprite = this.sprites.lancer.idle;
+          if (unit.currentAction) {
+            const timeToComplete = unit.currentAction.duration - unit.currentAction.progress;
+            if (timeToComplete <= 0.4 && unit.currentAction.name === "Thrust") {
+              sprite = this.sprites.lancer.attack;
             }
           }
         }
@@ -636,7 +665,7 @@ export class Battle {
         );
 
         // Action progress bar adjusted for unit size
-        if (unit.currentAction && unit.currentAction.name !== "Walk") {
+        if (unit.currentAction && unit.currentAction.name !== "Walk" && unit.currentAction.name !== "Charge") {
           const actionPercent = unit.currentAction.progress / unit.currentAction.duration;
           const actionBarY = unit.y - (30 * sizeScale);
           
@@ -652,6 +681,16 @@ export class Battle {
             healthBarWidth * actionPercent,
             healthBarHeight
           );
+        }
+
+        // If Lancer, display charge bonus
+        if (unit.name === "Lancer" && unit.stats.chargeDamageBonus > 0) {
+          textY += 30;
+          const chargeText = `Charge: +${Math.floor(unit.stats.chargeDamageBonus)}%`;
+          this.ctx.fillStyle = '#ff0';
+          this.ctx.font = '24px Arial';
+          this.ctx.textAlign = 'center';
+          this.ctx.fillText(chargeText, unit.x, textY);
         }
       }
     }
@@ -764,7 +803,10 @@ export class Battle {
       const enemySide = unit.side === 'player' ? 'ai' : 'player';
       const chainTargets = this.gameState.activeUnits[enemySide]
         .filter(enemy => enemy !== unit.currentTarget)
-        .sort((a, b) => this.getDistance(unit.currentTarget, a) - this.getDistance(unit.currentTarget, b))
+        .sort((a, b) => 
+          this.getDistance(unit.currentTarget, a) - 
+          this.getDistance(unit.currentTarget, b)
+        )
         .slice(0, 2);
 
       for (const chainTarget of chainTargets) {
