@@ -1,0 +1,103 @@
+export const UNITS = {
+  human: {
+    melee: {
+      name: "Knight",
+      cost: 100,
+      stats: {
+        movementSpeed: 120,
+        health: 150,
+        armor: 60,
+        protection: 20,
+        range: 20,
+        possibleActions: [
+          { name: "Walk", chance: 100 },
+          { name: "Slash", chance: 70, damage: 25, type: "physical" },
+          { name: "Shield Bash", chance: 30, damage: 15, type: "physical", effect: "stun" }
+        ]
+      }
+    },
+    ranged: {
+      name: "Crossbowman",
+      cost: 120,
+      stats: {
+        movementSpeed: 100,
+        health: 100,
+        armor: 30,
+        protection: 10,
+        range: 200,
+        possibleActions: [
+          { name: "Walk", chance: 100 },
+          { name: "Shoot", chance: 80, damage: 35, type: "physical" }
+        ]
+      }
+    }
+  },
+  orc: {
+    melee: {
+      name: "Berserker",
+      cost: 100,
+      stats: {
+        movementSpeed: 140,
+        health: 180,
+        armor: 40,
+        protection: 10,
+        range: 25,
+        possibleActions: [
+          { name: "Walk", chance: 100 },
+          { name: "Rage Strike", chance: 80, damage: 35, type: "physical" },
+          { name: "Blood Frenzy", chance: 20, damage: 50, type: "physical" }
+        ]
+      }
+    },
+    ranged: {
+      name: "Shaman",
+      cost: 120,
+      stats: {
+        movementSpeed: 90,
+        health: 90,
+        armor: 20,
+        protection: 40,
+        range: 180,
+        possibleActions: [
+          { name: "Walk", chance: 100 },
+          { name: "Lightning Bolt", chance: 70, damage: 30, type: "magical" },
+          { name: "Heal", chance: 30, healing: 20 }
+        ]
+      }
+    }
+  },
+  elf: {
+    melee: {
+      name: "Bladedancer",
+      cost: 100,
+      stats: {
+        movementSpeed: 150,
+        health: 120,
+        armor: 30,
+        protection: 30,
+        range: 30,
+        possibleActions: [
+          { name: "Walk", chance: 100 },
+          { name: "Swift Strike", chance: 90, damage: 20, type: "physical" },
+          { name: "Nature's Fury", chance: 10, damage: 40, type: "magical" }
+        ]
+      }
+    },
+    ranged: {
+      name: "Ranger",
+      cost: 120,
+      stats: {
+        movementSpeed: 110,
+        health: 95,
+        armor: 25,
+        protection: 25,
+        range: 220,
+        possibleActions: [
+          { name: "Walk", chance: 100 },
+          { name: "Precise Shot", chance: 75, damage: 40, type: "physical" },
+          { name: "Poison Arrow", chance: 25, damage: 20, type: "magical", effect: "poison" }
+        ]
+      }
+    }
+  }
+};
