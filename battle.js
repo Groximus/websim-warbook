@@ -44,6 +44,10 @@ export class Battle {
         idle: new Image(),
         attack: new Image(),
         shield: new Image()  
+      },
+      crossbowman: {
+        idle: new Image(),
+        attack: new Image()
       }
     };
     
@@ -51,6 +55,10 @@ export class Battle {
     this.sprites.knight.attack.src = 'swordman-attack.png';
     this.sprites.knight.shield.src = 'swordman-shield.png';  
     
+    // Add crossbowman sprites
+    this.sprites.crossbowman.idle.src = 'crossbowman.png';
+    this.sprites.crossbowman.attack.src = 'crossbowman-attack.png';
+
     // Double sprite sizes
     this.spriteSize = {
       width: 64,   
@@ -411,19 +419,31 @@ export class Battle {
       const color = side === 'player' ? '#90EE90' : '#8B0000';
       
       for (const unit of this.gameState.activeUnits[side]) {
-        // Check if unit is a Knight
+        // Check if unit is a Knight or Crossbowman
         const isKnight = unit.name === "Knight";
+        const isCrossbowman = unit.name === "Crossbowman";
         
-        if (isKnight) {
+        if (isKnight || isCrossbowman) {
           // Determine which sprite to use
-          let sprite = this.sprites.knight.idle;
-          if (unit.currentAction) {
-            const timeToComplete = unit.currentAction.duration - unit.currentAction.progress;
-            if (timeToComplete <= 0.4) {
-              if (unit.currentAction.name === "Slash") {
-                sprite = this.sprites.knight.attack;
-              } else if (unit.currentAction.name === "Shield Bash") {
-                sprite = this.sprites.knight.shield;
+          let sprite;
+          if (isKnight) {
+            sprite = this.sprites.knight.idle;
+            if (unit.currentAction) {
+              const timeToComplete = unit.currentAction.duration - unit.currentAction.progress;
+              if (timeToComplete <= 0.4) {
+                if (unit.currentAction.name === "Slash") {
+                  sprite = this.sprites.knight.attack;
+                } else if (unit.currentAction.name === "Shield Bash") {
+                  sprite = this.sprites.knight.shield;
+                }
+              }
+            }
+          } else { // isCrossbowman
+            sprite = this.sprites.crossbowman.idle;
+            if (unit.currentAction) {
+              const timeToComplete = unit.currentAction.duration - unit.currentAction.progress;
+              if (timeToComplete <= 0.4 && unit.currentAction.name === "Shoot") {
+                sprite = this.sprites.crossbowman.attack;
               }
             }
           }
@@ -442,7 +462,7 @@ export class Battle {
           );
           this.ctx.restore();
         } else {
-          // Draw circle for non-knight units (doubled size)
+          // Draw circle for other units
           this.ctx.fillStyle = color;
           this.ctx.beginPath();
           this.ctx.arc(unit.x, unit.y, 20, 0, Math.PI * 2);  
