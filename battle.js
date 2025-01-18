@@ -222,24 +222,27 @@ export class Battle {
       unit.currentTarget = this.findTarget(unit);
       this.lastActionCheck[unit] = 0;
 
-      // Handle charge damage multiplier
-      if (unit.name === "Lancer" && unit.currentAction?.name === "Charge") {
-        let multiplier = this.chargeDamageMultipliers.get(unit) || 1.0;
-        multiplier += 0.1; // 10% increase every 100ms
-        this.chargeDamageMultipliers.set(unit, multiplier);
+      // Reset charge damage multiplier if target is in range
+      if (unit.name === "Lancer" && unit.currentTarget) {
+        const dist = this.getDistance(unit, unit.currentTarget);
+        if (dist <= unit.stats.range) {
+          this.chargeDamageMultipliers.set(unit, 1.0);
+        }
       }
     }
 
     if (unit.currentTarget) {
       const dist = this.getDistance(unit, unit.currentTarget);
       
-      // Add unit radius to attack range to make it border-based
-      const effectiveRange = unit.stats.range + this.getUnitRadius(unit);
-      
       if (dist > unit.stats.range) {
         if (unit.name === "Lancer") {
           this.moveTowardsTarget(unit, deltaTime);
           unit.currentAction = { name: "Charge" };
+          
+          // Only increase charge multiplier during Charge action
+          let multiplier = this.chargeDamageMultipliers.get(unit) || 1.0;
+          multiplier += 0.1; // 10% increase every 100ms
+          this.chargeDamageMultipliers.set(unit, multiplier);
         } else {
           this.moveTowardsTarget(unit, deltaTime);
           unit.currentAction = { name: "Walk" };
@@ -406,11 +409,11 @@ export class Battle {
   selectNewAction(unit) {
     const dist = this.getDistance(unit, unit.currentTarget);
     
-    // Only consider non-walk actions when in range
+    // Only consider non-walk actions and non-charge actions when in range
     if (dist <= unit.stats.range) {
       // Create a copy of possible actions to avoid reference sharing
       const actions = unit.stats.possibleActions
-        .filter(a => a.name !== "Walk")
+        .filter(a => a.name !== "Walk" && a.name !== "Charge")
         .map(action => ({...action})); // Create new object for each action
       
       let totalChance = 0;
@@ -429,8 +432,12 @@ export class Battle {
       }
     }
     
-    // Default to walk if no action selected or out of range
-    unit.currentAction = { name: "Walk" };
+    // Default to walk or charge if no action selected or out of range
+    if (unit.name === "Lancer") {
+      unit.currentAction = { name: "Charge" };
+    } else {
+      unit.currentAction = { name: "Walk" };
+    }
   }
 
   updateEffects(unit, deltaTime) {
