@@ -34,23 +34,6 @@ export const UNITS = {
           { name: "Shoot", chance: 80, damage: 35, type: "physical" }
         ]
       }
-    },
-    lancer: {
-      name: "Lancer",
-      cost: 120,
-      stats: {
-        movementSpeed: 80,
-        health: 130,
-        baseHealth: 130,
-        armor: 40,
-        protection: 15,
-        range: 80,
-        size: "medium",
-        possibleActions: [
-          { name: "Charge", chance: 100 },
-          { name: "Thrust", chance: 100, damage: 30, type: "physical" }
-        ]
-      }
     }
   },
   orc: {
