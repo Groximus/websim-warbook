@@ -20,11 +20,12 @@ export class GameState {
     this.playerFaction = faction;
   }
 
-  setAIArmy(army, faction) {
-    // Store the AI faction
+  setAIFaction(faction) {
     this.aiFaction = faction;
-    // Deep copy of AI units to ensure each unit has independent stats
-    this.aiUnits = army.map(unit => this.deepCopyUnit(unit));
+  }
+
+  setAIArmy(army) {
+    this.aiUnits = army;
   }
 
   recruitUnit(unitType, isAI = false) {
@@ -38,33 +39,22 @@ export class GameState {
       } else {
         this.playerGold -= cost;
       }
-      // Create a proper deep copy of the unit
-      const newUnit = this.deepCopyUnit(unitType);
+      // Create a deep copy of the unit type and its stats to avoid sharing references
+      const newUnit = {
+        ...unitType,
+        stats: {
+          ...unitType.stats,
+          possibleActions: unitType.stats.possibleActions.map(action => ({...action}))
+        }
+      };
       units.push(newUnit);
       return true;
     }
     return false;
   }
 
-  deepCopyUnit(unit) {
-    return {
-      ...unit,
-      stats: {
-        ...unit.stats,
-        health: unit.stats.health,  // Ensure health is copied
-        baseHealth: unit.stats.baseHealth,  // Ensure baseHealth is copied
-        movementSpeed: unit.stats.movementSpeed,
-        armor: unit.stats.armor,
-        protection: unit.stats.protection,
-        range: unit.stats.range,
-        possibleActions: unit.stats.possibleActions.map(action => ({...action}))
-      }
-    };
-  }
-
   prepareSpawnQueues() {
-    // Create deep copies for spawn queues to ensure each unit is independent
-    this.spawnQueue.player = this.playerUnits.map(unit => this.deepCopyUnit(unit));
-    this.spawnQueue.ai = this.aiUnits.map(unit => this.deepCopyUnit(unit));
+    this.spawnQueue.player = [...this.playerUnits];
+    this.spawnQueue.ai = [...this.aiUnits];
   }
 }

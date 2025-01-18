@@ -21,40 +21,6 @@ factionSelect.querySelectorAll('button').forEach(button => {
   });
 });
 
-function getUnitSprite(unitName) {
-  const spriteMap = {
-    'Knight': 'swordman.png',
-    'Crossbowman': 'crossbowman.png',
-    'Ranger': 'elfarcher.png',
-    'Bladedancer': 'bladedancer.png',
-    'Berserker': 'orcwarrior.png',
-    'Shaman': 'orcshaman.png'
-  };
-  return spriteMap[unitName];
-}
-
-function getUnitStats(unit) {
-  const stats = unit.stats;
-  return `${unit.name}
-Cost: ${unit.cost} gold
-Health: ${stats.baseHealth}
-Movement Speed: ${stats.movementSpeed}
-Armor: ${stats.armor}
-Magic Protection: ${stats.protection}
-Attack Range: ${stats.range}
-
-Actions:
-${stats.possibleActions.map(action => 
-  action.name === "Walk" ? "" :
-  `${action.name}:
-   Chance: ${action.chance}%
-   ${action.damage ? `Damage: ${action.damage}` : ""}
-   ${action.type ? `Type: ${action.type}` : ""}
-   ${action.effect ? `Effect: ${action.effect}` : ""}
-   ${action.chainDamage ? "Can chain to multiple targets" : ""}`
-).filter(text => text).join("\n\n")}`;
-}
-
 function updatePlayerArmyToolbar(phase = 'recruit') {
   const toolbar = document.getElementById(
     phase === 'recruit' ? 'player-army-toolbar' : 'player-army-toolbar-enemy-phase'
@@ -72,17 +38,6 @@ function updatePlayerArmyToolbar(phase = 'recruit') {
     
     const img = document.createElement('img');
     img.src = getUnitSprite(unitName);
-    img.className = 'unit-image';
-    
-    // Add mouseover event for tooltip
-    img.addEventListener('mouseover', (e) => {
-      const tooltipContent = getUnitStats(
-        gameState.playerUnits.find(unit => unit.name === unitName)
-      );
-      showTooltip(e, tooltipContent);
-    });
-    
-    img.addEventListener('mouseout', hideTooltip);
     
     const countSpan = document.createElement('span');
     countSpan.textContent = `x${count}`;
@@ -93,9 +48,88 @@ function updatePlayerArmyToolbar(phase = 'recruit') {
   });
 }
 
+function getUnitSprite(unitName) {
+  const spriteMap = {
+    'Knight': 'swordman.png',
+    'Crossbowman': 'crossbowman.png',
+    'Ranger': 'elfarcher.png',
+    'Bladedancer': 'bladedancer.png',
+    'Berserker': 'orcwarrior.png',
+    'Shaman': 'orcshaman.png'
+  };
+  return spriteMap[unitName];
+}
+
 function setupRecruitmentPhase() {
   const goldDisplay = document.getElementById('gold');
   const recruitmentOptions = document.getElementById('recruitment-options');
+  let tooltip = null;
+  
+  function createTooltip() {
+    if (!tooltip) {
+      tooltip = document.createElement('div');
+      tooltip.className = 'unit-tooltip';
+      document.body.appendChild(tooltip);
+    }
+    return tooltip;
+  }
+
+  function getUnitStatsText(unit) {
+    const stats = unit.stats;
+    return `${unit.name}
+Movement Speed: ${stats.movementSpeed}
+Health: ${stats.baseHealth}
+Armor: ${stats.armor}
+Magic Protection: ${stats.protection}
+Attack Range: ${stats.range}
+
+Actions:
+${stats.possibleActions.map(action => {
+  if (action.name === 'Walk') return '';
+  let text = `${action.name} (${action.chance}% chance)`;
+  if (action.damage) text += `\n  Damage: ${action.damage}`;
+  if (action.type) text += `\n  Type: ${action.type}`;
+  if (action.effect) text += `\n  Effect: ${action.effect}`;
+  if (action.chainDamage) text += `\n  Chains to nearby targets`;
+  return text;
+}).filter(text => text).join('\n\n')}`;
+  }
+
+  function showTooltip(event, unit) {
+    const tooltip = createTooltip();
+    tooltip.textContent = getUnitStatsText(unit);
+
+    // Get viewport and tooltip dimensions
+    const viewportWidth = window.innerWidth;
+    const viewportHeight = window.innerHeight;
+    const tooltipRect = tooltip.getBoundingClientRect();
+
+    // Calculate initial position
+    let left = event.pageX + 10;
+    let top = event.pageY + 10;
+
+    // Adjust position if tooltip would overflow viewport
+    if (left + tooltipRect.width > viewportWidth) {
+      left = event.pageX - tooltipRect.width - 10;
+    }
+    if (top + tooltipRect.height > viewportHeight) {
+      top = event.pageY - tooltipRect.height - 10;
+    }
+
+    // Ensure tooltip doesn't go off the left or top of the viewport
+    left = Math.max(10, left);
+    top = Math.max(10, top);
+
+    tooltip.style.left = `${left}px`;
+    tooltip.style.top = `${top}px`;
+    tooltip.style.display = 'block';
+  }
+
+  function hideTooltip() {
+    if (tooltip) {
+      tooltip.style.display = 'none';
+    }
+  }
   
   function updateDisplay() {
     goldDisplay.textContent = gameState.playerGold;
@@ -108,35 +142,26 @@ function setupRecruitmentPhase() {
     availableUnits.forEach(unit => {
       const card = document.createElement('div');
       card.className = 'recruitment-card';
+      card.innerHTML = `
+        <h3>${unit.name}</h3>
+        <img src="${getUnitSprite(unit.name)}" width="64" height="64">
+        <p>Cost: ${unit.cost} gold</p>
+        <button ${gameState.playerGold < unit.cost ? 'disabled' : ''}>
+          Recruit
+        </button>
+      `;
       
-      const img = document.createElement('img');
-      img.src = getUnitSprite(unit.name);
-      img.className = 'unit-image';
-      img.width = 64;
-      img.height = 64;
+      const unitImage = card.querySelector('img');
+      unitImage.addEventListener('mousemove', (e) => showTooltip(e, unit));
+      unitImage.addEventListener('mouseleave', hideTooltip);
       
-      // Add mouseover event for tooltip
-      img.addEventListener('mouseover', (e) => {
-        showTooltip(e, getUnitStats(unit));
-      });
-      
-      img.addEventListener('mouseout', hideTooltip);
-      
-      card.innerHTML = `<h3>${unit.name}</h3>`;
-      card.appendChild(img);
-      card.innerHTML += `<p>Cost: ${unit.cost} gold</p>`;
-      
-      const button = document.createElement('button');
-      button.textContent = 'Recruit';
-      button.disabled = gameState.playerGold < unit.cost;
-      button.addEventListener('click', () => {
+      card.querySelector('button').addEventListener('click', () => {
         if (gameState.recruitUnit(unit)) {
           updateDisplay();
           updatePlayerArmyToolbar('recruit');
         }
       });
       
-      card.appendChild(button);
       recruitmentOptions.appendChild(card);
     });
   }
@@ -157,17 +182,15 @@ function setupEnemySelection() {
 
   // Generate 3 different AI armies with random factions
   const armies = [];
-  const possibleFactions = ['human', 'orc', 'elf'];
-  
   for (let i = 0; i < 3; i++) {
     // Randomly select a faction for each army
-    const randomFaction = possibleFactions[Math.floor(Math.random() * possibleFactions.length)];
+    const allFactions = ['human', 'orc', 'elf'];
+    const randomFaction = allFactions[Math.floor(Math.random() * allFactions.length)];
     const army = generateAIArmy(randomFaction);
     armies.push({ faction: randomFaction, units: army });
     
     const armyDiv = document.createElement('div');
     armyDiv.className = 'enemy-army';
-    armyDiv.innerHTML = `<h3>${randomFaction.charAt(0).toUpperCase() + randomFaction.slice(1)} Army</h3>`;
     
     // Count units by type
     const unitCounts = {};
@@ -179,27 +202,18 @@ function setupEnemySelection() {
     Object.entries(unitCounts).forEach(([unitName, count]) => {
       const unitCount = document.createElement('div');
       unitCount.className = 'unit-count';
-      
-      const img = document.createElement('img');
-      img.src = getUnitSprite(unitName);
-      img.className = 'unit-image';
-      
-      // Add mouseover event for tooltip
-      img.addEventListener('mouseover', (e) => {
-        showTooltip(e, getUnitStats(army.find(unit => unit.name === unitName)));
-      });
-      
-      img.addEventListener('mouseout', hideTooltip);
-      
-      unitCount.appendChild(img);
-      unitCount.innerHTML += `<span>x${count}</span>`;
+      unitCount.innerHTML = `
+        <img src="${getUnitSprite(unitName)}">
+        <span>x${count}</span>
+      `;
       armyDiv.appendChild(unitCount);
     });
     
     const battleButton = document.createElement('button');
     battleButton.textContent = 'Battle';
     battleButton.addEventListener('click', () => {
-      gameState.setAIArmy(army, randomFaction);
+      gameState.setAIFaction(randomFaction);  // Set the chosen army's faction
+      gameState.setAIArmy(army);
       enemySelect.classList.add('hidden');
       battlePhase.classList.remove('hidden');
       
@@ -216,12 +230,11 @@ function setupEnemySelection() {
 function generateAIArmy(faction) {
   const army = [];
   let gold = 1100;
-  const availableUnits = faction === 'all' 
-    ? Object.values(UNITS).flatMap(faction => Object.values(faction))
-    : Object.values(UNITS[faction]);
+  const factionUnits = UNITS[faction];
   
   while (gold >= 100) {
-    const randomUnit = availableUnits[Math.floor(Math.random() * availableUnits.length)];
+    const unitTypes = Object.values(factionUnits);
+    const randomUnit = unitTypes[Math.floor(Math.random() * unitTypes.length)];
     if (gold >= randomUnit.cost) {
       army.push(randomUnit);
       gold -= randomUnit.cost;
@@ -231,40 +244,4 @@ function generateAIArmy(faction) {
   }
   
   return army;
-}
-
-// Add tooltip functions
-let currentTooltip = null;
-
-function showTooltip(event, content) {
-  if (currentTooltip) {
-    document.body.removeChild(currentTooltip);
-  }
-  
-  const tooltip = document.createElement('div');
-  tooltip.className = 'tooltip';
-  tooltip.textContent = content;
-  
-  // Position tooltip near cursor
-  tooltip.style.left = event.pageX + 10 + 'px';
-  tooltip.style.top = event.pageY + 10 + 'px';
-  
-  // Adjust if tooltip would go off screen
-  const rect = tooltip.getBoundingClientRect();
-  if (event.pageX + rect.width + 20 > window.innerWidth) {
-    tooltip.style.left = event.pageX - rect.width - 10 + 'px';
-  }
-  if (event.pageY + rect.height + 20 > window.innerHeight) {
-    tooltip.style.top = event.pageY - rect.height - 10 + 'px';
-  }
-  
-  document.body.appendChild(tooltip);
-  currentTooltip = tooltip;
-}
-
-function hideTooltip() {
-  if (currentTooltip) {
-    document.body.removeChild(currentTooltip);
-    currentTooltip = null;
-  }
 }
