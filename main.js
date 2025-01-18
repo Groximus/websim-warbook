@@ -56,8 +56,7 @@ function getUnitSprite(unitName) {
     'Bladedancer': 'bladedancer.webp',
     'Berserker': 'orcwarrior.webp',
     'Shaman': 'orcshaman.webp',
-    'Lancer': 'Lancer.webp',
-    'Swamp Monster': 'swampmonster.webp'  
+    'Lancer': 'Lancer.webp'  
   };
   return spriteMap[unitName];
 }
