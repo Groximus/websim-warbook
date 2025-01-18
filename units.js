@@ -65,7 +65,7 @@ export const UNITS = {
         armor: 30,
         protection: 10,
         range: 50,
-        size: "big",
+        size: "small",
         possibleActions: [
           { name: "Walk", chance: 100 },
           { name: "Rage Strike", chance: 60, damage: 35, type: "physical" },
