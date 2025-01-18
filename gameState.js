@@ -44,6 +44,7 @@ export class GameState {
         ...unitType,
         stats: {
           ...unitType.stats,
+          // Create new array with copies of each action
           possibleActions: unitType.stats.possibleActions.map(action => ({...action}))
         }
       };
@@ -54,7 +55,21 @@ export class GameState {
   }
 
   prepareSpawnQueues() {
-    this.spawnQueue.player = [...this.playerUnits];
-    this.spawnQueue.ai = [...this.aiUnits];
+    // Create deep copies of units when preparing spawn queues to avoid sharing references
+    this.spawnQueue.player = this.playerUnits.map(unit => ({
+      ...unit,
+      stats: {
+        ...unit.stats,
+        possibleActions: unit.stats.possibleActions.map(action => ({...action}))
+      }
+    }));
+    
+    this.spawnQueue.ai = this.aiUnits.map(unit => ({
+      ...unit,
+      stats: {
+        ...unit.stats,
+        possibleActions: unit.stats.possibleActions.map(action => ({...action}))
+      }
+    }));
   }
 }

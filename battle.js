@@ -135,8 +135,13 @@ export class Battle {
 
   spawnUnit(unit, side) {
     const y = 100 + Math.random() * 400;
+    // Create a deep copy of the unit's stats when spawning to ensure each unit has its own stats
     const spawnedUnit = {
       ...unit,
+      stats: {
+        ...unit.stats,
+        possibleActions: unit.stats.possibleActions.map(action => ({...action}))
+      },
       x: side === 'player' ? 50 : this.canvas.width - 50,
       y,
       currentTarget: null,
