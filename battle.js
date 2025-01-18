@@ -563,29 +563,33 @@ export class Battle {
 
       // Only draw HUD elements if showHUD is true
       if (this.showHUD) {
-        // Draw effects
+        // Draw effects and action text
+        let textY = unit.y - 60;  // Start position for text
+        
+        // Action text
+        const actionText = unit.currentAction ? unit.currentAction.name : "Idle";
+        this.ctx.fillStyle = '#fff';
+        this.ctx.font = '24px Arial';
+        this.ctx.textAlign = 'center';
+        this.ctx.fillText(actionText, unit.x, textY);
+        
+        // Move text position down for effects
+        textY += 30;
+        
+        // Draw effects if any exist
         if (unit.effects.length > 0) {
-          let textY = unit.y - 60;
           const effectsText = unit.effects.map(e => e.name).join(', ');
           this.ctx.fillStyle = '#ff0';
           this.ctx.font = '24px Arial';
           this.ctx.textAlign = 'center';
           this.ctx.fillText(effectsText, unit.x, textY);
-          textY += 30;
-          
-          // Action text
-          const actionText = unit.currentAction ? unit.currentAction.name : "Idle";
-          this.ctx.fillStyle = '#fff';
-          this.ctx.font = '24px Arial';
-          this.ctx.textAlign = 'center';
-          this.ctx.fillText(actionText, unit.x, textY);
         }
 
         // Health bar
         const healthPercent = unit.stats.health / unit.stats.baseHealth;
         const healthBarWidth = 60;
         const healthBarHeight = 8;
-        const healthBarY = unit.y - 50;
+        const healthBarY = unit.y - 40;  // Moved up to be below text
 
         // Health bar background
         this.ctx.fillStyle = '#500';
@@ -603,7 +607,7 @@ export class Battle {
         // Action progress bar
         if (unit.currentAction && unit.currentAction.name !== "Walk") {
           const actionPercent = unit.currentAction.progress / unit.currentAction.duration;
-          const actionBarY = unit.y - 40;
+          const actionBarY = unit.y - 30;  // Moved up to be below health bar
           
           // Action bar background
           this.ctx.fillStyle = '#553300';
@@ -620,6 +624,8 @@ export class Battle {
         }
       }
     }
+    
+    // ... rest of render method remains the same ...
   }
 
   drawActionEffect(unit) {
