@@ -8,6 +8,9 @@ export class Battle {
     // Set canvas size
     this.canvas.width = 1200;
     this.canvas.height = 600;
+
+    // Add timer for target updates
+    this.lastTargetUpdate = 0;
   }
 
   start() {
@@ -67,12 +70,21 @@ export class Battle {
   }
 
   updateUnit(unit, deltaTime) {
-    if (!unit.currentTarget) {
-      unit.currentTarget = this.findTarget(unit);
+    // Check for closest target every second
+    const currentTime = performance.now();
+    if (currentTime - this.lastTargetUpdate > 1000) {  // 1 second passed
+      this.lastTargetUpdate = currentTime;
+      unit.currentTarget = this.findClosestTarget(unit);
     }
 
     if (unit.currentTarget) {
       const dist = this.getDistance(unit, unit.currentTarget);
+      
+      // Update walk action chance based on range
+      const walkAction = unit.stats.possibleActions.find(a => a.name === "Walk");
+      if (walkAction) {
+        walkAction.chance = dist <= unit.stats.range ? 0 : 100;
+      }
       
       if (dist > unit.stats.range) {
         this.moveTowardsTarget(unit, deltaTime);
@@ -82,13 +94,24 @@ export class Battle {
     }
   }
 
-  findTarget(unit) {
+  findClosestTarget(unit) {
     const enemySide = unit.side === 'player' ? 'ai' : 'player';
     const enemies = this.gameState.activeUnits[enemySide];
     
     if (enemies.length === 0) return null;
     
-    return enemies[Math.floor(Math.random() * enemies.length)];
+    let closestEnemy = enemies[0];
+    let closestDistance = this.getDistance(unit, enemies[0]);
+    
+    for (let i = 1; i < enemies.length; i++) {
+      const distance = this.getDistance(unit, enemies[i]);
+      if (distance < closestDistance) {
+        closestDistance = distance;
+        closestEnemy = enemies[i];
+      }
+    }
+    
+    return closestEnemy;
   }
 
   moveTowardsTarget(unit, deltaTime) {
