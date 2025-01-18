@@ -378,22 +378,11 @@ export class Battle {
   render() {
     this.ctx.clearRect(0, 0, this.canvas.width, this.canvas.height);
 
-    // Track completed actions to show effects
+    // Draw action effects first (behind units)
     for (const side of ['player', 'ai']) {
       for (const unit of this.gameState.activeUnits[side]) {
         if (unit.currentAction && unit.currentTarget && unit.currentAction.name !== "Walk") {
-          // Only show effect for 300ms after action completes
-          if (!unit.currentAction.effectStartTime && 
-              unit.currentAction.progress >= unit.currentAction.duration) {
-            unit.currentAction.effectStartTime = performance.now();
-          }
-          
-          if (unit.currentAction.effectStartTime) {
-            const effectProgress = (performance.now() - unit.currentAction.effectStartTime) / 300;
-            if (effectProgress <= 1) {
-              this.drawActionEffect(unit, effectProgress);
-            }
-          }
+          this.drawActionEffect(unit);
         }
       }
     }
@@ -469,7 +458,15 @@ export class Battle {
     }
   }
 
-  drawActionEffect(unit, effectProgress) {
+  drawActionEffect(unit) {
+    const actionDuration = unit.currentAction.duration;
+    const remainingTime = actionDuration - unit.currentAction.progress;
+    
+    // Only draw effects in the last 300ms
+    if (remainingTime > 0.3) return;
+    
+    // Normalize progress for the visual effect to be 0-1 over just the last 300ms
+    const visualProgress = Math.max(0, Math.min(1, (0.3 - remainingTime) / 0.3));
     const actionName = unit.currentAction.name;
 
     switch (actionName) {
@@ -478,26 +475,26 @@ export class Battle {
       case "Rage Strike":
       case "Blood Frenzy":
       case "Swift Strike":
-        this.drawMeleeAttackEffect(unit, effectProgress);
+        this.drawMeleeAttackEffect(unit, visualProgress);
         break;
       case "Shoot":
       case "Precise Shot":
-        this.drawArrowEffect(unit, effectProgress);
+        this.drawArrowEffect(unit, visualProgress);
         break;
       case "Lightning Bolt":
       case "Chain Lightning":
-        this.drawLightningEffect(unit, effectProgress);
+        this.drawLightningEffect(unit, visualProgress);
         break;
       case "Nature's Fury":
-        this.drawNatureFuryEffect(unit, effectProgress);
+        this.drawNatureFuryEffect(unit, visualProgress);
         break;
       case "Poison Arrow":
-        this.drawPoisonArrowEffect(unit, effectProgress);
+        this.drawPoisonArrowEffect(unit, visualProgress);
         break;
     }
   }
 
-  drawMeleeAttackEffect(unit, effectProgress) {
+  drawMeleeAttackEffect(unit, progress) {
     if (!unit.currentTarget) return;
     
     // Draw slash arc effect
@@ -513,13 +510,13 @@ export class Battle {
       centerX, 
       centerY, 
       radius, 
-      effectProgress * Math.PI * 2 - Math.PI, 
-      (effectProgress + 0.2) * Math.PI * 2 - Math.PI
+      progress * Math.PI * 2 - Math.PI, 
+      (progress + 0.2) * Math.PI * 2 - Math.PI
     );
     this.ctx.stroke();
   }
 
-  drawArrowEffect(unit, effectProgress) {
+  drawArrowEffect(unit, progress) {
     if (!unit.currentTarget) return;
     
     const startX = unit.x;
@@ -527,8 +524,8 @@ export class Battle {
     const endX = unit.currentTarget.x;
     const endY = unit.currentTarget.y;
     
-    const currentX = startX + (endX - startX) * effectProgress;
-    const currentY = startY + (endY - startY) * effectProgress;
+    const currentX = startX + (endX - startX) * progress;
+    const currentY = startY + (endY - startY) * progress;
     
     // Draw arrow line
     this.ctx.strokeStyle = '#fff';
@@ -539,7 +536,7 @@ export class Battle {
     this.ctx.stroke();
   }
 
-  drawLightningEffect(unit, effectProgress) {
+  drawLightningEffect(unit, progress) {
     if (!unit.currentTarget) return;
     
     const segments = 5;
@@ -557,7 +554,7 @@ export class Battle {
       const t = i / segments;
       const x = startX + (endX - startX) * t;
       const y = startY + (endY - startY) * t;
-      const offset = Math.sin(t * Math.PI + effectProgress * 10) * 10;
+      const offset = Math.sin(t * Math.PI + progress * 10) * 10;
       this.ctx.lineTo(x + offset, y + offset);
     }
     
@@ -579,7 +576,7 @@ export class Battle {
           const t = i / segments;
           const x = unit.currentTarget.x + (chainTarget.x - unit.currentTarget.x) * t;
           const y = unit.currentTarget.y + (chainTarget.y - unit.currentTarget.y) * t;
-          const offset = Math.sin(t * Math.PI + effectProgress * 10) * 10;
+          const offset = Math.sin(t * Math.PI + progress * 10) * 10;
           this.ctx.lineTo(x + offset, y + offset);
         }
         
@@ -588,12 +585,12 @@ export class Battle {
     }
   }
 
-  drawNatureFuryEffect(unit, effectProgress) {
+  drawNatureFuryEffect(unit, progress) {
     if (!unit.currentTarget) return;
     
     const centerX = unit.currentTarget.x;
     const centerY = unit.currentTarget.y;
-    const radius = 30 * effectProgress;
+    const radius = 30 * progress;
     
     // Draw expanding green circle
     this.ctx.strokeStyle = '#00ff00';
@@ -604,7 +601,7 @@ export class Battle {
     
     // Draw swirling leaves
     for (let i = 0; i < 5; i++) {
-      const angle = (effectProgress * Math.PI * 2) + (i * Math.PI * 0.4);
+      const angle = (progress * Math.PI * 2) + (i * Math.PI * 0.4);
       const x = centerX + Math.cos(angle) * radius;
       const y = centerY + Math.sin(angle) * radius;
       
@@ -615,11 +612,11 @@ export class Battle {
     }
   }
 
-  drawPoisonArrowEffect(unit, effectProgress) {
+  drawPoisonArrowEffect(unit, progress) {
     if (!unit.currentTarget) return;
     
     // Draw regular arrow effect
-    this.drawArrowEffect(unit, effectProgress);
+    this.drawArrowEffect(unit, progress);
     
     // Add poison trail
     const startX = unit.x;
@@ -628,7 +625,7 @@ export class Battle {
     const endY = unit.currentTarget.y;
     
     for (let i = 0; i < 5; i++) {
-      const t = (effectProgress - i * 0.1) * 1.2;
+      const t = (progress - i * 0.1) * 1.2;
       if (t > 0 && t < 1) {
         const x = startX + (endX - startX) * t;
         const y = startY + (endY - startY) * t;
