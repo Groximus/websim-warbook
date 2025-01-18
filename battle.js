@@ -213,7 +213,8 @@ export class Battle {
         
         this.lastActionCheck[unit] += deltaTime * 1000;
         if (this.lastActionCheck[unit] >= 100) { // Every 100ms
-          unit.stats.chargeBonus += 10; // Increase damage bonus by 10%
+          // Cap the bonus at 200%
+          unit.stats.chargeBonus = Math.min(200, unit.stats.chargeBonus + 10);
           this.lastActionCheck[unit] = 0;
         }
         unit.currentAction = { name: "Charge" };
