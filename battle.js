@@ -378,6 +378,16 @@ export class Battle {
   render() {
     this.ctx.clearRect(0, 0, this.canvas.width, this.canvas.height);
 
+    // Draw action effects first (behind units)
+    for (const side of ['player', 'ai']) {
+      for (const unit of this.gameState.activeUnits[side]) {
+        if (unit.currentAction && unit.currentTarget && unit.currentAction.name !== "Walk") {
+          this.drawActionEffect(unit);
+        }
+      }
+    }
+
+    // Draw units (same as before)
     for (const side of ['player', 'ai']) {
       const color = side === 'player' ? '#90EE90' : '#8B0000';
       
@@ -446,35 +456,179 @@ export class Battle {
         }
       }
     }
+  }
 
-    // Add visualization for Chain Lightning
-    for (const side of ['player', 'ai']) {
-      for (const unit of this.gameState.activeUnits[side]) {
-        if (unit.currentAction && unit.currentAction.name === "Chain Lightning" && unit.currentTarget) {
-          // Draw lightning effect
-          this.ctx.strokeStyle = '#00ffff';
-          this.ctx.lineWidth = 2;
-          this.ctx.beginPath();
-          this.ctx.moveTo(unit.x, unit.y);
-          this.ctx.lineTo(unit.currentTarget.x, unit.currentTarget.y);
-          
-          // Find and draw to chain targets
-          const enemySide = unit.side === 'player' ? 'ai' : 'player';
-          const chainTargets = this.gameState.activeUnits[enemySide]
-            .filter(enemy => enemy !== unit.currentTarget)
-            .sort((a, b) => 
-              this.getDistance(unit.currentTarget, a) - 
-              this.getDistance(unit.currentTarget, b)
-            )
-            .slice(0, 2);
+  drawActionEffect(unit) {
+    const progress = unit.currentAction.progress / unit.currentAction.duration;
+    const actionName = unit.currentAction.name;
 
-          for (const chainTarget of chainTargets) {
-            this.ctx.moveTo(unit.currentTarget.x, unit.currentTarget.y);
-            this.ctx.lineTo(chainTarget.x, chainTarget.y);
-          }
-          
-          this.ctx.stroke();
+    switch (actionName) {
+      case "Slash":
+      case "Shield Bash":
+      case "Rage Strike":
+      case "Blood Frenzy":
+      case "Swift Strike":
+        this.drawMeleeAttackEffect(unit, progress);
+        break;
+      case "Shoot":
+      case "Precise Shot":
+        this.drawArrowEffect(unit, progress);
+        break;
+      case "Lightning Bolt":
+      case "Chain Lightning":
+        this.drawLightningEffect(unit, progress);
+        break;
+      case "Nature's Fury":
+        this.drawNatureFuryEffect(unit, progress);
+        break;
+      case "Poison Arrow":
+        this.drawPoisonArrowEffect(unit, progress);
+        break;
+    }
+  }
+
+  drawMeleeAttackEffect(unit, progress) {
+    if (!unit.currentTarget) return;
+    
+    // Draw slash arc effect
+    this.ctx.strokeStyle = '#fff';
+    this.ctx.lineWidth = 2;
+    
+    const centerX = (unit.x + unit.currentTarget.x) / 2;
+    const centerY = (unit.y + unit.currentTarget.y) / 2;
+    const radius = 20;
+    
+    this.ctx.beginPath();
+    this.ctx.arc(
+      centerX, 
+      centerY, 
+      radius, 
+      progress * Math.PI * 2 - Math.PI, 
+      (progress + 0.2) * Math.PI * 2 - Math.PI
+    );
+    this.ctx.stroke();
+  }
+
+  drawArrowEffect(unit, progress) {
+    if (!unit.currentTarget) return;
+    
+    const startX = unit.x;
+    const startY = unit.y;
+    const endX = unit.currentTarget.x;
+    const endY = unit.currentTarget.y;
+    
+    const currentX = startX + (endX - startX) * progress;
+    const currentY = startY + (endY - startY) * progress;
+    
+    // Draw arrow line
+    this.ctx.strokeStyle = '#fff';
+    this.ctx.lineWidth = 2;
+    this.ctx.beginPath();
+    this.ctx.moveTo(startX, startY);
+    this.ctx.lineTo(currentX, currentY);
+    this.ctx.stroke();
+  }
+
+  drawLightningEffect(unit, progress) {
+    if (!unit.currentTarget) return;
+    
+    const segments = 5;
+    const startX = unit.x;
+    const startY = unit.y;
+    const endX = unit.currentTarget.x;
+    const endY = unit.currentTarget.y;
+    
+    this.ctx.strokeStyle = '#00ffff';
+    this.ctx.lineWidth = 2;
+    this.ctx.beginPath();
+    this.ctx.moveTo(startX, startY);
+    
+    for (let i = 1; i <= segments; i++) {
+      const t = i / segments;
+      const x = startX + (endX - startX) * t;
+      const y = startY + (endY - startY) * t;
+      const offset = Math.sin(t * Math.PI + progress * 10) * 10;
+      this.ctx.lineTo(x + offset, y + offset);
+    }
+    
+    this.ctx.stroke();
+
+    // For Chain Lightning, draw additional bolts to nearby targets
+    if (unit.currentAction.name === "Chain Lightning") {
+      const enemySide = unit.side === 'player' ? 'ai' : 'player';
+      const chainTargets = this.gameState.activeUnits[enemySide]
+        .filter(enemy => enemy !== unit.currentTarget)
+        .sort((a, b) => this.getDistance(unit.currentTarget, a) - this.getDistance(unit.currentTarget, b))
+        .slice(0, 2);
+
+      for (const chainTarget of chainTargets) {
+        this.ctx.beginPath();
+        this.ctx.moveTo(unit.currentTarget.x, unit.currentTarget.y);
+        
+        for (let i = 1; i <= segments; i++) {
+          const t = i / segments;
+          const x = unit.currentTarget.x + (chainTarget.x - unit.currentTarget.x) * t;
+          const y = unit.currentTarget.y + (chainTarget.y - unit.currentTarget.y) * t;
+          const offset = Math.sin(t * Math.PI + progress * 10) * 10;
+          this.ctx.lineTo(x + offset, y + offset);
         }
+        
+        this.ctx.stroke();
+      }
+    }
+  }
+
+  drawNatureFuryEffect(unit, progress) {
+    if (!unit.currentTarget) return;
+    
+    const centerX = unit.currentTarget.x;
+    const centerY = unit.currentTarget.y;
+    const radius = 30 * progress;
+    
+    // Draw expanding green circle
+    this.ctx.strokeStyle = '#00ff00';
+    this.ctx.lineWidth = 2;
+    this.ctx.beginPath();
+    this.ctx.arc(centerX, centerY, radius, 0, Math.PI * 2);
+    this.ctx.stroke();
+    
+    // Draw swirling leaves
+    for (let i = 0; i < 5; i++) {
+      const angle = (progress * Math.PI * 2) + (i * Math.PI * 0.4);
+      const x = centerX + Math.cos(angle) * radius;
+      const y = centerY + Math.sin(angle) * radius;
+      
+      this.ctx.fillStyle = '#00ff00';
+      this.ctx.beginPath();
+      this.ctx.arc(x, y, 3, 0, Math.PI * 2);
+      this.ctx.fill();
+    }
+  }
+
+  drawPoisonArrowEffect(unit, progress) {
+    if (!unit.currentTarget) return;
+    
+    // Draw regular arrow effect
+    this.drawArrowEffect(unit, progress);
+    
+    // Add poison trail
+    const startX = unit.x;
+    const startY = unit.y;
+    const endX = unit.currentTarget.x;
+    const endY = unit.currentTarget.y;
+    
+    for (let i = 0; i < 5; i++) {
+      const t = (progress - i * 0.1) * 1.2;
+      if (t > 0 && t < 1) {
+        const x = startX + (endX - startX) * t;
+        const y = startY + (endY - startY) * t;
+        
+        this.ctx.fillStyle = '#00ff00';
+        this.ctx.globalAlpha = 0.3;
+        this.ctx.beginPath();
+        this.ctx.arc(x, y, 5, 0, Math.PI * 2);
+        this.ctx.fill();
+        this.ctx.globalAlpha = 1;
       }
     }
   }
