@@ -55,7 +55,7 @@ export class Battle {
       },
       ranger: {
         idle: this.loadImage('elfarcher.webp'),
-        attack: this.loadImage('elfarcher-attack.webp')
+        attack: this.loadImage('elfarcher-attack.webp')  
       },
       bladedancer: {
         idle: this.loadImage('bladedancer.webp'),
