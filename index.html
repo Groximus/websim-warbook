@@ -12,6 +12,7 @@
         <button data-faction="human">Human</button>
         <button data-faction="orc">Orc</button>
         <button data-faction="elf">Elf</button>
+        <button data-faction="all">All</button>
       </div>
     </div>
 
@@ -19,7 +20,14 @@
       <h2>Recruit Your Army</h2>
       <div class="resources">Gold: <span id="gold">1000</span></div>
       <div id="recruitment-options"></div>
-      <button id="start-battle">Start Battle</button>
+      <button id="start-battle">Continue</button>
+      <div id="player-army-toolbar" class="army-toolbar"></div>
+    </div>
+
+    <div id="enemy-select" class="phase hidden">
+      <h2>Choose Your Enemy</h2>
+      <div class="enemy-armies"></div>
+      <div id="player-army-toolbar-enemy-phase" class="army-toolbar"></div>
     </div>
 
     <div id="battle-phase" class="phase hidden">

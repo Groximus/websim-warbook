@@ -8,6 +8,7 @@ let battle = null;
 // Faction selection
 const factionSelect = document.getElementById('faction-select');
 const recruitPhase = document.getElementById('recruit-phase');
+const enemySelect = document.getElementById('enemy-select');
 const battlePhase = document.getElementById('battle-phase');
 
 factionSelect.querySelectorAll('button').forEach(button => {
@@ -20,6 +21,45 @@ factionSelect.querySelectorAll('button').forEach(button => {
   });
 });
 
+function updatePlayerArmyToolbar(phase = 'recruit') {
+  const toolbar = document.getElementById(
+    phase === 'recruit' ? 'player-army-toolbar' : 'player-army-toolbar-enemy-phase'
+  );
+  toolbar.innerHTML = '';
+
+  const unitCounts = {};
+  gameState.playerUnits.forEach(unit => {
+    unitCounts[unit.name] = (unitCounts[unit.name] || 0) + 1;
+  });
+
+  Object.entries(unitCounts).forEach(([unitName, count]) => {
+    const unitDiv = document.createElement('div');
+    unitDiv.className = 'army-unit';
+    
+    const img = document.createElement('img');
+    img.src = getUnitSprite(unitName);
+    
+    const countSpan = document.createElement('span');
+    countSpan.textContent = `x${count}`;
+    
+    unitDiv.appendChild(img);
+    unitDiv.appendChild(countSpan);
+    toolbar.appendChild(unitDiv);
+  });
+}
+
+function getUnitSprite(unitName) {
+  const spriteMap = {
+    'Knight': 'swordman.png',
+    'Crossbowman': 'crossbowman.png',
+    'Ranger': 'elfarcher.png',
+    'Bladedancer': 'bladedancer.png',
+    'Berserker': 'orcwarrior.png',
+    'Shaman': 'orcshaman.png'
+  };
+  return spriteMap[unitName];
+}
+
 function setupRecruitmentPhase() {
   const goldDisplay = document.getElementById('gold');
   const recruitmentOptions = document.getElementById('recruitment-options');
@@ -28,12 +68,16 @@ function setupRecruitmentPhase() {
     goldDisplay.textContent = gameState.playerGold;
     recruitmentOptions.innerHTML = '';
     
-    const faction = UNITS[gameState.playerFaction];
-    Object.entries(faction).forEach(([type, unit]) => {
+    const availableUnits = gameState.playerFaction === 'all' 
+      ? Object.values(UNITS).flatMap(faction => Object.values(faction))
+      : Object.values(UNITS[gameState.playerFaction]);
+    
+    availableUnits.forEach(unit => {
       const card = document.createElement('div');
       card.className = 'recruitment-card';
       card.innerHTML = `
         <h3>${unit.name}</h3>
+        <img src="${getUnitSprite(unit.name)}" width="64" height="64">
         <p>Cost: ${unit.cost} gold</p>
         <button ${gameState.playerGold < unit.cost ? 'disabled' : ''}>
           Recruit
@@ -43,6 +87,7 @@ function setupRecruitmentPhase() {
       card.querySelector('button').addEventListener('click', () => {
         if (gameState.recruitUnit(unit)) {
           updateDisplay();
+          updatePlayerArmyToolbar('recruit');
         }
       });
       
@@ -52,21 +97,76 @@ function setupRecruitmentPhase() {
   
   updateDisplay();
   
-  // AI recruitment
   document.getElementById('start-battle').addEventListener('click', () => {
-    // AI recruits units
-    const aiFaction = UNITS[gameState.aiFaction];
-    while (gameState.aiGold >= 100) {
-      const unitTypes = Object.values(aiFaction);
-      const randomUnit = unitTypes[Math.floor(Math.random() * unitTypes.length)];
-      gameState.recruitUnit(randomUnit, true);
-    }
-    
     recruitPhase.classList.add('hidden');
-    battlePhase.classList.remove('hidden');
-    
-    const canvas = document.getElementById('battlefield');
-    battle = new Battle(canvas, gameState);
-    battle.start();
+    enemySelect.classList.remove('hidden');
+    setupEnemySelection();
   });
+}
+
+function setupEnemySelection() {
+  const enemyArmies = document.querySelector('.enemy-armies');
+  enemyArmies.innerHTML = '';
+  updatePlayerArmyToolbar('enemy');
+
+  // Generate 3 different AI armies
+  const armies = [];
+  for (let i = 0; i < 3; i++) {
+    const army = generateAIArmy();
+    armies.push(army);
+    
+    const armyDiv = document.createElement('div');
+    armyDiv.className = 'enemy-army';
+    
+    // Count units by type
+    const unitCounts = {};
+    army.forEach(unit => {
+      unitCounts[unit.name] = (unitCounts[unit.name] || 0) + 1;
+    });
+    
+    // Display unit counts with sprites
+    Object.entries(unitCounts).forEach(([unitName, count]) => {
+      const unitCount = document.createElement('div');
+      unitCount.className = 'unit-count';
+      unitCount.innerHTML = `
+        <img src="${getUnitSprite(unitName)}">
+        <span>x${count}</span>
+      `;
+      armyDiv.appendChild(unitCount);
+    });
+    
+    const battleButton = document.createElement('button');
+    battleButton.textContent = 'Battle';
+    battleButton.addEventListener('click', () => {
+      gameState.setAIArmy(army);
+      enemySelect.classList.add('hidden');
+      battlePhase.classList.remove('hidden');
+      
+      const canvas = document.getElementById('battlefield');
+      battle = new Battle(canvas, gameState);
+      battle.start();
+    });
+    
+    armyDiv.appendChild(battleButton);
+    enemyArmies.appendChild(armyDiv);
+  }
+}
+
+function generateAIArmy() {
+  const army = [];
+  let gold = 1100;
+  const faction = UNITS[gameState.aiFaction];
+  
+  while (gold >= 100) {
+    const unitTypes = Object.values(faction);
+    const randomUnit = unitTypes[Math.floor(Math.random() * unitTypes.length)];
+    if (gold >= randomUnit.cost) {
+      army.push(randomUnit);
+      gold -= randomUnit.cost;
+    } else {
+      break;
+    }
+  }
+  
+  return army;
 }

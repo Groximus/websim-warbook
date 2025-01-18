@@ -93,3 +93,58 @@ button:hover {
 #hud-toggle:hover {
   background: #444;
 }
+
+.enemy-armies {
+  display: flex;
+  justify-content: space-around;
+  margin: 20px;
+}
+
+.enemy-army {
+  background: #333;
+  border: 2px solid #444;
+  padding: 20px;
+  border-radius: 8px;
+  width: 300px;
+}
+
+.unit-count {
+  display: flex;
+  align-items: center;
+  margin: 10px 0;
+}
+
+.unit-count img {
+  width: 32px;
+  height: 32px;
+  margin-right: 10px;
+}
+
+.army-toolbar {
+  position: fixed;
+  bottom: 20px;
+  left: 50%;
+  transform: translateX(-50%);
+  background: rgba(0, 0, 0, 0.8);
+  padding: 10px 20px;
+  border-radius: 8px;
+  display: flex;
+  gap: 20px;
+  align-items: center;
+}
+
+.army-unit {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.army-unit img {
+  width: 32px;
+  height: 32px;
+}
+
+.army-unit span {
+  color: white;
+  font-size: 18px;
+}

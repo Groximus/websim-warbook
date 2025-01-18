@@ -18,13 +18,15 @@ export class GameState {
 
   setPlayerFaction(faction) {
     this.playerFaction = faction;
-    // Allow AI to pick any faction including player's faction
     const allFactions = ['human', 'orc', 'elf'];
     this.aiFaction = allFactions[Math.floor(Math.random() * allFactions.length)];
   }
 
+  setAIArmy(army) {
+    this.aiUnits = army;
+  }
+
   recruitUnit(unitType, isAI = false) {
-    const faction = isAI ? this.aiFaction : this.playerFaction;
     const gold = isAI ? this.aiGold : this.playerGold;
     const units = isAI ? this.aiUnits : this.playerUnits;
     const cost = unitType.cost;
