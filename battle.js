@@ -215,9 +215,10 @@ export class Battle {
     // Update effects
     this.updateEffects(unit, deltaTime);
 
-    // If unit has no target, find one
-    if (!unit.currentTarget) {
+    // Check for new target every 100ms
+    if (this.lastActionCheck[unit] >= this.actionCheckInterval) {
       unit.currentTarget = this.findTarget(unit);
+      this.lastActionCheck[unit] = 0;
     }
 
     // Handle Lancer's charge mechanic
@@ -226,25 +227,19 @@ export class Battle {
       
       if (dist > unit.stats.range) {
         if (!unit.stats.chargeBonus) unit.stats.chargeBonus = 0;
-        
-        this.lastActionCheck[unit] += deltaTime * 1000;
-        if (this.lastActionCheck[unit] >= 100) { // Every 100ms
-          // Cap the bonus at 200%
-          unit.stats.chargeBonus = Math.min(200, unit.stats.chargeBonus + 10);
-          this.lastActionCheck[unit] = 0;
-        }
+        unit.stats.chargeBonus = Math.min(200, unit.stats.chargeBonus + 10);
         unit.currentAction = { name: "Charge" };
       } else {
         if (unit.currentAction?.name === "Charge") {
-          // If was charging, immediately start Thrust
           unit.currentAction = {
             name: "Thrust",
             duration: this.actionDurations["Thrust"],
             progress: 0,
-            damage: unit.stats.possibleActions.find(a => a.name === "Thrust").damage * (1 + unit.stats.chargeBonus / 100),
+            damage: unit.stats.possibleActions.find(a => a.name === "Thrust").damage * 
+                    (1 + unit.stats.chargeBonus / 100),
             type: "physical"
           };
-          unit.stats.chargeBonus = 0; // Reset charge bonus
+          unit.stats.chargeBonus = 0;
         }
       }
     }
@@ -252,7 +247,6 @@ export class Battle {
     if (unit.currentTarget) {
       const dist = this.getDistance(unit, unit.currentTarget);
       
-      // If unit is not in range, make it move
       if (dist > unit.stats.range) {
         if (unit.name === "Lancer") {
           this.moveTowardsTarget(unit, deltaTime);
@@ -261,97 +255,17 @@ export class Battle {
           unit.currentAction = { name: "Walk" };
         }
       } else {
-        // Only select new action if we don't have one or if we're just walking
         if (!unit.currentAction || unit.currentAction.name === "Walk" || unit.currentAction.name === "Charge") {
           this.selectNewAction(unit);
         }
         if (unit.currentAction && unit.currentAction.name !== "Walk") {
-          // Only progress action if unit is not stunned
           if (!this.hasEffect(unit, "stun")) {
             unit.currentAction.progress += deltaTime;
           }
           
           if (unit.currentAction.progress >= unit.currentAction.duration) {
-            if (unit.currentAction.damage) {
-              if (unit.currentAction.areaEffect && unit.currentAction.areaTargets) {
-                // Handle area effect damage
-                for (const target of unit.currentAction.areaTargets) {
-                  const actionEffect = {
-                    damage: unit.currentAction.damage,
-                    type: unit.currentAction.type
-                  };
-                  const damage = this.calculateDamage(actionEffect, target);
-                  target.stats.health -= damage;
-                  
-                  if (target.stats.health <= 0) {
-                    this.removeUnit(target);
-                  }
-                }
-              } else if (unit.currentTarget) {
-                // Handle normal damage
-                const actionEffect = {
-                  damage: unit.currentAction.damage,
-                  type: unit.currentAction.type,
-                  effect: unit.currentAction.effect,
-                  chainDamage: unit.currentAction.chainDamage
-                };
-                
-                if (actionEffect.chainDamage) {
-                  // Handle Chain Lightning
-                  const enemySide = unit.side === 'player' ? 'ai' : 'player';
-                  const enemies = this.gameState.activeUnits[enemySide];
-                  
-                  // First, damage the primary target
-                  const mainDamage = this.calculateDamage(actionEffect, unit.currentTarget);
-                  unit.currentTarget.stats.health -= mainDamage;
-
-                  // Find 2 closest enemies excluding the main target
-                  const otherTargets = enemies
-                    .filter(enemy => enemy !== unit.currentTarget)
-                    .sort((a, b) => 
-                      this.getDistance(unit.currentTarget, a) - 
-                      this.getDistance(unit.currentTarget, b)
-                    )
-                    .slice(0, 2);
-
-                  // Deal chain damage to additional targets
-                  for (const chainTarget of otherTargets) {
-                    const chainEffect = {
-                      ...actionEffect,
-                      damage: actionEffect.damage * 0.5  
-                    };
-                    const chainDamage = this.calculateDamage(chainEffect, chainTarget);
-                    chainTarget.stats.health -= chainDamage;
-                  }
-
-                  // Check for deaths
-                  for (const target of [unit.currentTarget, ...otherTargets]) {
-                    if (target.stats.health <= 0) {
-                      this.removeUnit(target);
-                      if (target === unit.currentTarget) {
-                        unit.currentTarget = null;
-                      }
-                    }
-                  }
-                } else {
-                  // Handle normal damage
-                  const damage = this.calculateDamage(actionEffect, unit.currentTarget);
-                  unit.currentTarget.stats.health -= damage;
-                  
-                  // Apply effects
-                  if (unit.currentAction.effect) {
-                    this.addEffect(unit.currentTarget, unit.currentAction.effect);
-                  }
-                  
-                  if (unit.currentTarget.stats.health <= 0) {
-                    this.removeUnit(unit.currentTarget);
-                    unit.currentTarget = null;
-                  }
-                }
-              }
-            }
+            this.executeAction(unit);
             unit.currentAction = null;
-            this.lastActionCheck[unit] = this.actionCheckInterval;
           }
         }
       }
@@ -359,6 +273,96 @@ export class Battle {
 
     // Handle collisions after movement
     this.resolveCollisions(unit);
+  }
+
+  executeAction(unit) {
+    if (!unit.currentAction || !unit.currentTarget) return;
+
+    if (unit.currentAction.damage) {
+      if (unit.currentAction.areaEffect && unit.currentAction.areaTargets) {
+        this.executeAreaAction(unit);
+      } else {
+        this.executeDirectAction(unit);
+      }
+    }
+  }
+
+  executeAreaAction(unit) {
+    for (const target of unit.currentAction.areaTargets) {
+      const actionEffect = {
+        damage: unit.currentAction.damage,
+        type: unit.currentAction.type
+      };
+      const damage = this.calculateDamage(actionEffect, target);
+      target.stats.health -= damage;
+      
+      if (target.stats.health <= 0) {
+        this.removeUnit(target);
+      }
+    }
+  }
+
+  executeDirectAction(unit) {
+    const actionEffect = {
+      damage: unit.currentAction.damage,
+      type: unit.currentAction.type,
+      effect: unit.currentAction.effect,
+      chainDamage: unit.currentAction.chainDamage
+    };
+    
+    if (actionEffect.chainDamage) {
+      this.executeChainAction(unit, actionEffect);
+    } else {
+      const damage = this.calculateDamage(actionEffect, unit.currentTarget);
+      unit.currentTarget.stats.health -= damage;
+      
+      if (unit.currentAction.effect) {
+        this.addEffect(unit.currentTarget, unit.currentAction.effect);
+      }
+      
+      if (unit.currentTarget.stats.health <= 0) {
+        this.removeUnit(unit.currentTarget);
+        unit.currentTarget = null;
+      }
+    }
+  }
+
+  executeChainAction(unit, actionEffect) {
+    const enemySide = unit.side === 'player' ? 'ai' : 'player';
+    const enemies = this.gameState.activeUnits[enemySide];
+    
+    // First, damage the primary target
+    const mainDamage = this.calculateDamage(actionEffect, unit.currentTarget);
+    unit.currentTarget.stats.health -= mainDamage;
+
+    // Find 2 closest enemies excluding the main target
+    const otherTargets = enemies
+      .filter(enemy => enemy !== unit.currentTarget)
+      .sort((a, b) => 
+        this.getDistance(unit.currentTarget, a) - 
+        this.getDistance(unit.currentTarget, b)
+      )
+      .slice(0, 2);
+
+    // Deal chain damage to additional targets
+    for (const chainTarget of otherTargets) {
+      const chainEffect = {
+        ...actionEffect,
+        damage: actionEffect.damage * 0.5  
+      };
+      const chainDamage = this.calculateDamage(chainEffect, chainTarget);
+      chainTarget.stats.health -= chainDamage;
+    }
+
+    // Check for deaths
+    for (const target of [unit.currentTarget, ...otherTargets]) {
+      if (target.stats.health <= 0) {
+        this.removeUnit(target);
+        if (target === unit.currentTarget) {
+          unit.currentTarget = null;
+        }
+      }
+    }
   }
 
   resolveCollisions(unit) {
