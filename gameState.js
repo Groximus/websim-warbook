@@ -18,8 +18,10 @@ export class GameState {
 
   setPlayerFaction(faction) {
     this.playerFaction = faction;
-    const allFactions = ['human', 'orc', 'elf'];
-    this.aiFaction = allFactions[Math.floor(Math.random() * allFactions.length)];
+  }
+
+  setAIFaction(faction) {
+    this.aiFaction = faction;
   }
 
   setAIArmy(army) {
