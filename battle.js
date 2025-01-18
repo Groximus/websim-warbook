@@ -97,7 +97,7 @@ export class Battle {
     if (!this.lastActionCheck[unit]) {
       this.lastActionCheck[unit] = 0;
     }
-    this.lastActionCheck[unit] += deltaTime * 1000; // Convert to milliseconds
+    this.lastActionCheck[unit] += deltaTime * 1000;
 
     if (unit.currentTarget) {
       const dist = this.getDistance(unit, unit.currentTarget);
@@ -106,13 +106,83 @@ export class Battle {
         this.moveTowardsTarget(unit, deltaTime);
         unit.currentAction = { name: "Walk" };
       } else {
-        // Check for new action every 100ms when in range
         if (!unit.currentAction || (unit.currentAction.name === "Walk" && this.lastActionCheck[unit] >= this.actionCheckInterval)) {
           this.lastActionCheck[unit] = 0;
           this.selectNewAction(unit);
         }
         this.performAction(unit, deltaTime);
       }
+    }
+
+    // Handle collisions after movement
+    this.resolveCollisions(unit);
+  }
+
+  resolveCollisions(unit) {
+    const UNIT_RADIUS = 10; // Size of units
+    const MIN_SEPARATION = UNIT_RADIUS * 2;
+    
+    // Check collisions with all other units
+    for (const side of ['player', 'ai']) {
+      for (const otherUnit of this.gameState.activeUnits[side]) {
+        if (unit === otherUnit) continue; // Skip self
+
+        const dx = unit.x - otherUnit.x;
+        const dy = unit.y - otherUnit.y;
+        const distance = Math.sqrt(dx * dx + dy * dy);
+
+        // If units are overlapping
+        if (distance < MIN_SEPARATION) {
+          // Calculate the overlap amount
+          const overlap = MIN_SEPARATION - distance;
+
+          if (distance === 0) {
+            // If units are exactly on top of each other, push in random direction
+            const angle = Math.random() * Math.PI * 2;
+            unit.x += Math.cos(angle) * (overlap / 2);
+            unit.y += Math.sin(angle) * (overlap / 2);
+          } else {
+            // Push units apart based on the overlap
+            const pushX = (dx / distance) * (overlap / 2);
+            const pushY = (dy / distance) * (overlap / 2);
+
+            // Move both units apart (the current unit and the collided unit)
+            unit.x += pushX;
+            unit.y += pushY;
+            otherUnit.x -= pushX;
+            otherUnit.y -= pushY;
+          }
+
+          // Keep units within canvas bounds
+          this.keepUnitInBounds(unit);
+          this.keepUnitInBounds(otherUnit);
+        }
+      }
+    }
+  }
+
+  keepUnitInBounds(unit) {
+    const UNIT_RADIUS = 10;
+    unit.x = Math.max(UNIT_RADIUS, Math.min(this.canvas.width - UNIT_RADIUS, unit.x));
+    unit.y = Math.max(UNIT_RADIUS, Math.min(this.canvas.height - UNIT_RADIUS, unit.y));
+  }
+
+  moveTowardsTarget(unit, deltaTime) {
+    const dx = unit.currentTarget.x - unit.x;
+    const dy = unit.currentTarget.y - unit.y;
+    const distance = Math.sqrt(dx * dx + dy * dy);
+    
+    if (distance > 0) {
+      const speed = unit.stats.movementSpeed * deltaTime;
+      const newX = unit.x + (dx / distance) * speed;
+      const newY = unit.y + (dy / distance) * speed;
+
+      // Update position
+      unit.x = newX;
+      unit.y = newY;
+
+      // Keep unit in bounds
+      this.keepUnitInBounds(unit);
     }
   }
 
@@ -174,18 +244,6 @@ export class Battle {
     if (enemies.length === 0) return null;
     
     return enemies[Math.floor(Math.random() * enemies.length)];
-  }
-
-  moveTowardsTarget(unit, deltaTime) {
-    const dx = unit.currentTarget.x - unit.x;
-    const dy = unit.currentTarget.y - unit.y;
-    const distance = Math.sqrt(dx * dx + dy * dy);
-    
-    if (distance > 0) {
-      const speed = unit.stats.movementSpeed * deltaTime;
-      unit.x += (dx / distance) * speed;
-      unit.y += (dy / distance) * speed;
-    }
   }
 
   calculateDamage(action, target) {
