@@ -4,12 +4,12 @@ export const UNITS = {
       name: "Knight",
       cost: 100,
       stats: {
-        movementSpeed: 120,
+        movementSpeed: 60, 
         health: 150,
         baseHealth: 150,
         armor: 60,
         protection: 20,
-        range: 20,
+        range: 40, 
         possibleActions: [
           { name: "Walk", chance: 100 },
           { name: "Slash", chance: 70, damage: 25, type: "physical" },
@@ -21,12 +21,12 @@ export const UNITS = {
       name: "Crossbowman",
       cost: 120,
       stats: {
-        movementSpeed: 100,
+        movementSpeed: 50, 
         health: 100,
         baseHealth: 100,
         armor: 30,
         protection: 10,
-        range: 200,
+        range: 220, 
         possibleActions: [
           { name: "Walk", chance: 100 },
           { name: "Shoot", chance: 80, damage: 35, type: "physical" }
@@ -39,12 +39,12 @@ export const UNITS = {
       name: "Berserker",
       cost: 100,
       stats: {
-        movementSpeed: 140,
+        movementSpeed: 70, 
         health: 180,
         baseHealth: 180,
         armor: 40,
         protection: 10,
-        range: 25,
+        range: 45, 
         possibleActions: [
           { name: "Walk", chance: 100 },
           { name: "Rage Strike", chance: 80, damage: 35, type: "physical" },
@@ -56,12 +56,12 @@ export const UNITS = {
       name: "Shaman",
       cost: 120,
       stats: {
-        movementSpeed: 90,
+        movementSpeed: 45, 
         health: 90,
         baseHealth: 90,
         armor: 20,
         protection: 40,
-        range: 180,
+        range: 200, 
         possibleActions: [
           { name: "Walk", chance: 100 },
           { name: "Lightning Bolt", chance: 70, damage: 30, type: "magical" },
@@ -75,12 +75,12 @@ export const UNITS = {
       name: "Bladedancer",
       cost: 100,
       stats: {
-        movementSpeed: 150,
+        movementSpeed: 75, 
         health: 120,
         baseHealth: 120,
         armor: 30,
         protection: 30,
-        range: 30,
+        range: 50, 
         possibleActions: [
           { name: "Walk", chance: 100 },
           { name: "Swift Strike", chance: 90, damage: 20, type: "physical" },
@@ -92,12 +92,12 @@ export const UNITS = {
       name: "Ranger",
       cost: 120,
       stats: {
-        movementSpeed: 110,
+        movementSpeed: 55, 
         health: 95,
         baseHealth: 95,
         armor: 25,
         protection: 25,
-        range: 220,
+        range: 240, 
         possibleActions: [
           { name: "Walk", chance: 100 },
           { name: "Precise Shot", chance: 75, damage: 40, type: "physical" },
