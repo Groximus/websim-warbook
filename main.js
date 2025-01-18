@@ -91,10 +91,12 @@ function setupRecruitmentPhase() {
       "Swift Strike": 1.4,
       "Nature's Fury": 2.8,
       "Precise Shot": 1.8,
-      "Poison Arrow": 2.4
+      "Poison Arrow": 2.4,
+      "Huge Sword": 2.0
     };
 
-    return `${unit.name}
+    // Initial stats text remains the same
+    let statsText = `${unit.name}
 Level: ${unit.level}
 Size: ${stats.size}
 Movement Speed: ${stats.movementSpeed}
@@ -103,17 +105,28 @@ Armor: ${stats.armor}
 Magic Protection: ${stats.protection}
 Attack Range: ${stats.range}
 
-Actions:
-${stats.possibleActions.map(action => {
-  if (action.name === 'Walk') return '';
-  let text = `${action.name} (${action.chance}% chance)`;
-  if (actionDurations[action.name]) text += `\n  Duration: ${actionDurations[action.name]}s`;
-  if (action.damage) text += `\n  Damage: ${action.damage}`;
-  if (action.type) text += `\n  Type: ${action.type}`;
-  if (action.effect) text += `\n  Effect: ${action.effect}`;
-  if (action.chainDamage) text += `\n  Chains to nearby targets`;
-  return text;
-}).filter(text => text).join('\n\n')}`;
+Actions:`;
+
+    // Add actions info with special handling for Huge Sword
+    statsText += stats.possibleActions.map(action => {
+      if (action.name === 'Walk') return '';
+      
+      let text = `\n\n${action.name} (${action.chance}% chance)`;
+      if (actionDurations[action.name]) text += `\n  Duration: ${actionDurations[action.name]}s`;
+      if (action.damage) text += `\n  Damage: ${action.damage}`;
+      if (action.type) text += `\n  Type: ${action.type}`;
+      if (action.effect) text += `\n  Effect: ${action.effect}`;
+      if (action.chainDamage) text += `\n  Chains to nearby targets`;
+      
+      // Add special description for Huge Sword
+      if (action.name === "Huge Sword") {
+        text += `\n  Bonus damage:\n    +50% vs medium units\n    +100% vs big units`;
+      }
+      
+      return text;
+    }).filter(text => text).join('');
+
+    return statsText;
   }
 
   function showTooltip(event, unit) {
@@ -245,10 +258,12 @@ function setupEnemySelection() {
             "Swift Strike": 1.4,
             "Nature's Fury": 2.8,
             "Precise Shot": 1.8,
-            "Poison Arrow": 2.4
+            "Poison Arrow": 2.4,
+            "Huge Sword": 2.0
         };
 
-        return `${unit.name}
+        // Initial stats text remains the same
+        let statsText = `${unit.name}
 Level: ${unit.level}
 Size: ${stats.size}
 Movement Speed: ${stats.movementSpeed}
@@ -257,17 +272,28 @@ Armor: ${stats.armor}
 Magic Protection: ${stats.protection}
 Attack Range: ${stats.range}
 
-Actions:
-${stats.possibleActions.map(action => {
+Actions:`;
+
+        // Add actions info with special handling for Huge Sword
+        statsText += stats.possibleActions.map(action => {
             if (action.name === 'Walk') return '';
-            let text = `${action.name} (${action.chance}% chance)`;
+            
+            let text = `\n\n${action.name} (${action.chance}% chance)`;
             if (actionDurations[action.name]) text += `\n  Duration: ${actionDurations[action.name]}s`;
             if (action.damage) text += `\n  Damage: ${action.damage}`;
             if (action.type) text += `\n  Type: ${action.type}`;
             if (action.effect) text += `\n  Effect: ${action.effect}`;
             if (action.chainDamage) text += `\n  Chains to nearby targets`;
+            
+            // Add special description for Huge Sword
+            if (action.name === "Huge Sword") {
+              text += `\n  Bonus damage:\n    +50% vs medium units\n    +100% vs big units`;
+            }
+            
             return text;
-        }).filter(text => text).join('\n\n')}`;
+        }).filter(text => text).join('');
+
+        return statsText;
     }
 
     function showTooltip(event, unit) {

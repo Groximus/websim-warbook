@@ -99,7 +99,7 @@ export const UNITS = {
       protection: 15,
       range: 60,
       size: "small"
-    }, ["walk", "hugeSword"])
+    }, ["walk", "hugeSword"], 2)
   },
   elf: {
     melee: createUnit("Bladedancer", 120, {
