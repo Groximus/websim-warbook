@@ -89,15 +89,17 @@ export class Battle {
   }
 
   updateUnit(unit, deltaTime) {
-    if (!unit.currentTarget) {
-      unit.currentTarget = this.findTarget(unit);
-    }
-
     // Initialize or update last action check time
     if (!this.lastActionCheck[unit]) {
       this.lastActionCheck[unit] = 0;
     }
     this.lastActionCheck[unit] += deltaTime * 1000;
+
+    // Check for new target every 100ms
+    if (this.lastActionCheck[unit] >= this.actionCheckInterval) {
+      unit.currentTarget = this.findTarget(unit);
+      this.lastActionCheck[unit] = 0;
+    }
 
     if (unit.currentTarget) {
       const dist = this.getDistance(unit, unit.currentTarget);
@@ -106,8 +108,7 @@ export class Battle {
         this.moveTowardsTarget(unit, deltaTime);
         unit.currentAction = { name: "Walk" };
       } else {
-        if (!unit.currentAction || (unit.currentAction.name === "Walk" && this.lastActionCheck[unit] >= this.actionCheckInterval)) {
-          this.lastActionCheck[unit] = 0;
+        if (!unit.currentAction || unit.currentAction.name === "Walk") {
           this.selectNewAction(unit);
         }
         this.performAction(unit, deltaTime);
@@ -243,7 +244,19 @@ export class Battle {
     
     if (enemies.length === 0) return null;
     
-    return enemies[Math.floor(Math.random() * enemies.length)];
+    // Find closest enemy
+    let closestEnemy = enemies[0];
+    let closestDistance = this.getDistance(unit, enemies[0]);
+    
+    for (const enemy of enemies) {
+      const distance = this.getDistance(unit, enemy);
+      if (distance < closestDistance) {
+        closestDistance = distance;
+        closestEnemy = enemy;
+      }
+    }
+    
+    return closestEnemy;
   }
 
   calculateDamage(action, target) {
