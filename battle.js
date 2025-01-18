@@ -42,17 +42,19 @@ export class Battle {
     this.sprites = {
       knight: {
         idle: new Image(),
-        attack: new Image()
+        attack: new Image(),
+        shield: new Image()  
       }
     };
     
     this.sprites.knight.idle.src = 'swordman.png';
     this.sprites.knight.attack.src = 'swordman-attack.png';
+    this.sprites.knight.shield.src = 'swordman-shield.png';  
     
-    // Add sprite sizes
+    // Double sprite sizes
     this.spriteSize = {
-      width: 32,
-      height: 32
+      width: 64,   
+      height: 64   
     };
   }
 
@@ -89,7 +91,7 @@ export class Battle {
       currentTarget: null,
       currentAction: null,
       side,
-      effects: [] // Add effects array to track active effects
+      effects: [] 
     };
     
     this.gameState.activeUnits[side].push(spawnedUnit);
@@ -176,7 +178,7 @@ export class Battle {
                 for (const chainTarget of otherTargets) {
                   const chainEffect = {
                     ...actionEffect,
-                    damage: actionEffect.damage * 0.5  // 50% damage to chained targets
+                    damage: actionEffect.damage * 0.5  
                   };
                   const chainDamage = this.calculateDamage(chainEffect, chainTarget);
                   chainTarget.stats.health -= chainDamage;
@@ -219,7 +221,7 @@ export class Battle {
   }
 
   resolveCollisions(unit) {
-    const UNIT_RADIUS = 10; // Size of units
+    const UNIT_RADIUS = 20; 
     const MIN_SEPARATION = UNIT_RADIUS * 2;
     
     // Check collisions with all other units
@@ -262,7 +264,7 @@ export class Battle {
   }
 
   keepUnitInBounds(unit) {
-    const UNIT_RADIUS = 10;
+    const UNIT_RADIUS = 20; 
     unit.x = Math.max(UNIT_RADIUS, Math.min(this.canvas.width - UNIT_RADIUS, unit.x));
     unit.y = Math.max(UNIT_RADIUS, Math.min(this.canvas.height - UNIT_RADIUS, unit.y));
   }
@@ -322,7 +324,7 @@ export class Battle {
       effect.duration -= deltaTime;
 
       if (effect.name === "poison") {
-        unit.stats.health -= 5 * deltaTime; // 5 damage per second
+        unit.stats.health -= 5 * deltaTime; 
       }
 
       if (effect.duration <= 0) {
@@ -415,10 +417,15 @@ export class Battle {
         if (isKnight) {
           // Determine which sprite to use
           let sprite = this.sprites.knight.idle;
-          if (unit.currentAction && 
-              unit.currentAction.name === "Slash" && 
-              unit.currentAction.duration - unit.currentAction.progress <= 0.4) {
-            sprite = this.sprites.knight.attack;
+          if (unit.currentAction) {
+            const timeToComplete = unit.currentAction.duration - unit.currentAction.progress;
+            if (timeToComplete <= 0.4) {
+              if (unit.currentAction.name === "Slash") {
+                sprite = this.sprites.knight.attack;
+              } else if (unit.currentAction.name === "Shield Bash") {
+                sprite = this.sprites.knight.shield;
+              }
+            }
           }
           
           // Draw sprite
@@ -435,37 +442,38 @@ export class Battle {
           );
           this.ctx.restore();
         } else {
-          // Draw circle for non-knight units
+          // Draw circle for non-knight units (doubled size)
           this.ctx.fillStyle = color;
           this.ctx.beginPath();
-          this.ctx.arc(unit.x, unit.y, 10, 0, Math.PI * 2);
+          this.ctx.arc(unit.x, unit.y, 20, 0, Math.PI * 2);  
           this.ctx.fill();
         }
 
-        let textY = unit.y - 30;
+        // Double all Y-offset positions for text and bars
+        let textY = unit.y - 60;  
         
         // Draw effects
         if (unit.effects.length > 0) {
           const effectsText = unit.effects.map(e => e.name).join(', ');
           this.ctx.fillStyle = '#ff0';
-          this.ctx.font = '12px Arial';
+          this.ctx.font = '24px Arial';  
           this.ctx.textAlign = 'center';
           this.ctx.fillText(effectsText, unit.x, textY);
-          textY += 15;
+          textY += 30;  
         }
 
         // Action text
         const actionText = unit.currentAction ? unit.currentAction.name : "Idle";
         this.ctx.fillStyle = '#fff';
-        this.ctx.font = '12px Arial';
+        this.ctx.font = '24px Arial';  
         this.ctx.textAlign = 'center';
         this.ctx.fillText(actionText, unit.x, textY);
 
-        // Health bar
+        // Health bar (doubled sizes)
         const healthPercent = unit.stats.health / unit.stats.baseHealth;
-        const healthBarWidth = 30;
-        const healthBarHeight = 4;
-        const healthBarY = unit.y - 25;
+        const healthBarWidth = 60;  
+        const healthBarHeight = 8;  
+        const healthBarY = unit.y - 50;  
 
         // Health bar background
         this.ctx.fillStyle = '#500';
@@ -480,10 +488,10 @@ export class Battle {
           healthBarHeight
         );
 
-        // Action progress bar
+        // Action progress bar (doubled sizes)
         if (unit.currentAction && unit.currentAction.name !== "Walk") {
           const actionPercent = unit.currentAction.progress / unit.currentAction.duration;
-          const actionBarY = unit.y - 20;
+          const actionBarY = unit.y - 40;  
           
           // Action bar background
           this.ctx.fillStyle = '#553300';
@@ -545,7 +553,7 @@ export class Battle {
     
     const centerX = (unit.x + unit.currentTarget.x) / 2;
     const centerY = (unit.y + unit.currentTarget.y) / 2;
-    const radius = 20;
+    const radius = 40;  
     
     this.ctx.beginPath();
     this.ctx.arc(
@@ -596,7 +604,7 @@ export class Battle {
       const t = i / segments;
       const x = startX + (endX - startX) * t;
       const y = startY + (endY - startY) * t;
-      const offset = Math.sin(t * Math.PI + progress * 10) * 10;
+      const offset = Math.sin(t * Math.PI + progress * 10) * 20;  
       this.ctx.lineTo(x + offset, y + offset);
     }
     
@@ -618,7 +626,7 @@ export class Battle {
           const t = i / segments;
           const x = unit.currentTarget.x + (chainTarget.x - unit.currentTarget.x) * t;
           const y = unit.currentTarget.y + (chainTarget.y - unit.currentTarget.y) * t;
-          const offset = Math.sin(t * Math.PI + progress * 10) * 10;
+          const offset = Math.sin(t * Math.PI + progress * 10) * 20;  
           this.ctx.lineTo(x + offset, y + offset);
         }
         
@@ -632,7 +640,7 @@ export class Battle {
     
     const centerX = unit.currentTarget.x;
     const centerY = unit.currentTarget.y;
-    const radius = 30 * progress;
+    const radius = 60 * progress;  
     
     // Draw expanding green circle
     this.ctx.strokeStyle = '#00ff00';
@@ -649,7 +657,7 @@ export class Battle {
       
       this.ctx.fillStyle = '#00ff00';
       this.ctx.beginPath();
-      this.ctx.arc(x, y, 3, 0, Math.PI * 2);
+      this.ctx.arc(x, y, 6, 0, Math.PI * 2);  
       this.ctx.fill();
     }
   }
@@ -675,7 +683,7 @@ export class Battle {
         this.ctx.fillStyle = '#00ff00';
         this.ctx.globalAlpha = 0.3;
         this.ctx.beginPath();
-        this.ctx.arc(x, y, 5, 0, Math.PI * 2);
+        this.ctx.arc(x, y, 10, 0, Math.PI * 2);  
         this.ctx.fill();
         this.ctx.globalAlpha = 1;
       }
