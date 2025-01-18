@@ -459,14 +459,12 @@ export class Battle {
   }
 
   drawActionEffect(unit) {
-    const actionDuration = unit.currentAction.duration;
-    const remainingTime = actionDuration - unit.currentAction.progress;
+    const timeToComplete = unit.currentAction.duration - unit.currentAction.progress;
+    // Only draw effects in the last 400ms
+    if (timeToComplete > 0.4) return;
     
-    // Only draw effects in the last 300ms
-    if (remainingTime > 0.3) return;
-    
-    // Normalize progress for the visual effect to be 0-1 over just the last 300ms
-    const visualProgress = Math.max(0, Math.min(1, (0.3 - remainingTime) / 0.3));
+    // Convert the remaining time to a 0-1 progress for the visual effect
+    const visualProgress = Math.max(0, Math.min(1, (0.4 - timeToComplete) / 0.4));
     const actionName = unit.currentAction.name;
 
     switch (actionName) {
