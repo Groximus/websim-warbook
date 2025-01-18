@@ -38,7 +38,7 @@ export class Battle {
     this.actionCheckInterval = 100; // 100ms
     this.lastActionCheck = {}; // Track last check time for each unit
 
-    // Add sprite loading
+    // Update sprite loading section
     this.sprites = {
       knight: {
         idle: new Image(),
@@ -48,16 +48,29 @@ export class Battle {
       crossbowman: {
         idle: new Image(),
         attack: new Image()
+      },
+      ranger: {
+        idle: new Image(),
+        attack: new Image()
+      },
+      bladedancer: {
+        idle: new Image(),
+        attack: new Image()
       }
     };
     
+    // Load existing sprites
     this.sprites.knight.idle.src = 'swordman.png';
     this.sprites.knight.attack.src = 'swordman-attack.png';
     this.sprites.knight.shield.src = 'swordman-shield.png';  
-    
-    // Add crossbowman sprites
     this.sprites.crossbowman.idle.src = 'crossbowman.png';
     this.sprites.crossbowman.attack.src = 'crossbowman-attack.png';
+
+    // Add new sprites
+    this.sprites.ranger.idle.src = 'elfarcher.png';
+    this.sprites.ranger.attack.src = 'elfarcher-attack.png';
+    this.sprites.bladedancer.idle.src = 'bladedancer.png';
+    this.sprites.bladedancer.attack.src = 'bladedancer-attack.png';
 
     // Double sprite sizes
     this.spriteSize = {
@@ -419,11 +432,13 @@ export class Battle {
       const color = side === 'player' ? '#90EE90' : '#8B0000';
       
       for (const unit of this.gameState.activeUnits[side]) {
-        // Check if unit is a Knight or Crossbowman
+        // Check unit type
         const isKnight = unit.name === "Knight";
         const isCrossbowman = unit.name === "Crossbowman";
+        const isRanger = unit.name === "Ranger";
+        const isBladedancer = unit.name === "Bladedancer";
         
-        if (isKnight || isCrossbowman) {
+        if (isKnight || isCrossbowman || isRanger || isBladedancer) {
           // Determine which sprite to use
           let sprite;
           if (isKnight) {
@@ -438,12 +453,28 @@ export class Battle {
                 }
               }
             }
-          } else { // isCrossbowman
+          } else if (isCrossbowman) {
             sprite = this.sprites.crossbowman.idle;
             if (unit.currentAction) {
               const timeToComplete = unit.currentAction.duration - unit.currentAction.progress;
               if (timeToComplete <= 0.4 && unit.currentAction.name === "Shoot") {
                 sprite = this.sprites.crossbowman.attack;
+              }
+            }
+          } else if (isRanger) {
+            sprite = this.sprites.ranger.idle;
+            if (unit.currentAction) {
+              const timeToComplete = unit.currentAction.duration - unit.currentAction.progress;
+              if (timeToComplete <= 0.4 && (unit.currentAction.name === "Precise Shot" || unit.currentAction.name === "Poison Arrow")) {
+                sprite = this.sprites.ranger.attack;
+              }
+            }
+          } else { // isBladedancer
+            sprite = this.sprites.bladedancer.idle;
+            if (unit.currentAction) {
+              const timeToComplete = unit.currentAction.duration - unit.currentAction.progress;
+              if (timeToComplete <= 0.4 && (unit.currentAction.name === "Swift Strike" || unit.currentAction.name === "Nature's Fury")) {
+                sprite = this.sprites.bladedancer.attack;
               }
             }
           }
