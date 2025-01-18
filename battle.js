@@ -27,12 +27,18 @@ export class Battle {
       "Poison Arrow": 1.2
     };
 
+    // Add effects durations
+    this.effectDurations = {
+      stun: 2.0,
+      poison: 3.0
+    };
+
     // Add action check timer
     this.actionCheckInterval = 100; // 100ms
     this.lastActionCheck = {}; // Track last check time for each unit
 
-    // Add effects tracking
-    this.effects = new Map(); // Map to store effects per unit
+    // Track active effects for all units
+    this.activeEffects = new Map();
   }
 
   start() {
@@ -92,13 +98,27 @@ export class Battle {
   }
 
   updateUnit(unit, deltaTime) {
+    // Initialize effects tracking for this unit if needed
+    if (!this.activeEffects.has(unit)) {
+      this.activeEffects.set(unit, []);
+    }
+
+    // Process active effects
+    this.processEffects(unit, deltaTime);
+
     // Initialize or update last action check time
     if (!this.lastActionCheck[unit]) {
       this.lastActionCheck[unit] = 0;
     }
     this.lastActionCheck[unit] += deltaTime * 1000;
 
-    // Check for new target every 100ms
+    // If stunned, don't allow any actions
+    if (this.hasEffect(unit, 'stun')) {
+      unit.currentAction = { name: "Stunned" };
+      return;
+    }
+
+    // Regular update logic
     if (this.lastActionCheck[unit] >= this.actionCheckInterval) {
       unit.currentTarget = this.findTarget(unit);
       this.lastActionCheck[unit] = 0;
@@ -120,6 +140,177 @@ export class Battle {
 
     // Handle collisions after movement
     this.resolveCollisions(unit);
+  }
+
+  processEffects(unit, deltaTime) {
+    const effects = this.activeEffects.get(unit);
+    const remainingEffects = [];
+
+    for (const effect of effects) {
+      effect.duration -= deltaTime;
+
+      if (effect.duration > 0) {
+        // Process ongoing effect
+        if (effect.type === 'poison') {
+          unit.stats.health -= 5 * deltaTime; // 5 damage per second
+        }
+        remainingEffects.push(effect);
+      }
+    }
+
+    this.activeEffects.set(unit, remainingEffects);
+
+    // Check for death from effects
+    if (unit.stats.health <= 0) {
+      this.removeUnit(unit);
+    }
+  }
+
+  hasEffect(unit, effectType) {
+    const effects = this.activeEffects.get(unit) || [];
+    return effects.some(effect => effect.type === effectType);
+  }
+
+  addEffect(unit, effectType) {
+    const effects = this.activeEffects.get(unit) || [];
+    
+    // Don't stack same effect type
+    if (!this.hasEffect(unit, effectType)) {
+      effects.push({
+        type: effectType,
+        duration: this.effectDurations[effectType]
+      });
+      this.activeEffects.set(unit, effects);
+
+      // If stun is applied, interrupt current action
+      if (effectType === 'stun') {
+        unit.currentAction = { name: "Stunned" };
+      }
+    }
+  }
+
+  performAction(unit, deltaTime) {
+    if (unit.currentAction && unit.currentAction.name !== "Walk") {
+      // Update action progress
+      unit.currentAction.progress += deltaTime;
+      
+      // When action completes
+      if (unit.currentAction.progress >= unit.currentAction.duration) {
+        // Apply damage and effects
+        if (unit.currentTarget) {
+          if (unit.currentAction.damage) {
+            const damage = this.calculateDamage(unit.currentAction, unit.currentTarget);
+            unit.currentTarget.stats.health -= damage;
+          }
+          
+          if (unit.currentAction.effect) {
+            this.addEffect(unit.currentTarget, unit.currentAction.effect);
+          }
+          
+          if (unit.currentTarget.stats.health <= 0) {
+            this.removeUnit(unit.currentTarget);
+            unit.currentTarget = null;
+          }
+        }
+        // Clear the action
+        unit.currentAction = null;
+        // Reset action check timer to allow immediate new action selection
+        this.lastActionCheck[unit] = this.actionCheckInterval;
+      }
+    }
+  }
+
+  findTarget(unit) {
+    const enemySide = unit.side === 'player' ? 'ai' : 'player';
+    const enemies = this.gameState.activeUnits[enemySide];
+    
+    if (enemies.length === 0) return null;
+    
+    // Find closest enemy
+    let closestEnemy = enemies[0];
+    let closestDistance = this.getDistance(unit, enemies[0]);
+    
+    for (const enemy of enemies) {
+      const distance = this.getDistance(unit, enemy);
+      if (distance < closestDistance) {
+        closestDistance = distance;
+        closestEnemy = enemy;
+      }
+    }
+    
+    return closestEnemy;
+  }
+
+  calculateDamage(action, target) {
+    let reduction = 0;
+    if (action.type === 'physical') {
+      reduction = target.stats.armor;
+    } else if (action.type === 'magical') {
+      reduction = target.stats.protection;
+    }
+    return action.damage * (1 - reduction / 100);
+  }
+
+  removeUnit(unit) {
+    const side = unit.side;
+    const index = this.gameState.activeUnits[side].indexOf(unit);
+    if (index > -1) {
+      this.gameState.activeUnits[side].splice(index, 1);
+      // Clean up the effect and action tracking for the removed unit
+      this.activeEffects.delete(unit);
+      delete this.lastActionCheck[unit];
+    }
+  }
+
+  getDistance(unit1, unit2) {
+    const dx = unit2.x - unit1.x;
+    const dy = unit2.y - unit1.y;
+    return Math.sqrt(dx * dx + dy * dy);
+  }
+
+  moveTowardsTarget(unit, deltaTime) {
+    const dx = unit.currentTarget.x - unit.x;
+    const dy = unit.currentTarget.y - unit.y;
+    const distance = Math.sqrt(dx * dx + dy * dy);
+    
+    if (distance > 0) {
+      const speed = unit.stats.movementSpeed * deltaTime;
+      const newX = unit.x + (dx / distance) * speed;
+      const newY = unit.y + (dy / distance) * speed;
+
+      // Update position
+      unit.x = newX;
+      unit.y = newY;
+
+      // Keep unit in bounds
+      this.keepUnitInBounds(unit);
+    }
+  }
+
+  selectNewAction(unit) {
+    const dist = this.getDistance(unit, unit.currentTarget);
+    
+    // Only consider non-walk actions when in range
+    if (dist <= unit.stats.range) {
+      const actions = unit.stats.possibleActions.filter(a => a.name !== "Walk");
+      let totalChance = 0;
+      const roll = Math.random() * 100;
+
+      for (const action of actions) {
+        totalChance += action.chance;
+        if (roll <= totalChance) {
+          unit.currentAction = {
+            ...action,
+            duration: this.actionDurations[action.name],
+            progress: 0
+          };
+          return;
+        }
+      }
+    }
+    
+    // Default to walk if no action selected or out of range
+    unit.currentAction = { name: "Walk" };
   }
 
   resolveCollisions(unit) {
@@ -171,200 +362,6 @@ export class Battle {
     unit.y = Math.max(UNIT_RADIUS, Math.min(this.canvas.height - UNIT_RADIUS, unit.y));
   }
 
-  moveTowardsTarget(unit, deltaTime) {
-    const dx = unit.currentTarget.x - unit.x;
-    const dy = unit.currentTarget.y - unit.y;
-    const distance = Math.sqrt(dx * dx + dy * dy);
-    
-    if (distance > 0) {
-      const speed = unit.stats.movementSpeed * deltaTime;
-      const newX = unit.x + (dx / distance) * speed;
-      const newY = unit.y + (dy / distance) * speed;
-
-      // Update position
-      unit.x = newX;
-      unit.y = newY;
-
-      // Keep unit in bounds
-      this.keepUnitInBounds(unit);
-    }
-  }
-
-  selectNewAction(unit) {
-    const dist = this.getDistance(unit, unit.currentTarget);
-    
-    // Only consider non-walk actions when in range
-    if (dist <= unit.stats.range) {
-      const actions = unit.stats.possibleActions.filter(a => a.name !== "Walk");
-      let totalChance = 0;
-      const roll = Math.random() * 100;
-
-      for (const action of actions) {
-        totalChance += action.chance;
-        if (roll <= totalChance) {
-          unit.currentAction = {
-            ...action,
-            duration: this.actionDurations[action.name],
-            progress: 0
-          };
-          return;
-        }
-      }
-    }
-    
-    // Default to walk if no action selected or out of range
-    unit.currentAction = { name: "Walk" };
-  }
-
-  performAction(unit, deltaTime) {
-    // Handle status effects
-    this.updateEffects(unit, deltaTime);
-
-    // If unit is stunned, don't progress action
-    if (this.hasEffect(unit, 'stun')) {
-      return;
-    }
-
-    if (unit.currentAction && unit.currentAction.name !== "Walk") {
-      // Update action progress
-      unit.currentAction.progress += deltaTime;
-      
-      // When action completes
-      if (unit.currentAction.progress >= unit.currentAction.duration) {
-        // Apply damage
-        if (unit.currentAction.damage && unit.currentTarget) {
-          const damage = this.calculateDamage(unit.currentAction, unit.currentTarget);
-          unit.currentTarget.stats.health -= damage;
-
-          // Apply effects
-          if (unit.currentAction.effect) {
-            this.applyEffect(unit.currentTarget, unit.currentAction.effect);
-          }
-          
-          if (unit.currentTarget.stats.health <= 0) {
-            this.removeUnit(unit.currentTarget);
-            unit.currentTarget = null;
-          }
-        }
-        // Clear the action
-        unit.currentAction = null;
-        // Reset action check timer to allow immediate new action selection
-        this.lastActionCheck[unit] = this.actionCheckInterval;
-      }
-    }
-  }
-
-  applyEffect(unit, effectType) {
-    if (!this.effects.has(unit)) {
-      this.effects.set(unit, new Map());
-    }
-    
-    const unitEffects = this.effects.get(unit);
-    
-    switch (effectType) {
-      case 'stun':
-        unitEffects.set('stun', {
-          duration: 1,
-          remaining: 1
-        });
-        break;
-      case 'poison':
-        unitEffects.set('poison', {
-          duration: 3,
-          remaining: 3,
-          damagePerSecond: 5
-        });
-        break;
-    }
-  }
-
-  updateEffects(unit, deltaTime) {
-    if (!this.effects.has(unit)) return;
-    
-    const unitEffects = this.effects.get(unit);
-    
-    for (const [effect, data] of unitEffects.entries()) {
-      data.remaining -= deltaTime;
-      
-      if (data.remaining <= 0) {
-        unitEffects.delete(effect);
-        continue;
-      }
-      
-      // Handle ongoing effect impacts
-      switch (effect) {
-        case 'poison':
-          unit.stats.health -= data.damagePerSecond * deltaTime;
-          if (unit.stats.health <= 0) {
-            this.removeUnit(unit);
-            return;
-          }
-          break;
-      }
-    }
-    
-    if (unitEffects.size === 0) {
-      this.effects.delete(unit);
-    }
-  }
-
-  hasEffect(unit, effectType) {
-    return this.effects.has(unit) && this.effects.get(unit).has(effectType);
-  }
-
-  getActiveEffects(unit) {
-    if (!this.effects.has(unit)) return [];
-    return Array.from(this.effects.get(unit).keys());
-  }
-
-  removeUnit(unit) {
-    const side = unit.side;
-    const index = this.gameState.activeUnits[side].indexOf(unit);
-    if (index > -1) {
-      this.gameState.activeUnits[side].splice(index, 1);
-      // Clean up the action check timer and effects for the removed unit
-      delete this.lastActionCheck[unit];
-      this.effects.delete(unit);
-    }
-  }
-
-  findTarget(unit) {
-    const enemySide = unit.side === 'player' ? 'ai' : 'player';
-    const enemies = this.gameState.activeUnits[enemySide];
-    
-    if (enemies.length === 0) return null;
-    
-    // Find closest enemy
-    let closestEnemy = enemies[0];
-    let closestDistance = this.getDistance(unit, enemies[0]);
-    
-    for (const enemy of enemies) {
-      const distance = this.getDistance(unit, enemy);
-      if (distance < closestDistance) {
-        closestDistance = distance;
-        closestEnemy = enemy;
-      }
-    }
-    
-    return closestEnemy;
-  }
-
-  calculateDamage(action, target) {
-    let reduction = 0;
-    if (action.type === 'physical') {
-      reduction = target.stats.armor;
-    } else if (action.type === 'magical') {
-      reduction = target.stats.protection;
-    }
-    return action.damage * (1 - reduction / 100);
-  }
-
-  getDistance(unit1, unit2) {
-    const dx = unit2.x - unit1.x;
-    const dy = unit2.y - unit1.y;
-    return Math.sqrt(dx * dx + dy * dy);
-  }
-
   render() {
     this.ctx.clearRect(0, 0, this.canvas.width, this.canvas.height);
 
@@ -379,8 +376,8 @@ export class Battle {
         this.ctx.arc(unit.x, unit.y, 10, 0, Math.PI * 2);
         this.ctx.fill();
 
-        const baseY = unit.y - 25;
-        let currentY = baseY;
+        // Starting Y position for UI elements
+        let currentY = unit.y - 25;
 
         // Health bar
         const healthPercent = unit.stats.health / unit.stats.baseHealth;
@@ -418,16 +415,16 @@ export class Battle {
             barWidth * actionPercent,
             barHeight
           );
-          
+
           currentY += 5;
         }
 
         // Effects text
-        const effects = this.getActiveEffects(unit);
+        const effects = this.activeEffects.get(unit) || [];
         if (effects.length > 0) {
-          const effectsText = effects.join(', ');
+          const effectsText = effects.map(e => e.type).join(', ');
           this.ctx.fillStyle = '#ff00ff';
-          this.ctx.font = '12px Arial';
+          this.ctx.font = '10px Arial';
           this.ctx.textAlign = 'center';
           this.ctx.fillText(effectsText, unit.x, currentY);
           currentY += 15;
