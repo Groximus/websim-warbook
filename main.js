@@ -2,174 +2,353 @@ import { GameState } from './gameState.js';
 import { Battle } from './battle.js';
 import { UNITS } from './units.js';
 
-// Sprite mapping configuration
-const SPRITE_CONFIG = {
-  unitSprites: {
-    Knight: { idle: 'swordman.webp', attack: 'swordman-attack.webp', shield: 'swordman-shield.webp' },
-    Crossbowman: { idle: 'crossbowman.webp', attack: 'crossbowman-attack.webp' },
-    Ranger: { idle: 'elfarcher.webp', attack: 'elfarcher-attack.webp' },
-    Bladedancer: { idle: 'bladedancer.webp', attack: 'bladedancer-attack.webp' },
-    Berserker: { idle: 'orcwarrior.webp', attack: 'orcwarrior-attack.webp' },
-    Shaman: { idle: 'orcshaman.webp', attack: 'orcshaman-attack.webp' },
-    Lancer: { idle: 'Lancer.webp', attack: 'Lancer-attack.webp' },
-    'Swamp Monster': { idle: 'swampmonster.webp', attack: 'swampmonster-attack.webp' }
-  }
-};
+const gameState = new GameState();
+let battle = null;
 
-class GameUI {
-  constructor() {
-    this.gameState = new GameState();
-    this.battle = null;
-    this.setupEventListeners();
-  }
+// Faction selection
+const factionSelect = document.getElementById('faction-select');
+const recruitPhase = document.getElementById('recruit-phase');
+const enemySelect = document.getElementById('enemy-select');
+const battlePhase = document.getElementById('battle-phase');
 
-  setupEventListeners() {
-    // Faction selection
-    document.querySelectorAll('#faction-select button').forEach(button => {
-      button.addEventListener('click', () => this.handleFactionSelect(button.dataset.faction));
-    });
+factionSelect.querySelectorAll('button').forEach(button => {
+  button.addEventListener('click', () => {
+    const faction = button.dataset.faction;
+    gameState.setPlayerFaction(faction);
+    factionSelect.classList.add('hidden');
+    recruitPhase.classList.remove('hidden');
+    setupRecruitmentPhase();
+  });
+});
 
-    // Start battle button
-    document.getElementById('start-battle').addEventListener('click', () => this.startBattle());
-  }
+function updatePlayerArmyToolbar(phase = 'recruit') {
+  const toolbar = document.getElementById(
+    phase === 'recruit' ? 'player-army-toolbar' : 'player-army-toolbar-enemy-phase'
+  );
+  toolbar.innerHTML = '';
 
-  handleFactionSelect(faction) {
-    this.gameState.setPlayerFaction(faction);
-    this.showPhase('recruit');
-    this.setupRecruitmentPhase();
-  }
+  const unitCounts = {};
+  gameState.playerUnits.forEach(unit => {
+    unitCounts[unit.name] = (unitCounts[unit.name] || 0) + 1;
+  });
 
-  showPhase(phase) {
-    const phases = ['faction-select', 'recruit-phase', 'enemy-select', 'battle-phase'];
-    phases.forEach(p => document.getElementById(p).classList.toggle('hidden', p !== `${phase}${phase === 'faction' ? '-select' : '-phase'}`));
-  }
-
-  updateArmyDisplay(phase = 'recruit') {
-    const toolbar = document.getElementById(`player-army-toolbar${phase === 'recruit' ? '' : '-enemy-phase'}`);
-    const unitCounts = this.gameState.playerUnits.reduce((acc, unit) => {
-      acc[unit.name] = (acc[unit.name] || 0) + 1;
-      return acc;
-    }, {});
-
-    toolbar.innerHTML = Object.entries(unitCounts)
-      .map(([name, count]) => `
-        <div class="army-unit">
-          <img src="${SPRITE_CONFIG.unitSprites[name].idle}">
-          <span>x${count}</span>
-        </div>
-      `).join('');
-  }
-
-  setupRecruitmentPhase() {
-    const goldDisplay = document.getElementById('gold');
-    const recruitmentOptions = document.getElementById('recruitment-options');
+  Object.entries(unitCounts).forEach(([unitName, count]) => {
+    const unitDiv = document.createElement('div');
+    unitDiv.className = 'army-unit';
     
-    const updateDisplay = () => {
-      goldDisplay.textContent = this.gameState.playerGold;
-      
-      const availableUnits = this.gameState.playerFaction === 'all' 
-        ? Object.values(UNITS).flatMap(faction => Object.values(faction))
-        : Object.values(UNITS[this.gameState.playerFaction]);
-
-      recruitmentOptions.innerHTML = availableUnits
-        .map(unit => `
-          <div class="recruitment-card">
-            <h3>${unit.name}</h3>
-            <img src="${SPRITE_CONFIG.unitSprites[unit.name].idle}" width="64" height="64" 
-                 data-unit='${JSON.stringify(unit)}'>
-            <p>Cost: ${unit.cost} gold</p>
-            <button ${this.gameState.playerGold < unit.cost ? 'disabled' : ''}>
-              Recruit
-            </button>
-          </div>
-        `).join('');
-
-      this.updateArmyDisplay('recruit');
-    };
-
-    // Event delegation for recruitment cards
-    recruitmentOptions.addEventListener('click', e => {
-      const button = e.target.closest('button');
-      const img = e.target.closest('img');
-      
-      if (button) {
-        const unit = JSON.parse(button.closest('.recruitment-card').querySelector('img').dataset.unit);
-        if (this.gameState.recruitUnit(unit)) {
-          updateDisplay();
-        }
-      }
-    });
-
-    updateDisplay();
-  }
-
-  startBattle() {
-    this.showPhase('enemy');
-    this.setupEnemySelection();
-  }
-
-  setupEnemySelection() {
-    const enemyArmies = document.querySelector('.enemy-armies');
-    this.updateArmyDisplay('enemy');
-
-    // Generate 3 random armies
-    const allFactions = ['human', 'orc', 'elf'];
-    const armies = Array(3).fill().map(() => {
-      const faction = allFactions[Math.floor(Math.random() * allFactions.length)];
-      return { faction, units: this.generateAIArmy(faction) };
-    });
-
-    enemyArmies.innerHTML = armies.map(({ faction, units }) => {
-      const unitCounts = units.reduce((acc, unit) => {
-        acc[unit.name] = (acc[unit.name] || 0) + 1;
-        return acc;
-      }, {});
-
-      return `
-        <div class="enemy-army">
-          ${Object.entries(unitCounts).map(([name, count]) => `
-            <div class="unit-count">
-              <img src="${SPRITE_CONFIG.unitSprites[name].idle}" data-unit='${JSON.stringify(units.find(u => u.name === name))}'>
-              <span>x${count}</span>
-            </div>
-          `).join('')}
-          <button data-faction="${faction}" data-units='${JSON.stringify(units)}'>Battle</button>
-        </div>
-      `;
-    }).join('');
-
-    // Event delegation for battle selection
-    enemyArmies.addEventListener('click', e => {
-      const button = e.target.closest('button');
-      if (button) {
-        const { faction, units } = button.dataset;
-        this.gameState.setAIFaction(faction);
-        this.gameState.setAIArmy(JSON.parse(units));
-        this.showPhase('battle');
-        
-        const canvas = document.getElementById('battlefield');
-        this.battle = new Battle(canvas, this.gameState);
-        this.battle.start();
-      }
-    });
-  }
-
-  generateAIArmy(faction) {
-    const army = [];
-    let gold = 1100;
-    const factionUnits = Object.values(UNITS[faction]);
+    const img = document.createElement('img');
+    img.src = getUnitSprite(unitName);
     
-    while (gold >= 100) {
-      const unit = factionUnits[Math.floor(Math.random() * factionUnits.length)];
-      if (gold >= unit.cost) {
-        army.push(unit);
-        gold -= unit.cost;
-      } else break;
-    }
+    const countSpan = document.createElement('span');
+    countSpan.textContent = `x${count}`;
     
-    return army;
-  }
+    unitDiv.appendChild(img);
+    unitDiv.appendChild(countSpan);
+    toolbar.appendChild(unitDiv);
+  });
 }
 
-// Initialize game
-new GameUI();
+function getUnitSprite(unitName) {
+  const spriteMap = {
+    'Knight': 'swordman.webp',
+    'Crossbowman': 'crossbowman.webp',
+    'Ranger': 'elfarcher.webp',
+    'Bladedancer': 'bladedancer.webp',
+    'Berserker': 'orcwarrior.webp',
+    'Shaman': 'orcshaman.webp',
+    'Lancer': 'Lancer.webp',
+    'Swamp Monster': 'swampmonster.webp'  
+  };
+  return spriteMap[unitName];
+}
+
+function setupRecruitmentPhase() {
+  const goldDisplay = document.getElementById('gold');
+  const recruitmentOptions = document.getElementById('recruitment-options');
+  let tooltip = null;
+  
+  function createTooltip() {
+    if (!tooltip) {
+      tooltip = document.createElement('div');
+      tooltip.className = 'unit-tooltip';
+      document.body.appendChild(tooltip);
+    }
+    return tooltip;
+  }
+
+  function getUnitStatsText(unit) {
+    const stats = unit.stats;
+    // Get action durations from Battle class
+    const actionDurations = {
+      "Slash": 2.0,
+      "Shield Bash": 2.4,
+      "Shoot": 1.6,
+      "Rage Strike": 1.8,
+      "Blood Frenzy": 3.0,
+      "Lightning Bolt": 2.2,
+      "Chain Lightning": 2.2,
+      "Swift Strike": 1.4,
+      "Nature's Fury": 2.8,
+      "Precise Shot": 1.8,
+      "Poison Arrow": 2.4
+    };
+
+    return `${unit.name}
+Size: ${stats.size}
+Movement Speed: ${stats.movementSpeed}
+Health: ${stats.baseHealth}
+Armor: ${stats.armor}
+Magic Protection: ${stats.protection}
+Attack Range: ${stats.range}
+
+Actions:
+${stats.possibleActions.map(action => {
+  if (action.name === 'Walk') return '';
+  let text = `${action.name} (${action.chance}% chance)`;
+  if (actionDurations[action.name]) text += `\n  Duration: ${actionDurations[action.name]}s`;
+  if (action.damage) text += `\n  Damage: ${action.damage}`;
+  if (action.type) text += `\n  Type: ${action.type}`;
+  if (action.effect) text += `\n  Effect: ${action.effect}`;
+  if (action.chainDamage) text += `\n  Chains to nearby targets`;
+  return text;
+}).filter(text => text).join('\n\n')}`;
+  }
+
+  function showTooltip(event, unit) {
+    const tooltip = createTooltip();
+    tooltip.textContent = getUnitStatsText(unit);
+
+    // Get viewport and tooltip dimensions
+    const viewportWidth = window.innerWidth;
+    const viewportHeight = window.innerHeight;
+    const tooltipRect = tooltip.getBoundingClientRect();
+
+    // Calculate initial position
+    let left = event.pageX + 10;
+    let top = event.pageY + 10;
+
+    // Adjust position if tooltip would overflow viewport
+    if (left + tooltipRect.width > viewportWidth) {
+      left = event.pageX - tooltipRect.width - 10;
+    }
+    if (top + tooltipRect.height > viewportHeight) {
+      top = event.pageY - tooltipRect.height - 10;
+    }
+
+    // Ensure tooltip doesn't go off the left or top of the viewport
+    left = Math.max(10, left);
+    top = Math.max(10, top);
+
+    tooltip.style.left = `${left}px`;
+    tooltip.style.top = `${top}px`;
+    tooltip.style.display = 'block';
+  }
+
+  function hideTooltip() {
+    if (tooltip) {
+      tooltip.style.display = 'none';
+    }
+  }
+  
+  function updateDisplay() {
+    goldDisplay.textContent = gameState.playerGold;
+    recruitmentOptions.innerHTML = '';
+    
+    const availableUnits = gameState.playerFaction === 'all' 
+      ? Object.values(UNITS).flatMap(faction => Object.values(faction))
+      : Object.values(UNITS[gameState.playerFaction]);
+    
+    availableUnits.forEach(unit => {
+      const card = document.createElement('div');
+      card.className = 'recruitment-card';
+      card.innerHTML = `
+        <h3>${unit.name}</h3>
+        <img src="${getUnitSprite(unit.name)}" width="64" height="64">
+        <p>Cost: ${unit.cost} gold</p>
+        <button ${gameState.playerGold < unit.cost ? 'disabled' : ''}>
+          Recruit
+        </button>
+      `;
+      
+      const unitImage = card.querySelector('img');
+      unitImage.addEventListener('mousemove', (e) => showTooltip(e, unit));
+      unitImage.addEventListener('mouseleave', hideTooltip);
+      
+      card.querySelector('button').addEventListener('click', () => {
+        if (gameState.recruitUnit(unit)) {
+          updateDisplay();
+          updatePlayerArmyToolbar('recruit');
+        }
+      });
+      
+      recruitmentOptions.appendChild(card);
+    });
+  }
+  
+  updateDisplay();
+  
+  document.getElementById('start-battle').addEventListener('click', () => {
+    recruitPhase.classList.add('hidden');
+    enemySelect.classList.remove('hidden');
+    setupEnemySelection();
+  });
+}
+
+function generateAIArmy() {
+  const army = [];
+  let gold = 1100;
+  
+  // Get all available units from all factions
+  const allUnits = Object.values(UNITS).flatMap(faction => Object.values(faction));
+  
+  while (gold >= 100) {
+    const randomUnit = allUnits[Math.floor(Math.random() * allUnits.length)];
+    if (gold >= randomUnit.cost) {
+      army.push(randomUnit);
+      gold -= randomUnit.cost;
+    } else {
+      break;
+    }
+  }
+  
+  return army;
+}
+
+function setupEnemySelection() {
+    const enemyArmies = document.querySelector('.enemy-armies');
+    enemyArmies.innerHTML = '';
+    updatePlayerArmyToolbar('enemy');
+    let tooltip = null;
+
+    function createTooltip() {
+      if (!tooltip) {
+        tooltip = document.createElement('div');
+        tooltip.className = 'unit-tooltip';
+        document.body.appendChild(tooltip);
+      }
+      return tooltip;
+    }
+
+    function getUnitStatsText(unit) {
+        const stats = unit.stats;
+        // Get action durations from Battle class
+        const actionDurations = {
+            "Slash": 2.0,
+            "Shield Bash": 2.4,
+            "Shoot": 1.6,
+            "Rage Strike": 1.8,
+            "Blood Frenzy": 3.0,
+            "Lightning Bolt": 2.2,
+            "Chain Lightning": 2.2,
+            "Swift Strike": 1.4,
+            "Nature's Fury": 2.8,
+            "Precise Shot": 1.8,
+            "Poison Arrow": 2.4
+        };
+
+        return `${unit.name}
+Size: ${stats.size}
+Movement Speed: ${stats.movementSpeed}
+Health: ${stats.baseHealth}
+Armor: ${stats.armor}
+Magic Protection: ${stats.protection}
+Attack Range: ${stats.range}
+
+Actions:
+${stats.possibleActions.map(action => {
+            if (action.name === 'Walk') return '';
+            let text = `${action.name} (${action.chance}% chance)`;
+            if (actionDurations[action.name]) text += `\n  Duration: ${actionDurations[action.name]}s`;
+            if (action.damage) text += `\n  Damage: ${action.damage}`;
+            if (action.type) text += `\n  Type: ${action.type}`;
+            if (action.effect) text += `\n  Effect: ${action.effect}`;
+            if (action.chainDamage) text += `\n  Chains to nearby targets`;
+            return text;
+        }).filter(text => text).join('\n\n')}`;
+    }
+
+    function showTooltip(event, unit) {
+        const tooltip = createTooltip();
+        tooltip.textContent = getUnitStatsText(unit);
+
+        // Get viewport and tooltip dimensions
+        const viewportWidth = window.innerWidth;
+        const viewportHeight = window.innerHeight;
+        const tooltipRect = tooltip.getBoundingClientRect();
+
+        // Calculate initial position
+        let left = event.pageX + 10;
+        let top = event.pageY + 10;
+
+        // Adjust position if tooltip would overflow viewport
+        if (left + tooltipRect.width > viewportWidth) {
+            left = event.pageX - tooltipRect.width - 10;
+        }
+        if (top + tooltipRect.height > viewportHeight) {
+            top = event.pageY - tooltipRect.height - 10;
+        }
+
+        // Ensure tooltip doesn't go off the left or top of the viewport
+        left = Math.max(10, left);
+        top = Math.max(10, top);
+
+        tooltip.style.left = `${left}px`;
+        tooltip.style.top = `${top}px`;
+        tooltip.style.display = 'block';
+    }
+
+    // Generate 3 different AI armies
+    const armies = [];
+    for (let i = 0; i < 3; i++) {
+        // Generate mixed faction army
+        const army = generateAIArmy();
+        armies.push({ units: army });
+        
+        const armyDiv = document.createElement('div');
+        armyDiv.className = 'enemy-army';
+        
+        // Count units by type
+        const unitCounts = {};
+        army.forEach(unit => {
+            unitCounts[unit.name] = (unitCounts[unit.name] || 0) + 1;
+        });
+        
+        // Display unit counts with sprites
+        Object.entries(unitCounts).forEach(([unitName, count]) => {
+            const unitCount = document.createElement('div');
+            unitCount.className = 'unit-count';
+            const unitData = army.find(u => u.name === unitName);
+            
+            unitCount.innerHTML = `
+                <img src="${getUnitSprite(unitName)}">
+                <span>x${count}</span>
+            `;
+
+            // Add tooltip functionality
+            const unitImage = unitCount.querySelector('img');
+            unitImage.addEventListener('mousemove', (e) => showTooltip(e, unitData));
+            unitImage.addEventListener('mouseleave', () => {
+                if (tooltip) {
+                    tooltip.style.display = 'none';
+                }
+            });
+            
+            armyDiv.appendChild(unitCount);
+        });
+        
+        const battleButton = document.createElement('button');
+        battleButton.textContent = 'Battle';
+        battleButton.addEventListener('click', () => {
+            gameState.setAIArmy(army);
+            enemySelect.classList.add('hidden');
+            battlePhase.classList.remove('hidden');
+            
+            const canvas = document.getElementById('battlefield');
+            battle = new Battle(canvas, gameState);
+            battle.start();
+        });
+        
+        armyDiv.appendChild(battleButton);
+        enemyArmies.appendChild(armyDiv);
+    }
+}

@@ -1,22 +1,4 @@
-// First define abilities catalog for better reusability and maintenance
-const ACTION_DURATIONS = {
-  "Slash": 2.0,
-  "Shield Bash": 2.4,
-  "Shoot": 1.6,
-  "Rage Strike": 1.8,
-  "Blood Frenzy": 3.0,
-  "Lightning Bolt": 2.2,
-  "Chain Lightning": 2.2,
-  "Swift Strike": 1.4,
-  "Nature's Fury": 2.8,
-  "Precise Shot": 1.8,
-  "Poison Arrow": 2.4,
-  "Thrust": 2.0,
-  "Claw Attack": 2.0,
-  "Tail Swipe": 2.4
-};
-
-const ABILITY_CATALOG = {
+const ABILITIES = {
   walk: { name: "Walk", chance: 100 },
   charge: { name: "Charge", chance: 100 },
   slash: { name: "Slash", chance: 70, damage: 25, type: "physical" },
@@ -35,49 +17,43 @@ const ABILITY_CATALOG = {
   tailSwipe: { name: "Tail Swipe", chance: 40, damage: 25, type: "physical", areaEffect: true }
 };
 
-// Unit factory function for cleaner unit creation
 const createUnit = (name, cost, stats, abilities) => ({
   name,
   cost,
   stats: {
     ...stats,
-    possibleActions: abilities.map(ability => ({ ...ABILITY_CATALOG[ability] }))
+    possibleActions: abilities.map(ability => ({ ...ABILITIES[ability] }))
   }
 });
 
-// Base stats templates for reuse
-const BASE_STATS = {
-  MELEE: {
-    movementSpeed: 40,
-    baseHealth: 150,
-    health: 150,
-    armor: 40,
-    protection: 20,
-    range: 50,
-    size: "small"
-  },
-  RANGED: {
-    movementSpeed: 35,
-    baseHealth: 100,
-    health: 100,
-    armor: 20,
-    protection: 10,
-    range: 250,
-    size: "small"
-  }
-};
-
 export const UNITS = {
   human: {
-    melee: createUnit("Knight", 100, BASE_STATS.MELEE, ["walk", "slash", "shieldBash"]),
+    melee: createUnit("Knight", 100, {
+      movementSpeed: 40,
+      baseHealth: 150,
+      health: 150,
+      armor: 40,
+      protection: 20,
+      range: 50,
+      size: "small"
+    }, ["walk", "slash", "shieldBash"]),
+
     ranged: createUnit("Crossbowman", 120, {
-      ...BASE_STATS.RANGED,
-      range: 250
+      movementSpeed: 35,
+      baseHealth: 100,
+      health: 100,
+      armor: 20,
+      protection: 10,
+      range: 250,
+      size: "small"
     }, ["walk", "shoot"]),
+
     lancer: createUnit("Lancer", 150, {
-      ...BASE_STATS.MELEE,
       movementSpeed: 80,
+      baseHealth: 140,
+      health: 140,
       armor: 50,
+      protection: 15,
       range: 100,
       size: "medium",
       chargeBonus: 0
@@ -85,26 +61,46 @@ export const UNITS = {
   },
   orc: {
     melee: createUnit("Berserker", 100, {
-      ...BASE_STATS.MELEE,
-      movementSpeed: 45
+      movementSpeed: 45,
+      baseHealth: 140,
+      health: 140,
+      armor: 30,
+      protection: 10,
+      range: 50,
+      size: "small"
     }, ["walk", "rageStrike", "bloodFrenzy"]),
+
     ranged: createUnit("Shaman", 130, {
-      ...BASE_STATS.RANGED,
+      movementSpeed: 30,
+      baseHealth: 90,
+      health: 90,
+      armor: 10,
       protection: 30,
-      range: 200
+      range: 200,
+      size: "small"
     }, ["walk", "lightningBolt", "chainLightning"])
   },
   elf: {
     melee: createUnit("Bladedancer", 120, {
-      ...BASE_STATS.MELEE,
       movementSpeed: 50,
+      baseHealth: 110,
       health: 110,
-      baseHealth: 110
+      armor: 25,
+      protection: 15,
+      range: 50,
+      size: "small"
     }, ["walk", "swiftStrike", "naturesFury"]),
+
     ranged: createUnit("Ranger", 110, {
-      ...BASE_STATS.RANGED,
-      range: 300
+      movementSpeed: 40,
+      baseHealth: 100,
+      health: 100,
+      armor: 15,
+      protection: 15,
+      range: 300,
+      size: "small"
     }, ["walk", "preciseShot", "poisonArrow"]),
+
     swampMonster: createUnit("Swamp Monster", 150, {
       movementSpeed: 35,
       baseHealth: 180,
@@ -116,5 +112,3 @@ export const UNITS = {
     }, ["walk", "clawAttack", "tailSwipe"])
   }
 };
-
-export { ACTION_DURATIONS };
