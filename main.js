@@ -52,7 +52,7 @@ function getUnitSprite(unitName) {
   const spriteMap = {
     'Knight': 'swordman.webp',
     'Crossbowman': 'crossbowman.webp',
-    'Ranger': 'elfarcher.webp',
+    'Ranger': 'elfarcher.webp',  
     'Bladedancer': 'bladedancer.webp',
     'Berserker': 'orcwarrior.webp',
     'Shaman': 'orcshaman.webp',

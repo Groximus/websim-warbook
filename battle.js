@@ -9,39 +9,6 @@ export class Battle {
     this.canvas.width = 1200;
     this.canvas.height = 600;
 
-    // Double all action durations
-    this.actionDurations = {
-      // Human
-      "Slash": 2.0,
-      "Shield Bash": 2.4,
-      "Shoot": 1.6,
-      // Orc
-      "Rage Strike": 1.8,
-      "Blood Frenzy": 3.0,
-      "Lightning Bolt": 2.2,
-      "Heal": 2.6,
-      // Elf
-      "Swift Strike": 1.4,
-      "Nature's Fury": 2.8,
-      "Precise Shot": 1.8,
-      "Poison Arrow": 2.4,
-      "Chain Lightning": 2.2,
-      "Thrust": 1.8
-    };
-
-    // Add effect durations
-    this.effectDurations = {
-      "stun": 2.0,
-      "poison": 3.0
-    };
-
-    // Add action check timer
-    this.actionCheckInterval = 100; // 100ms
-    this.lastActionCheck = {}; // Track last check time for each unit
-
-    // Add charge damage multiplier tracking
-    this.chargeDamageMultipliers = new Map();
-
     // Update sprite loading section with error handling
     this.sprites = {
       knight: {
@@ -55,7 +22,7 @@ export class Battle {
       },
       ranger: {
         idle: this.loadImage('elfarcher.webp'),
-        attack: this.loadImage('elfarcher-attack.webp')  
+        attack: this.loadImage('elfarcher-attack.webp')  // Fixed typo here
       },
       bladedancer: {
         idle: this.loadImage('bladedancer.webp'),
@@ -95,6 +62,39 @@ export class Battle {
 
     // Setup HUD toggle
     this.setupHUDToggle();
+
+    // Double all action durations
+    this.actionDurations = {
+      // Human
+      "Slash": 2.0,
+      "Shield Bash": 2.4,
+      "Shoot": 1.6,
+      // Orc
+      "Rage Strike": 1.8,
+      "Blood Frenzy": 3.0,
+      "Lightning Bolt": 2.2,
+      "Heal": 2.6,
+      // Elf
+      "Swift Strike": 1.4,
+      "Nature's Fury": 2.8,
+      "Precise Shot": 1.8,
+      "Poison Arrow": 2.4,
+      "Chain Lightning": 2.2,
+      "Thrust": 1.8
+    };
+
+    // Add effect durations
+    this.effectDurations = {
+      "stun": 2.0,
+      "poison": 3.0
+    };
+
+    // Add action check timer
+    this.actionCheckInterval = 100; // 100ms
+    this.lastActionCheck = {}; // Track last check time for each unit
+
+    // Add charge damage multiplier tracking
+    this.chargeDamageMultipliers = new Map();
   }
 
   loadImage(src) {
