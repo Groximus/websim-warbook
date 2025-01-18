@@ -68,20 +68,16 @@ export class Battle {
       }
     };
     
-    // Load existing sprites
+    // Load sprites with .webp extension
     this.sprites.knight.idle.src = 'swordman.webp';
     this.sprites.knight.attack.src = 'swordman-attack.webp';
     this.sprites.knight.shield.src = 'swordman-shield.webp';  
     this.sprites.crossbowman.idle.src = 'crossbowman.webp';
     this.sprites.crossbowman.attack.src = 'crossbowman-attack.webp';
-
-    // Add new sprites
     this.sprites.ranger.idle.src = 'elfarcher.webp';
     this.sprites.ranger.attack.src = 'elfarcher-attack.webp';
     this.sprites.bladedancer.idle.src = 'bladedancer.webp';
     this.sprites.bladedancer.attack.src = 'bladedancer-attack.webp';
-
-    // Add new orc sprites
     this.sprites.orcwarrior.idle.src = 'orcwarrior.webp';
     this.sprites.orcwarrior.attack.src = 'orcwarrior-attack.webp';
     this.sprites.orcwarrior.attack2.src = 'orcwarrior-attack2.webp';
