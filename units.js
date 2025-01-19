@@ -14,7 +14,14 @@ const ABILITIES = {
   poisonArrow: { name: "Poison Arrow", chance: 30, damage: 15, type: "physical", effect: "poison" },
   thrust: { name: "Thrust", chance: 100, damage: 30, type: "physical" },
   clawAttack: { name: "Claw Attack", chance: 60, damage: 35, type: "physical" },
-  tailSwipe: { name: "Tail Swipe", chance: 40, damage: 25, type: "physical", areaEffect: true },
+  tailSwipe: { 
+    name: "Tail Swipe", 
+    chance: 40, 
+    damage: 25, 
+    type: "physical", 
+    areaEffect: true,
+    areaRange: 30  
+  },
   hugeSword: { 
     name: "Huge Sword", 
     chance: 100, 

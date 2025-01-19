@@ -117,6 +117,7 @@ Actions:`;
       if (action.type) text += `\n  Type: ${action.type}`;
       if (action.effect) text += `\n  Effect: ${action.effect}`;
       if (action.chainDamage) text += `\n  Chains to nearby targets`;
+      if (action.areaEffect) text += `\n  AOE attack: Hits all enemies in range`;
       
       // Add special description for Huge Sword
       if (action.name === "Huge Sword") {
@@ -284,6 +285,7 @@ Actions:`;
             if (action.type) text += `\n  Type: ${action.type}`;
             if (action.effect) text += `\n  Effect: ${action.effect}`;
             if (action.chainDamage) text += `\n  Chains to nearby targets`;
+            if (action.areaEffect) text += `\n  AOE attack: Hits all enemies in range`;
             
             // Add special description for Huge Sword
             if (action.name === "Huge Sword") {

@@ -288,7 +288,15 @@ export class Battle {
   }
 
   executeAreaAction(unit) {
-    for (const target of unit.currentAction.areaTargets) {
+    const range = unit.currentAction.name === "Tail Swipe" 
+      ? unit.stats.range + 30  // Add 30 extra range for tail swipe
+      : unit.stats.range;
+
+    const enemySide = unit.side === 'player' ? 'ai' : 'player';
+    const targets = this.gameState.activeUnits[enemySide]
+      .filter(enemy => this.getDistance(unit, enemy) <= range);
+
+    for (const target of targets) {
       const actionEffect = {
         damage: unit.currentAction.damage,
         type: unit.currentAction.type
@@ -780,8 +788,8 @@ export class Battle {
   }
 
   drawTailSwipeEffect(unit, progress) {
-    // Draw a circular sweep effect around the unit
-    const radius = unit.stats.range;
+    // Draw a circular sweep effect around the unit with increased range
+    const radius = unit.stats.range + 30;  // Added 30 extra range for tail swipe
     this.ctx.strokeStyle = '#8B4513';  // Brown color for tail swipe
     this.ctx.lineWidth = 4;
     
