@@ -5,20 +5,28 @@ import { UNITS } from './units.js';
 const gameState = new GameState();
 let battle = null;
 
-// Faction selection
-const factionSelect = document.getElementById('faction-select');
+// Main menu and phase management
+const mainMenu = document.getElementById('main-menu');
 const recruitPhase = document.getElementById('recruit-phase');
 const enemySelect = document.getElementById('enemy-select');
 const battlePhase = document.getElementById('battle-phase');
 
-factionSelect.querySelectorAll('button').forEach(button => {
-  button.addEventListener('click', () => {
-    const faction = button.dataset.faction;
-    gameState.setPlayerFaction(faction);
-    factionSelect.classList.add('hidden');
-    recruitPhase.classList.remove('hidden');
-    setupRecruitmentPhase();
-  });
+// Button event listeners
+document.getElementById('battle-button').addEventListener('click', () => {
+  mainMenu.classList.add('hidden');
+  enemySelect.classList.remove('hidden');
+  setupEnemySelection();
+});
+
+document.getElementById('army-builder-button').addEventListener('click', () => {
+  mainMenu.classList.add('hidden');
+  recruitPhase.classList.remove('hidden');
+  setupRecruitmentPhase();
+});
+
+document.getElementById('back-to-menu').addEventListener('click', () => {
+  recruitPhase.classList.add('hidden');
+  mainMenu.classList.remove('hidden');
 });
 
 function updatePlayerArmyToolbar(phase = 'recruit') {
@@ -170,9 +178,9 @@ Actions:`;
     goldDisplay.textContent = gameState.playerGold;
     recruitmentOptions.innerHTML = '';
     
-    const availableUnits = gameState.playerFaction === 'all' 
-      ? Object.values(UNITS).flatMap(faction => Object.values(faction))
-      : Object.values(UNITS[gameState.playerFaction]);
+    // Get all units from all factions
+    const availableUnits = Object.values(UNITS)
+      .flatMap(faction => Object.values(faction));
     
     availableUnits.forEach(unit => {
       const card = document.createElement('div');

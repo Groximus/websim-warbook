@@ -1,6 +1,5 @@
 export class GameState {
   constructor() {
-    this.playerFaction = null;
     this.playerGold = 1000;
     this.aiGold = 1100;
     this.playerUnits = [];
@@ -13,10 +12,6 @@ export class GameState {
       player: [],
       ai: []
     };
-  }
-
-  setPlayerFaction(faction) {
-    this.playerFaction = faction;
   }
 
   setAIArmy(army) {

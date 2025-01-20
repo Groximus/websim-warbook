@@ -168,3 +168,35 @@ button:hover {
   pointer-events: none;
   white-space: pre-line;
 }
+
+.main-buttons {
+  display: flex;
+  justify-content: center;
+  gap: 20px;
+  margin: 20px 0;
+}
+
+.main-buttons button {
+  padding: 20px 40px;
+  font-size: 32px;
+  cursor: pointer;
+  background: #333;
+  color: #fff;
+  border: 2px solid #666;
+  border-radius: 4px;
+  transition: all 0.2s;
+}
+
+.main-buttons button:hover {
+  background: #444;
+  transform: translateY(-2px);
+}
+
+#back-to-menu {
+  margin-top: 20px;
+  background: #8B0000;
+}
+
+#back-to-menu:hover {
+  background: #A00000;
+}
