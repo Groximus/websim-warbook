@@ -70,10 +70,12 @@ function updatePlayerArmyToolbar(phase = 'recruit') {
     'enemy': 'player-army-toolbar-enemy-phase',
     'main-menu': 'player-army-toolbar-main-menu',
     'battle': 'player-army-toolbar-battle',
-    'online': 'player-army-toolbar-online'
+    'online': 'player-army-toolbar-online-phase'
   }[phase];
   
   const toolbar = document.getElementById(toolbarId);
+  if (!toolbar) return; // Exit if toolbar is not found
+
   toolbar.innerHTML = '';
 
   const unitCounts = {};
@@ -898,6 +900,7 @@ function loadArmy(army) {
   updatePlayerArmyToolbar('main-menu');
   updatePlayerArmyToolbar('recruit');
   updatePlayerArmyToolbar('enemy');
+  updatePlayerArmyToolbar('online');
 
   // If in recruitment phase, update recruitment display
   if (!recruitPhase.classList.contains('hidden')) {
