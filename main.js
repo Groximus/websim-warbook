@@ -11,11 +11,21 @@ const room = new WebsimSocket();
 // Array to hold armies from the database
 const armies = [];
 
-// Subscribe to the 'army' collection to get updates
+// Subscribe to the 'army' collection to get updates and auto-load user's army
 room.collection('army').subscribe((updatedArmies) => {
   armies.length = 0;
   armies.push(...updatedArmies);
   updateArmyList();
+  
+  // Check if this is the first load (armies array was empty before)
+  if (armies.length > 0) {
+    // Find the user's army
+    const userArmy = armies.find(a => a.username === room.party.client.username);
+    if (userArmy) {
+      // Load the user's army
+      loadArmy(userArmy);
+    }
+  }
 });
 
 // Phase elements
