@@ -45,16 +45,36 @@ document.getElementById('save-army').addEventListener('click', async () => {
     const armyData = {
       units: gameState.playerUnits.map(unit => ({
         name: unit.name,
+        cost: unit.cost,
         level: unit.level
       })),
       gold: gameState.playerGold
     };
+
+    await window.websim.collection('armies').create(armyData);
     
-    await window.websim.collection('saved_armies').create(armyData);
-    alert('Army saved successfully!');
+    // Show success message
+    const button = document.getElementById('save-army');
+    const originalText = button.textContent;
+    button.textContent = 'Saved!';
+    button.style.background = '#45a049';
+    
+    setTimeout(() => {
+      button.textContent = originalText;
+      button.style.background = '';
+    }, 2000);
   } catch (error) {
     console.error('Error saving army:', error);
-    alert('Failed to save army. Please try again.');
+    // Show error message
+    const button = document.getElementById('save-army');
+    const originalText = button.textContent;
+    button.textContent = 'Error!';
+    button.style.background = '#ff0000';
+    
+    setTimeout(() => {
+      button.textContent = originalText;
+      button.style.background = '';
+    }, 2000);
   }
 });
 

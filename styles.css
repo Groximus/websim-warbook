@@ -188,31 +188,40 @@ button.back-button:hover {
   z-index: 1000;
 }
 
-.splash-button {
-  position: absolute;
-  top: 50%;
-  left: 50%;
-  transform: translate(-50%, -50%);
-  padding: 30px 60px;
-  font-size: 48px;
-  background: #444;
-  color: #fff;
-  border: 3px solid #666;
-  border-radius: 8px;
-  cursor: pointer;
-  transition: all 0.3s;
+#splash-screen {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  min-height: 80vh;
 }
 
-.splash-button:hover {
-  background: #555;
-  transform: translate(-50%, -52%);
-  box-shadow: 0 4px 8px rgba(0,0,0,0.3);
+#splash-screen h1 {
+  font-size: 72px;
+  margin-bottom: 40px;
+  text-shadow: 0 0 10px rgba(255,255,255,0.5);
+}
+
+#start-button {
+  font-size: 48px;
+  padding: 30px 60px;
+  background: #4CAF50;
+  border: none;
+  border-radius: 8px;
+  color: white;
+  cursor: pointer;
+  transition: all 0.3s ease;
+}
+
+#start-button:hover {
+  transform: scale(1.1);
+  background: #45a049;
 }
 
 #save-army {
-  background: #006400;
+  background: #4CAF50;
 }
 
 #save-army:hover {
-  background: #008000;
+  background: #45a049;
 }
