@@ -28,6 +28,103 @@ room.collection('army').subscribe((updatedArmies) => {
   }
 });
 
+const socialState = {
+  followers: new Set(),
+  following: new Set()
+};
+
+// Subscribe to the 'follow' collection
+room.collection('follow').subscribe((follows) => {
+  // Reset the sets
+  socialState.followers.clear();
+  socialState.following.clear();
+
+  follows.forEach(follow => {
+    if (follow.target === room.party.client.username) {
+      socialState.followers.add(follow.username);
+    }
+    if (follow.username === room.party.client.username) {
+      socialState.following.add(follow.target);
+    }
+  });
+
+  updateSocialLists();
+});
+
+function updateSocialLists() {
+  // Update followers
+  const followersContent = document.getElementById('followers-content');
+  const followersCount = document.getElementById('followers-count');
+  followersCount.textContent = socialState.followers.size;
+  
+  followersContent.innerHTML = '';
+  socialState.followers.forEach(username => {
+    const userEntry = document.createElement('div');
+    userEntry.className = 'user-entry';
+    userEntry.innerHTML = `
+      <img class="user-avatar" src="https://images.websim.ai/avatar/${username}">
+      <span>${username}</span>
+      ${username !== room.party.client.username ? `
+        <button class="follow-button" data-username="${username}">
+          ${socialState.following.has(username) ? 'Unfollow' : 'Follow'}
+        </button>
+      ` : ''}
+    `;
+    followersContent.appendChild(userEntry);
+  });
+
+  // Update following
+  const followingContent = document.getElementById('following-content');
+  const followingCount = document.getElementById('following-count');
+  followingCount.textContent = socialState.following.size;
+  
+  followingContent.innerHTML = '';
+  socialState.following.forEach(username => {
+    const userEntry = document.createElement('div');
+    userEntry.className = 'user-entry';
+    userEntry.innerHTML = `
+      <img class="user-avatar" src="https://images.websim.ai/avatar/${username}">
+      <span>${username}</span>
+      <button class="follow-button" data-username="${username}">Unfollow</button>
+    `;
+    followingContent.appendChild(userEntry);
+  });
+
+  // Add click handlers for follow/unfollow buttons
+  document.querySelectorAll('.follow-button').forEach(button => {
+    button.addEventListener('click', async (e) => {
+      const targetUsername = e.target.dataset.username;
+      const isFollowing = socialState.following.has(targetUsername);
+
+      if (isFollowing) {
+        // Find and delete the follow record
+        const follows = await room.collection('follow').filter({
+          username: room.party.client.username,
+          target: targetUsername
+        }).getList();
+        
+        if (follows.length > 0) {
+          await room.collection('follow').delete(follows[0].id);
+        }
+      } else {
+        // Create new follow record
+        await room.collection('follow').create({
+          target: targetUsername
+        });
+      }
+    });
+  });
+}
+
+// Add toggle functionality for social lists
+document.getElementById('followers-header').addEventListener('click', () => {
+  document.getElementById('followers-content').classList.toggle('expanded');
+});
+
+document.getElementById('following-header').addEventListener('click', () => {
+  document.getElementById('following-content').classList.toggle('expanded');
+});
+
 // Phase elements
 const mainMenu = document.getElementById('main-menu');
 const recruitPhase = document.getElementById('recruit-phase');
