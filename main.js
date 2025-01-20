@@ -865,56 +865,5 @@ function loadArmy(army) {
   }
 }
 
-class Battle {
-  showResult() {
-    // Determine type of battle and gold reward
-    const isOnlineBattle = document.getElementById('online-battle-select').classList.contains('hidden') === false;
-    const goldReward = this.battleResult === 'win' 
-      ? (isOnlineBattle ? 20 : 10) 
-      : (isOnlineBattle ? 10 : 5);
-    
-    // Add gold to player
-    this.gameState.playerGold += goldReward;
-
-    this.resultDisplay.innerHTML = `
-      <h2>${this.battleResult === 'win' ? 'Victory!' : 'Defeat!'}</h2>
-      <p>You earned ${goldReward} gold!</p>
-      <button id="back-to-menu-button">Back to Menu</button>
-    `;
-    this.resultDisplay.style.display = 'block';
-
-    document.getElementById('back-to-menu-button').addEventListener('click', () => {
-      // Clear units
-      this.gameState.activeUnits.player = [];
-      this.gameState.activeUnits.ai = [];
-      
-      // Clean up battle elements
-      this.timerDisplay.remove();
-      this.resultDisplay.remove();
-      clearInterval(this.checkResultInterval);
-      
-      // Show main menu and update displays
-      document.getElementById('battle-phase').classList.add('hidden');
-      document.getElementById('main-menu').classList.remove('hidden');
-      
-      // Update all gold displays
-      updateGoldDisplay();
-      updatePlayerArmyToolbar('main-menu');
-      
-      // Find and update user's army in database with new gold amount
-      const userArmy = armies.find(a => a.username === room.party.client.username);
-      if (userArmy) {
-        room.collection('army').update(userArmy.id, {
-          gold: this.gameState.playerGold,
-          army: userArmy.army,
-          totalGold: calculateTotalGold({...userArmy, gold: this.gameState.playerGold})
-        }).catch(error => {
-          console.error('Error updating gold after battle:', error);
-        });
-      }
-    });
-  }
-}
-
 // Initialize gold display when the game starts
 updateGoldDisplay();
