@@ -1,8 +1,8 @@
 export class GameState {
   constructor() {
-    this.playerGold = 1000;
+    this.playerGold = 0; 
     this.aiGold = 1100;
-    this.playerUnits = [];
+    this.playerUnits = []; 
     this.aiUnits = [];
     this.spawnQueue = {
       player: [],

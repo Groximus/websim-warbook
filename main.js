@@ -4,6 +4,69 @@ import { UNITS } from './units.js';
 
 const gameState = new GameState();
 let battle = null;
+const SAVE_INTERVAL = 1000; // Save every second
+
+// Load player army when page loads
+async function loadPlayerArmy() {
+  try {
+    // Try to load from database
+    const armyCollection = await window.websim.collection('army');
+    const armies = await armyCollection.filter({username: window.websim.party.client.username}).getList();
+    
+    if (armies && armies.length > 0) {
+      // Found saved army - parse and load it
+      const savedArmy = armies[0];
+      gameState.playerUnits = savedArmy.units;
+      gameState.playerGold = savedArmy.gold;
+    } else {
+      // No saved army - create default army of 10 swordmen
+      gameState.playerUnits = Array(10).fill(UNITS.human.melee);
+      gameState.playerGold = 0;
+      
+      // Save the default army
+      await savePlayerArmy();
+    }
+  } catch (error) {
+    console.error('Error loading army:', error);
+    // Fallback to default army if loading fails
+    gameState.playerUnits = Array(10).fill(UNITS.human.melee);
+    gameState.playerGold = 0;
+  }
+  
+  // Update displays after loading
+  updateGoldDisplay();
+  updatePlayerArmyToolbar('main-menu');
+}
+
+// Save player army to database
+async function savePlayerArmy() {
+  try {
+    const armyCollection = await window.websim.collection('army');
+    const armies = await armyCollection.filter({username: window.websim.party.client.username}).getList();
+    
+    const armyData = {
+      username: window.websim.party.client.username,
+      units: gameState.playerUnits,
+      gold: gameState.playerGold
+    };
+
+    if (armies && armies.length > 0) {
+      // Update existing army
+      await armyCollection.update(armies[0].id, armyData);
+    } else {
+      // Create new army record
+      await armyCollection.create(armyData);
+    }
+  } catch (error) {
+    console.error('Error saving army:', error);
+  }
+}
+
+// Start periodic saving
+setInterval(savePlayerArmy, SAVE_INTERVAL);
+
+// Load army when page loads
+loadPlayerArmy();
 
 // Phase elements
 const mainMenu = document.getElementById('main-menu');
@@ -231,6 +294,7 @@ Actions:`;
         if (gameState.recruitUnit(unit)) {
           updateDisplay();
           updatePlayerArmyToolbar('recruit');
+          savePlayerArmy(); // Save after recruiting
         }
       });
       
@@ -244,6 +308,7 @@ Actions:`;
           gameState.playerGold += unit.cost;
           updateDisplay();
           updatePlayerArmyToolbar('recruit');
+          savePlayerArmy(); // Save after removing unit
         }
       });
       
