@@ -294,6 +294,7 @@ Actions:`;
   
   const saveButton = document.createElement('button');
   saveButton.textContent = 'Save Army';
+  saveButton.id = 'save-army';
   saveButton.addEventListener('click', saveArmy);
   
   menuButtons.appendChild(saveButton);
