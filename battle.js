@@ -133,6 +133,12 @@ export class Battle {
 
     // Setup HUD toggle
     this.setupHUDToggle();
+
+    // Add timer properties
+    this.startTime = Date.now();
+    this.elapsedTime = 0;
+    this.lastConditionCheck = 0;
+    this.gameEnded = false;
   }
 
   setupHUDToggle() {
@@ -730,6 +736,25 @@ export class Battle {
         }
       }
     }
+
+    // Update and draw timer
+    this.elapsedTime = (Date.now() - this.startTime) / 1000;
+    this.ctx.fillStyle = '#fff';
+    this.ctx.font = '24px Arial';
+    this.ctx.textAlign = 'center';
+    this.ctx.fillText(`Time: ${Math.floor(this.elapsedTime)}s`, this.canvas.width / 2, 30);
+
+    // Check win/lose conditions every second after 5 seconds
+    if (!this.gameEnded && this.elapsedTime >= 5 && 
+        (this.elapsedTime - this.lastConditionCheck >= 1)) {
+      this.lastConditionCheck = this.elapsedTime;
+      
+      if (this.gameState.activeUnits.player.length === 0) {
+        this.handleGameEnd(false); // Player lost
+      } else if (this.gameState.activeUnits.ai.length === 0) {
+        this.handleGameEnd(true); // Player won
+      }
+    }
   }
 
   drawActionEffect(unit) {
@@ -926,5 +951,86 @@ export class Battle {
         this.ctx.globalAlpha = 1;
       }
     }
+  }
+
+  handleGameEnd(playerWon) {
+    this.gameEnded = true;
+
+    // Create overlay div
+    const overlay = document.createElement('div');
+    overlay.style.cssText = `
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      background: rgba(0, 0, 0, 0.8);
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      align-items: center;
+      z-index: 1000;
+    `;
+
+    // Add message
+    const message = document.createElement('div');
+    message.style.cssText = `
+      color: white;
+      font-size: 48px;
+      margin-bottom: 20px;
+    `;
+    message.textContent = playerWon ? 'Victory!' : 'Defeat!';
+
+    // Add back to menu button
+    const button = document.createElement('button');
+    button.textContent = 'Back to Menu';
+    button.style.cssText = `
+      padding: 15px 30px;
+      font-size: 24px;
+      cursor: pointer;
+      background: #333;
+      color: #fff;
+      border: 2px solid #666;
+      border-radius: 4px;
+    `;
+
+    button.addEventListener('click', () => {
+      // Hide battle phase and show main menu
+      document.getElementById('battle-phase').classList.add('hidden');
+      document.getElementById('main-menu').classList.remove('hidden');
+      overlay.remove();
+    });
+
+    overlay.appendChild(message);
+    overlay.appendChild(button);
+    document.body.appendChild(overlay);
+
+    // Save army after 100ms
+    setTimeout(() => {
+      const room = new WebsimSocket();
+      const armyComposition = {};
+      this.gameState.playerUnits.forEach(unit => {
+        armyComposition[unit.name] = (armyComposition[unit.name] || 0) + 1;
+      });
+
+      // Find existing army record
+      room.collection('army').filter({ username: room.party.client.username }).getList()
+        .then(armies => {
+          const ownArmy = armies[0];
+          if (ownArmy) {
+            // Update existing army record
+            room.collection('army').update(ownArmy.id, {
+              gold: this.gameState.playerGold,
+              army: armyComposition
+            });
+          } else {
+            // Create new army record
+            room.collection('army').create({
+              gold: this.gameState.playerGold,
+              army: armyComposition
+            });
+          }
+        });
+    }, 100);
   }
 }
