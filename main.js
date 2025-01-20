@@ -33,12 +33,19 @@ const mainMenu = document.getElementById('main-menu');
 const recruitPhase = document.getElementById('recruit-phase');
 const enemySelect = document.getElementById('enemy-select');
 const battlePhase = document.getElementById('battle-phase');
+const onlineBattleSelect = document.getElementById('online-battle-select');
 
 // Main menu buttons
 document.getElementById('battle-button').addEventListener('click', () => {
   mainMenu.classList.add('hidden');
   enemySelect.classList.remove('hidden');
   setupEnemySelection();
+});
+
+document.getElementById('online-battle-button').addEventListener('click', () => {
+  mainMenu.classList.add('hidden');
+  onlineBattleSelect.classList.remove('hidden');
+  setupOnlineBattleSelection();
 });
 
 document.getElementById('army-builder-button').addEventListener('click', () => {
@@ -62,7 +69,8 @@ function updatePlayerArmyToolbar(phase = 'recruit') {
     'recruit': 'player-army-toolbar',
     'enemy': 'player-army-toolbar-enemy-phase',
     'main-menu': 'player-army-toolbar-main-menu',
-    'battle': 'player-army-toolbar-battle'
+    'battle': 'player-army-toolbar-battle',
+    'online': 'player-army-toolbar-online-phase'
   }[phase];
   
   const toolbar = document.getElementById(toolbarId);
@@ -485,6 +493,151 @@ Actions:`;
   }
 }
 
+function setupOnlineBattleSelection() {
+  const enemyArmies = document.querySelector('#online-battle-select .enemy-armies');
+  enemyArmies.innerHTML = '';
+  updatePlayerArmyToolbar('online');
+  let tooltip = null;
+
+  // Get player's total gold
+  let playerTotalGold = calculateTotalGold({
+    gold: gameState.playerGold,
+    army: gameState.playerUnits.reduce((acc, unit) => {
+      acc[unit.name] = (acc[unit.name] || 0) + 1;
+      return acc;
+    }, {})
+  });
+
+  // Sort armies by how close their total gold is to player's total gold
+  // Exclude player's own army
+  const sortedArmies = armies
+    .filter(army => army.username !== room.party.client.username)
+    .sort((a, b) => {
+      const diffA = Math.abs(a.totalGold - playerTotalGold);
+      const diffB = Math.abs(b.totalGold - playerTotalGold);
+      return diffA - diffB;
+    })
+    .slice(0, 3); // Take only the 3 closest armies
+
+  function createTooltip() {
+    if (!tooltip) {
+      tooltip = document.createElement('div');
+      tooltip.className = 'unit-tooltip';
+      document.body.appendChild(tooltip);
+    }
+    return tooltip;
+  }
+
+  function getUnitStatsText(unit) {
+    const unitDef = getUnitDefinition(unit);
+    if (!unitDef) return '';
+    return getUnitStatsText(unitDef); // Reuse existing function
+  }
+
+  function showTooltip(event, unitName) {
+    const unitDef = getUnitDefinition(unitName);
+    if (!unitDef) return;
+    
+    const tooltip = createTooltip();
+    tooltip.textContent = getUnitStatsText(unitDef);
+
+    // Position logic (reuse existing positioning code)
+    const viewportWidth = window.innerWidth;
+    const viewportHeight = window.innerHeight;
+    const tooltipRect = tooltip.getBoundingClientRect();
+
+    let left = event.pageX + 10;
+    let top = event.pageY + 10;
+
+    if (left + tooltipRect.width > viewportWidth) {
+      left = event.pageX - tooltipRect.width - 10;
+    }
+    if (top + tooltipRect.height > viewportHeight) {
+      top = event.pageY - tooltipRect.height - 10;
+    }
+
+    left = Math.max(10, left);
+    top = Math.max(10, top);
+
+    tooltip.style.left = `${left}px`;
+    tooltip.style.top = `${top}px`;
+    tooltip.style.display = 'block';
+  }
+
+  function hideTooltip() {
+    if (tooltip) {
+      tooltip.style.display = 'none';
+    }
+  }
+
+  sortedArmies.forEach(armyData => {
+    const armyDiv = document.createElement('div');
+    armyDiv.className = 'enemy-army';
+    
+    const usernameDiv = document.createElement('div');
+    usernameDiv.className = 'army-username';
+    usernameDiv.textContent = `${armyData.username}'s Army`;
+    armyDiv.appendChild(usernameDiv);
+
+    const totalGoldDiv = document.createElement('div');
+    totalGoldDiv.className = 'total-gold';
+    totalGoldDiv.textContent = `Total Gold: ${armyData.totalGold}`;
+    armyDiv.appendChild(totalGoldDiv);
+    
+    // Display unit counts with sprites
+    Object.entries(armyData.army).forEach(([unitName, count]) => {
+      const unitCount = document.createElement('div');
+      unitCount.className = 'unit-count';
+      
+      unitCount.innerHTML = `
+        <img src="${getUnitSprite(unitName)}">
+        <span>x${count}</span>
+      `;
+
+      // Add tooltip functionality
+      const unitImage = unitCount.querySelector('img');
+      unitImage.addEventListener('mousemove', (e) => showTooltip(e, unitName));
+      unitImage.addEventListener('mouseleave', hideTooltip);
+      
+      armyDiv.appendChild(unitCount);
+    });
+    
+    const battleButton = document.createElement('button');
+    battleButton.textContent = 'Battle';
+    battleButton.addEventListener('click', () => {
+      // Convert the saved army format to actual unit instances
+      const enemyArmy = [];
+      Object.entries(armyData.army).forEach(([unitName, count]) => {
+        const unitDef = getUnitDefinition(unitName);
+        if (unitDef) {
+          for (let i = 0; i < count; i++) {
+            enemyArmy.push({
+              ...unitDef,
+              stats: {
+                ...unitDef.stats,
+                possibleActions: unitDef.stats.possibleActions.map(action => ({...action}))
+              }
+            });
+          }
+        }
+      });
+      
+      gameState.setAIArmy(enemyArmy);
+      onlineBattleSelect.classList.add('hidden');
+      battlePhase.classList.remove('hidden');
+      
+      updatePlayerArmyToolbar('battle');
+      
+      const canvas = document.getElementById('battlefield');
+      battle = new Battle(canvas, gameState);
+      battle.start();
+    });
+    
+    armyDiv.appendChild(battleButton);
+    enemyArmies.appendChild(armyDiv);
+  });
+}
+
 function saveArmy() {
   const armyComposition = {};
   gameState.playerUnits.forEach(unit => {
@@ -654,6 +807,7 @@ function loadArmy(army) {
   updatePlayerArmyToolbar('main-menu');
   updatePlayerArmyToolbar('recruit');
   updatePlayerArmyToolbar('enemy');
+  updatePlayerArmyToolbar('online');
 
   // If in recruitment phase, update recruitment display
   if (!recruitPhase.classList.contains('hidden')) {
