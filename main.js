@@ -10,22 +10,36 @@ const room = new WebsimSocket();
 async function initializeGameState() {
   gameState = new GameState();
   
-  // Try to load saved army data
-  const savedArmy = await room.collection('player_army').filter({ 
-    username: room.party.client.username 
-  }).getList();
-  
-  if (savedArmy && savedArmy.length > 0) {
-    const armyData = savedArmy[0];
-    gameState.playerGold = armyData.gold;
-    gameState.playerUnits = armyData.units.map(unitData => {
-      // Look up the unit template from UNITS
-      const template = findUnitTemplate(unitData.name);
-      if (template) {
-        return { ...template }; // Create a fresh copy of the unit
-      }
-      return null;
-    }).filter(unit => unit !== null); // Remove any null entries
+  try {
+    // Try to load saved army data
+    const savedArmy = await room.collection('player_army').filter({ 
+      username: room.party.client.username 
+    }).getList();
+    
+    if (savedArmy && savedArmy.length > 0) {
+      const armyData = savedArmy[0];
+      gameState.playerGold = armyData.gold || 1000; // Default to 1000 if not found
+      gameState.playerUnits = (armyData.units || []).map(unitData => {
+        // Look up the unit template from UNITS
+        const template = findUnitTemplate(unitData.name);
+        if (template) {
+          return { ...template }; // Create a fresh copy of the unit
+        }
+        return null;
+      }).filter(unit => unit !== null); // Remove any null entries
+    } else {
+      // If no saved army found, create initial record
+      await room.collection('player_army').create({
+        username: room.party.client.username,
+        gold: 1000,
+        units: []
+      });
+    }
+  } catch (error) {
+    console.error('Error loading army data:', error);
+    // Set default values if loading fails
+    gameState.playerGold = 1000;
+    gameState.playerUnits = [];
   }
 
   // Update displays
@@ -65,10 +79,16 @@ async function saveArmyData() {
       await room.collection('player_army').update(savedArmy[0].id, armyData);
     } else {
       // Create new record
-      await room.collection('player_army').create(armyData);
+      await room.collection('player_army').create({
+        ...armyData,
+        username: room.party.client.username
+      });
     }
+    
+    return true;
   } catch (error) {
     console.error('Error saving army data:', error);
+    return false;
   }
 }
 
@@ -154,6 +174,20 @@ function updateGoldDisplay() {
 function setupRecruitmentPhase() {
   const recruitmentOptions = document.getElementById('recruitment-options');
   
+  // Add save button
+  const saveButton = document.createElement('button');
+  saveButton.textContent = 'Save Army';
+  saveButton.className = 'save-button';
+  saveButton.addEventListener('click', async () => {
+    await saveArmyData();
+    // Visual feedback
+    saveButton.textContent = 'Army Saved!';
+    setTimeout(() => {
+      saveButton.textContent = 'Save Army';
+    }, 2000);
+  });
+  recruitmentOptions.parentElement.insertBefore(saveButton, recruitmentOptions);
+
   if (!recruitmentOptions) {
     console.error('Required elements not found');
     return;

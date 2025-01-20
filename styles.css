@@ -187,3 +187,14 @@ button.back-button:hover {
   border-radius: 8px;
   z-index: 1000;
 }
+
+/* Add styles for save button */
+.save-button {
+  background: #006400;
+  margin: 20px auto;
+  display: block;
+}
+
+.save-button:hover {
+  background: #008000;
+}
