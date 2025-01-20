@@ -1,45 +1,76 @@
 import { GameState } from './gameState.js';
 import { Battle } from './battle.js';
 import { UNITS } from './units.js';
+
+let gameState = null;
+let battle = null;
 const room = new WebsimSocket();
 
-async function saveArmy() {
-  try {
-    const army = {
-      units: gameState.playerUnits,
-      gold: gameState.playerGold
-    };
-    await room.collection('army').create({
-      army: army
-    });
-    console.log('Army saved successfully');
-  } catch (error) {
-    console.error('Error saving army:', error);
+// Initialize game state after connecting
+async function initializeGameState() {
+  gameState = new GameState();
+  
+  // Try to load saved army data
+  const savedArmy = await room.collection('player_army').filter({ 
+    username: room.party.client.username 
+  }).getList();
+  
+  if (savedArmy && savedArmy.length > 0) {
+    const armyData = savedArmy[0];
+    gameState.playerGold = armyData.gold;
+    gameState.playerUnits = armyData.units.map(unitData => {
+      // Look up the unit template from UNITS
+      const template = findUnitTemplate(unitData.name);
+      if (template) {
+        return { ...template }; // Create a fresh copy of the unit
+      }
+      return null;
+    }).filter(unit => unit !== null); // Remove any null entries
   }
+
+  // Update displays
+  updateGoldDisplay();
+  updatePlayerArmyToolbar('main-menu');
 }
 
-async function loadArmy() {
+// Helper function to find unit template
+function findUnitTemplate(unitName) {
+  for (const faction of Object.values(UNITS)) {
+    for (const unit of Object.values(faction)) {
+      if (unit.name === unitName) {
+        return unit;
+      }
+    }
+  }
+  return null;
+}
+
+// Save army data to database
+async function saveArmyData() {
   try {
-    // Get the most recent army for the current user
-    const armies = room.collection('army').getList();
-    if (armies && armies.length > 0) {
-      // Get the most recent army (first in the list)
-      const latestArmy = armies[0].army;
-      // Update game state with saved army
-      gameState.playerUnits = latestArmy.units;
-      gameState.playerGold = latestArmy.gold;
-      // Update displays
-      updateGoldDisplay();
-      updatePlayerArmyToolbar();
+    // Get existing army record
+    const savedArmy = await room.collection('player_army').filter({ 
+      username: room.party.client.username 
+    }).getList();
+    
+    const armyData = {
+      gold: gameState.playerGold,
+      units: gameState.playerUnits.map(unit => ({
+        name: unit.name
+      }))
+    };
+
+    if (savedArmy && savedArmy.length > 0) {
+      // Update existing record
+      await room.collection('player_army').update(savedArmy[0].id, armyData);
+    } else {
+      // Create new record
+      await room.collection('player_army').create(armyData);
     }
   } catch (error) {
-    console.error('Error loading army:', error);
+    console.error('Error saving army data:', error);
   }
 }
-
-const gameState = new GameState();
-loadArmy();
-let battle = null;
 
 // Phase elements
 const mainMenu = document.getElementById('main-menu');
@@ -97,9 +128,6 @@ function updatePlayerArmyToolbar(phase = 'recruit') {
     toolbar.appendChild(unitDiv);
   });
 }
-
-// Initialize main menu army toolbar
-updatePlayerArmyToolbar('main-menu');
 
 function getUnitSprite(unitName) {
   const spriteMap = {
@@ -263,15 +291,16 @@ Actions:`;
       unitImage.addEventListener('mouseleave', hideTooltip);
       
       // Add unit button handler
-      card.querySelector('.plus-button').addEventListener('click', () => {
+      card.querySelector('.plus-button').addEventListener('click', async () => {
         if (gameState.recruitUnit(unit)) {
           updateDisplay();
           updatePlayerArmyToolbar('recruit');
+          await saveArmyData(); // Save after recruiting
         }
       });
       
       // Remove unit button handler
-      card.querySelector('.minus-button').addEventListener('click', () => {
+      card.querySelector('.minus-button').addEventListener('click', async () => {
         // Find the index of the first matching unit
         const unitIndex = gameState.playerUnits.findIndex(u => u.name === unit.name);
         if (unitIndex !== -1) {
@@ -280,6 +309,7 @@ Actions:`;
           gameState.playerGold += unit.cost;
           updateDisplay();
           updatePlayerArmyToolbar('recruit');
+          await saveArmyData(); // Save after removing unit
         }
       });
       
@@ -288,20 +318,7 @@ Actions:`;
   }
   
   updateDisplay();
-
-  // Add save button to menu buttons div
-  const menuButtons = document.querySelector('#recruit-phase .menu-buttons');
-  
-  const saveButton = document.createElement('button');
-  saveButton.textContent = 'Save Army';
-  saveButton.id = 'save-army';
-  saveButton.addEventListener('click', saveArmy);
-  
-  menuButtons.appendChild(saveButton);
 }
-
-// Initialize gold display when the game starts
-updateGoldDisplay();
 
 function generateAIArmy() {
   const army = [];
@@ -478,3 +495,6 @@ Actions:`;
         enemyArmies.appendChild(armyDiv);
     }
 }
+
+// Initialize game when page loads
+initializeGameState();

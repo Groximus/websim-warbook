@@ -187,11 +187,3 @@ button.back-button:hover {
   border-radius: 8px;
   z-index: 1000;
 }
-
-#save-army {
-  background: #006400;
-}
-
-#save-army:hover {
-  background: #008000;
-}
