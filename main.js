@@ -100,21 +100,28 @@ async function loadInitialArmy() {
       }).filter(unit => unit); // Filter out any undefined units
       updateGoldDisplay();
       updatePlayerArmyToolbar();
-      console.log('Army loaded successfully');
     }
   } catch (error) {
     console.error('Error loading army:', error);
-    alert('Failed to load army from database. Please try again later.');
+    // Create error message display if it doesn't exist
+    let errorDisplay = document.getElementById('error-message');
+    if (!errorDisplay) {
+      errorDisplay = document.createElement('div');
+      errorDisplay.id = 'error-message';
+      document.body.appendChild(errorDisplay);
+    }
+    errorDisplay.textContent = `Error loading army data: ${error.message}`;
+    errorDisplay.style.display = 'block';
+    // Hide error after 5 seconds
+    setTimeout(() => {
+      errorDisplay.style.display = 'none';
+    }, 5000);
   }
 }
 
+// Remove the click event handler and add automatic loading
 setTimeout(async () => {
-  try {
-    await loadInitialArmy();
-  } catch (error) {
-    console.error('Error in delayed army load:', error);
-    alert('Failed to load army from database. Please try again later.');
-  }
+  await loadInitialArmy();
 }, 5000);
 
 function setupRecruitmentPhase() {
