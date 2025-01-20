@@ -466,33 +466,33 @@ Actions:`;
       // Find existing army record
       const ownArmy = armies.find(a => a.username === room.party.client.username);
 
-      if (ownArmy) {
-        // Update existing army record
+      const savePromise = ownArmy ? 
         room.collection('army').update(ownArmy.id, {
           gold: gameState.playerGold,
           army: armyComposition
-        });
-      } else {
-        // Create new army record
+        }) :
         room.collection('army').create({
           gold: gameState.playerGold,
           army: armyComposition
         });
-      }
 
-      // Continue with battle setup
-      gameState.setAIArmy(army);
-      enemySelect.classList.add('hidden');
-      battlePhase.classList.remove('hidden');
-      
-      // Update the battle phase toolbar
-      updatePlayerArmyToolbar('battle');
-      
-      const canvas = document.getElementById('battlefield');
-      battle = new Battle(canvas, gameState);
-      battle.start();
+      savePromise.then(() => {
+        // Continue with battle setup
+        gameState.setAIArmy(army);
+        enemySelect.classList.add('hidden');
+        battlePhase.classList.remove('hidden');
+        
+        // Update the battle phase toolbar
+        updatePlayerArmyToolbar('battle');
+        
+        const canvas = document.getElementById('battlefield');
+        battle = new Battle(canvas, gameState);
+        battle.start();
+      }).catch(error => {
+        console.error('Error saving army:', error);
+      });
     });
-    
+
     armyDiv.appendChild(battleButton);
     enemyArmies.appendChild(armyDiv);
   }
