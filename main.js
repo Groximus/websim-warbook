@@ -2,21 +2,6 @@ import { GameState } from './gameState.js';
 import { Battle } from './battle.js';
 import { UNITS } from './units.js';
 
-document.addEventListener('DOMContentLoaded', async () => {
-  const room = new WebsimSocket();
-  
-  // Wait a moment for the connection and user info to be ready
-  await new Promise(resolve => setTimeout(resolve, 100));
-  
-  // Find user's army
-  const armies = room.collection('army').filter({ username: room.party.client.username }).getList();
-  
-  if (armies && armies.length > 0) {
-    // Load the user's army
-    loadArmy(armies[0]);
-  }
-});
-
 const gameState = new GameState();
 let battle = null;
 

@@ -13,8 +13,8 @@ export class GameState {
       ai: []
     };
 
-    // Add 10 knights as starting army
-    const knight = {
+    // Add 10 swordmen to start
+    const swordman = {
       name: "Knight",
       cost: 100,
       level: 1,
@@ -34,8 +34,8 @@ export class GameState {
       }
     };
 
-    for(let i = 0; i < 10; i++) {
-      this.playerUnits.push({...knight});
+    for (let i = 0; i < 10; i++) {
+      this.playerUnits.push({...swordman});
     }
   }
 
