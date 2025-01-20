@@ -12,56 +12,47 @@ const recruitPhase = document.getElementById('recruit-phase');
 const enemySelect = document.getElementById('enemy-select');
 const battlePhase = document.getElementById('battle-phase');
 
-// Add room for multiplayer state loading
-const room = new WebsimSocket();
-
-// Load player data from database
-async function loadPlayerData() {
-  try {
-    // Get player records from database
-    const playerData = await room.collection('player_data').getList();
-    
-    if (playerData && playerData.length > 0) {
-      const data = playerData[0];
-      gameState.playerGold = data.gold || 0;
-      gameState.playerUnits = data.units || [];
-    } else {
-      // Default setup for new players
-      gameState.playerGold = 0;
-      gameState.playerUnits = Array(10).fill(UNITS.human.melee); // 10 swordmen
-    }
-    
-    // Update displays
-    updateGoldDisplay();
-    updatePlayerArmyToolbar('splash');
-    
-  } catch (error) {
-    console.error('Error loading player data:', error);
-    // Set defaults if loading fails
-    gameState.playerGold = 0;
-    gameState.playerUnits = Array(10).fill(UNITS.human.melee);
-    updateGoldDisplay();
-    updatePlayerArmyToolbar('splash');
-  }
-}
-
 // Initialize splash screen
 const startButton = document.getElementById('start-button');
-startButton.setAttribute('disabled', 'true');
+let playerDataLoaded = false;
 
-// After 400ms, load player data
-setTimeout(loadPlayerData, 400);
+// Load player data after 400ms
+setTimeout(async () => {
+  try {
+    const room = new WebsimSocket();
+    const savedData = await room.collection('player_data').getList();
+    
+    if (savedData && savedData.length > 0) {
+      const playerData = savedData[0];
+      gameState.playerGold = playerData.gold;
+      gameState.playerUnits = playerData.army;
+      playerDataLoaded = true;
+    }
+  } catch (error) {
+    console.error('Error loading player data:', error);
+  }
+  
+  updatePlayerArmyToolbar('splash');
+  updateGoldDisplay();
+}, 400);
 
-// After 500ms, enable the start button
+// Enable start button after 500ms
 setTimeout(() => {
-  startButton.removeAttribute('disabled');
-  startButton.classList.remove('disabled-button');
+  startButton.disabled = false;
 }, 500);
 
 // Start button handler
 startButton.addEventListener('click', () => {
   splashScreen.classList.add('hidden');
   mainMenu.classList.remove('hidden');
+  
+  if (!playerDataLoaded) {
+    // Set default army of 10 swordmen
+    gameState.playerGold = 0;
+    gameState.playerUnits = Array(10).fill(UNITS.human.melee);
+    updatePlayerArmyToolbar('main-menu');
+    updateGoldDisplay();
+  }
 });
 
 // Main menu buttons
@@ -115,6 +106,9 @@ function updatePlayerArmyToolbar(phase = 'recruit') {
     toolbar.appendChild(unitDiv);
   });
 }
+
+// Initialize gold display when the game starts
+updateGoldDisplay();
 
 function getUnitSprite(unitName) {
   const spriteMap = {
