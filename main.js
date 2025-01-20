@@ -198,7 +198,7 @@ Actions:`;
   function updateDisplay() {
     if (!recruitmentOptions) return;
     
-    updateGoldDisplay(); // Update global gold display
+    updateGoldDisplay();
     recruitmentOptions.innerHTML = '';
     
     // Get all units from all factions
@@ -206,23 +206,42 @@ Actions:`;
       .flatMap(faction => Object.values(faction));
     
     availableUnits.forEach(unit => {
+      // Count how many of this unit type the player has
+      const currentCount = gameState.playerUnits.filter(u => u.name === unit.name).length;
+      
       const card = document.createElement('div');
       card.className = 'recruitment-card';
       card.innerHTML = `
         <h3>${unit.name}</h3>
         <img src="${getUnitSprite(unit.name)}" width="64" height="64">
         <p>Cost: ${unit.cost} gold</p>
-        <button ${gameState.playerGold < unit.cost ? 'disabled' : ''}>
-          Recruit
-        </button>
+        <div class="recruitment-buttons">
+          <button class="minus-button" ${currentCount === 0 ? 'disabled' : ''}>-</button>
+          <span class="unit-count">${currentCount}</span>
+          <button class="plus-button" ${gameState.playerGold < unit.cost ? 'disabled' : ''}>+</button>
+        </div>
       `;
       
       const unitImage = card.querySelector('img');
       unitImage.addEventListener('mousemove', (e) => showTooltip(e, unit));
       unitImage.addEventListener('mouseleave', hideTooltip);
       
-      card.querySelector('button').addEventListener('click', () => {
+      // Add unit button handler
+      card.querySelector('.plus-button').addEventListener('click', () => {
         if (gameState.recruitUnit(unit)) {
+          updateDisplay();
+          updatePlayerArmyToolbar('recruit');
+        }
+      });
+      
+      // Remove unit button handler
+      card.querySelector('.minus-button').addEventListener('click', () => {
+        // Find the index of the first matching unit
+        const unitIndex = gameState.playerUnits.findIndex(u => u.name === unit.name);
+        if (unitIndex !== -1) {
+          // Remove the unit and refund its cost
+          gameState.playerUnits.splice(unitIndex, 1);
+          gameState.playerGold += unit.cost;
           updateDisplay();
           updatePlayerArmyToolbar('recruit');
         }
