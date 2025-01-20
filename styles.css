@@ -202,6 +202,19 @@ button.back-button:hover {
   z-index: 1001;  
 }
 
+.battle-timer {
+  position: fixed;
+  top: 20px;
+  left: 50%;
+  transform: translateX(-50%);
+  font-size: 32px;
+  background: rgba(0, 0, 0, 0.8);
+  color: white;
+  padding: 10px 20px;
+  border-radius: 8px;
+  z-index: 1001;
+}
+
 /* Styles for army list */
 .army-list {
   position: fixed;

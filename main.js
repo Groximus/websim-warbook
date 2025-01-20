@@ -509,6 +509,8 @@ function saveArmy() {
   }
 }
 
+window.saveArmy = saveArmy;
+
 function loadArmy(army) {
   // Clear player's units
   gameState.playerUnits = [];

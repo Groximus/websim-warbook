@@ -134,10 +134,11 @@ export class Battle {
     // Setup HUD toggle
     this.setupHUDToggle();
 
-    // Add battle timer and game over state
+    // Add timer and game state tracking
     this.battleTimer = 0;
-    this.lastWinCheck = 0;
-    this.gameOver = false;
+    this.gameEnded = false;
+    this.lastCheckTime = 0;
+    this.checkInterval = 1000; // 1 second interval for win/lose checks
   }
 
   setupHUDToggle() {
@@ -193,106 +194,86 @@ export class Battle {
   }
 
   animate(timestamp) {
-    if (this.gameOver) return;
-
     const deltaTime = (timestamp - this.lastTimestamp) / 1000;
     this.lastTimestamp = timestamp;
 
+    // Update battle timer
     this.battleTimer += deltaTime;
+
+    // Update DOM timer display
+    const timerDisplay = document.getElementById('battle-timer');
+    if (timerDisplay) {
+      timerDisplay.textContent = Math.floor(this.battleTimer);
+    }
+
+    // Check win/lose conditions every second after 5 seconds
+    if (this.battleTimer >= 5 && !this.gameEnded) {
+      this.lastCheckTime += deltaTime * 1000;
+      if (this.lastCheckTime >= this.checkInterval) {
+        this.checkWinLoseCondition();
+        this.lastCheckTime = 0;
+      }
+    }
+
     this.update(deltaTime);
     this.render();
 
-    // Check win/lose conditions every second after 5 seconds
-    if (this.battleTimer >= 5 && this.battleTimer - this.lastWinCheck >= 1) {
-      this.lastWinCheck = this.battleTimer;
-      this.checkGameOver();
-    }
-
-    requestAnimationFrame((ts) => this.animate(ts));
-  }
-
-  checkGameOver() {
-    if (this.gameState.activeUnits.player.length === 0) {
-      this.handleGameOver('lose');
-    } else if (this.gameState.activeUnits.ai.length === 0) {
-      this.handleGameOver('win');
+    if (!this.gameEnded) {
+      requestAnimationFrame((ts) => this.animate(ts));
     }
   }
 
-  handleGameOver(result) {
-    this.gameOver = true;
-    
-    // Create game over overlay
-    const overlay = document.createElement('div');
-    overlay.style.cssText = `
-      position: fixed;
-      top: 0;
-      left: 0;
-      width: 100%;
-      height: 100%;
-      background: rgba(0, 0, 0, 0.8);
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      justify-content: center;
-      z-index: 2000;
-    `;
+  checkWinLoseCondition() {
+    const playerUnits = this.gameState.activeUnits.player.length;
+    const aiUnits = this.gameState.activeUnits.ai.length;
 
-    const message = document.createElement('h2');
-    message.style.color = '#fff';
-    message.style.fontSize = '48px';
-    message.textContent = result === 'win' ? 'Victory!' : 'Defeat!';
-
-    const button = document.createElement('button');
-    button.textContent = 'Back to Menu';
-    button.style.cssText = `
-      margin-top: 20px;
-      padding: 15px 30px;
-      font-size: 24px;
-    `;
-
-    button.addEventListener('click', () => {
-      // Clear battle units
-      this.gameState.activeUnits.player = [];
-      this.gameState.activeUnits.ai = [];
+    if (playerUnits === 0 || aiUnits === 0) {
+      this.gameEnded = true;
+      const result = playerUnits === 0 ? 'DEFEAT' : 'VICTORY';
       
-      // Update army and save to database after a short delay
-      setTimeout(() => {
-        // Save current army state
-        const armyComposition = {};
-        this.gameState.playerUnits.forEach(unit => {
-          armyComposition[unit.name] = (armyComposition[unit.name] || 0) + 1;
-        });
+      // Create result display
+      const resultDiv = document.createElement('div');
+      resultDiv.style.cssText = `
+        position: fixed;
+        top: 50%;
+        left: 50%;
+        transform: translate(-50%, -50%);
+        background: rgba(0, 0, 0, 0.9);
+        padding: 20px;
+        border-radius: 10px;
+        text-align: center;
+        z-index: 1000;
+      `;
 
-        // Find existing army record and update it
-        const room = new WebsimSocket();
-        const armies = Array.from(room.collection('army').data);
-        const ownArmy = armies.find(a => a.username === room.party.client.username);
-
-        if (ownArmy) {
-          room.collection('army').update(ownArmy.id, {
-            gold: this.gameState.playerGold,
-            army: armyComposition
-          });
-        } else {
-          room.collection('army').create({
-            gold: this.gameState.playerGold,
-            army: armyComposition
-          });
-        }
-      }, 100);
-
-      // Hide battle phase and show main menu
-      document.getElementById('battle-phase').classList.add('hidden');
-      document.getElementById('main-menu').classList.remove('hidden');
+      resultDiv.innerHTML = `
+        <h2 style="color: ${result === 'VICTORY' ? '#00ff00' : '#ff0000'}">${result}</h2>
+        <button id="back-to-menu-button">Back to Menu</button>
+      `;
       
-      // Remove overlay
-      overlay.remove();
-    });
+      document.body.appendChild(resultDiv);
 
-    overlay.appendChild(message);
-    overlay.appendChild(button);
-    document.body.appendChild(overlay);
+      // Handle back to menu button
+      document.getElementById('back-to-menu-button').addEventListener('click', () => {
+        // Clear battle phase
+        this.gameState.activeUnits.player = [];
+        this.gameState.activeUnits.ai = [];
+        this.gameState.spawnQueue.player = [];
+        this.gameState.spawnQueue.ai = [];
+        
+        // Hide battle phase, show main menu
+        document.getElementById('battle-phase').classList.add('hidden');
+        document.getElementById('main-menu').classList.remove('hidden');
+        
+        // Remove result display
+        resultDiv.remove();
+        
+        // Save current army state after 100ms
+        setTimeout(() => {
+          const saveArmy = window.saveArmy; // Get the saveArmy function from main.js
+          if (saveArmy) saveArmy();
+        }, 100);
+      });
+    }
   }
 
   update(deltaTime) {
@@ -828,15 +809,6 @@ export class Battle {
         }
       }
     }
-
-    // Draw timer
-    this.ctx.fillStyle = '#fff';
-    this.ctx.font = '24px Arial';
-    this.ctx.textAlign = 'center';
-    const minutes = Math.floor(this.battleTimer / 60);
-    const seconds = Math.floor(this.battleTimer % 60);
-    const timeText = `${minutes}:${seconds.toString().padStart(2, '0')}`;
-    this.ctx.fillText(timeText, this.canvas.width / 2, 30);
   }
 
   drawActionEffect(unit) {
