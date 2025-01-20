@@ -212,6 +212,7 @@ button.back-button:hover {
   border-radius: 8px;
   padding: 20px;
   color: white;
+  z-index: 1000;
 }
 
 .army-entry {
@@ -219,6 +220,7 @@ button.back-button:hover {
   padding: 10px;
   border: 1px solid #666;
   border-radius: 4px;
+  background: rgba(51, 51, 51, 0.9);
 }
 
 .army-username {
