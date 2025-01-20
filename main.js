@@ -100,10 +100,11 @@ async function loadInitialArmy() {
       }).filter(unit => unit); // Filter out any undefined units
       updateGoldDisplay();
       updatePlayerArmyToolbar();
+      console.log('Army loaded successfully');
     }
   } catch (error) {
     console.error('Error loading army:', error);
-    alert('Failed to load your saved army. Please try again later.');
+    alert('Failed to load army from database. Please try again later.');
   }
 }
 
@@ -111,8 +112,8 @@ setTimeout(async () => {
   try {
     await loadInitialArmy();
   } catch (error) {
-    console.error('Error in delayed army loading:', error);
-    alert('Failed to load your saved army. Please try again later.');
+    console.error('Error in delayed army load:', error);
+    alert('Failed to load army from database. Please try again later.');
   }
 }, 5000);
 
