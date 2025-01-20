@@ -2,6 +2,21 @@ import { GameState } from './gameState.js';
 import { Battle } from './battle.js';
 import { UNITS } from './units.js';
 
+document.addEventListener('DOMContentLoaded', async () => {
+  const room = new WebsimSocket();
+  
+  // Wait a moment for the connection and user info to be ready
+  await new Promise(resolve => setTimeout(resolve, 100));
+  
+  // Find user's army
+  const armies = room.collection('army').filter({ username: room.party.client.username }).getList();
+  
+  if (armies && armies.length > 0) {
+    // Load the user's army
+    loadArmy(armies[0]);
+  }
+});
+
 const gameState = new GameState();
 let battle = null;
 
@@ -349,6 +364,7 @@ function setupEnemySelection() {
       "Huge Sword": 2.0
     };
 
+    // Initial stats text remains the same
     let statsText = `${unit.name}
 Level: ${unit.level}
 Size: ${stats.size}
@@ -457,42 +473,18 @@ Actions:`;
     const battleButton = document.createElement('button');
     battleButton.textContent = 'Battle';
     battleButton.addEventListener('click', () => {
-      // Save current army and gold to database before starting battle
-      const armyComposition = {};
-      gameState.playerUnits.forEach(unit => {
-        armyComposition[unit.name] = (armyComposition[unit.name] || 0) + 1;
-      });
-
-      // Find existing army record
-      const ownArmy = armies.find(a => a.username === room.party.client.username);
-
-      const savePromise = ownArmy ? 
-        room.collection('army').update(ownArmy.id, {
-          gold: gameState.playerGold,
-          army: armyComposition
-        }) :
-        room.collection('army').create({
-          gold: gameState.playerGold,
-          army: armyComposition
-        });
-
-      savePromise.then(() => {
-        // Continue with battle setup
-        gameState.setAIArmy(army);
-        enemySelect.classList.add('hidden');
-        battlePhase.classList.remove('hidden');
-        
-        // Update the battle phase toolbar
-        updatePlayerArmyToolbar('battle');
-        
-        const canvas = document.getElementById('battlefield');
-        battle = new Battle(canvas, gameState);
-        battle.start();
-      }).catch(error => {
-        console.error('Error saving army:', error);
-      });
+      gameState.setAIArmy(army);
+      enemySelect.classList.add('hidden');
+      battlePhase.classList.remove('hidden');
+      
+      // Update the battle phase toolbar
+      updatePlayerArmyToolbar('battle');
+      
+      const canvas = document.getElementById('battlefield');
+      battle = new Battle(canvas, gameState);
+      battle.start();
     });
-
+    
     armyDiv.appendChild(battleButton);
     enemyArmies.appendChild(armyDiv);
   }

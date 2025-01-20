@@ -1013,9 +1013,9 @@ export class Battle {
         armyComposition[unit.name] = (armyComposition[unit.name] || 0) + 1;
       });
 
-      // Get all armies to find existing record
-      const armies = room.collection('army').getList();
-      const ownArmy = armies.find(a => a.username === room.party.client.username);
+      // Find existing army record
+      const armies = room.collection('army').filter({ username: room.party.client.username }).getList();
+      const ownArmy = armies[0];
 
       if (ownArmy) {
         // Update existing army record
