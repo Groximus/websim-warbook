@@ -1,6 +1,6 @@
 export class GameState {
   constructor() {
-    this.playerGold = 1000;
+    this.playerGold = 0; 
     this.aiGold = 1100;
     this.playerUnits = [];
     this.aiUnits = [];
@@ -12,6 +12,31 @@ export class GameState {
       player: [],
       ai: []
     };
+
+    // Add 10 swordmen by default
+    const swordman = {
+      name: "Knight",
+      cost: 100,
+      level: 1,
+      stats: {
+        movementSpeed: 40,
+        baseHealth: 150,
+        health: 150,
+        armor: 40,
+        protection: 20,
+        range: 50,
+        size: "small",
+        possibleActions: [
+          { name: "Walk", chance: 100 },
+          { name: "Slash", chance: 70, damage: 25, type: "physical" },
+          { name: "Shield Bash", chance: 30, damage: 15, type: "physical", effect: "stun" }
+        ]
+      }
+    };
+
+    for (let i = 0; i < 10; i++) {
+      this.playerUnits.push({...swordman});
+    }
   }
 
   setAIArmy(army) {
