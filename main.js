@@ -468,64 +468,62 @@ Actions:`;
     }
 }
 
-// Move army list panel creation to initialization code - outside any phase setup
-const armyList = document.createElement('div');
-armyList.id = 'army-list-panel';
-document.body.appendChild(armyList);
+function createArmyList() {
+  // Create army list panel if it doesn't exist
+  let armyList = document.getElementById('army-list-panel');
+  if (!armyList) {
+    armyList = document.createElement('div');
+    armyList.id = 'army-list-panel';
+    document.body.appendChild(armyList);
+  }
 
-const room = database.room;
-
-database.subscribeToArmies(armies => {
-  armyList.innerHTML = `
-    <h3>Player Armies</h3>
-    ${armies.map(army => `
-      <div class="army-entry">
-        <div class="army-username">${army.username}</div>
-        <div class="army-gold">Gold: ${army.gold}</div>
-        <div class="army-units">
-          ${army.units.filter(unit => unit && unit.name).map(unit => `
-            <div class="army-unit-entry">
-              <img src="${getUnitSprite(unit.name)}" width="32" height="32">
-              ${unit.name}
-            </div>
-          `).join('')}
-        </div>
-        ${army.username !== room.party.client.username ? `
+  database.subscribeToArmies(armies => {
+    armyList.innerHTML = `
+      <h3>Player Armies</h3>
+      ${armies.map(army => `
+        <div class="army-entry">
+          <div class="army-username">${army.username}</div>
+          <div class="army-gold">Gold: ${army.gold}</div>
+          <div class="army-units">
+            ${army.units.map(unit => `
+              <div class="army-unit-entry">
+                <img src="${getUnitSprite(unit.name)}" width="32" height="32">
+                ${unit.name}
+              </div>
+            `).join('')}
+          </div>
           <button class="load-army-button" data-username="${army.username}">Load Army</button>
-        ` : ''}
-      </div>
-    `).join('')}
-  `;
+        </div>
+      `).join('')}
+    `;
 
-  // Add event listeners to load buttons
-  const loadButtons = armyList.querySelectorAll('.load-army-button');
-  loadButtons.forEach(button => {
-    button.addEventListener('click', async () => {
-      const username = button.dataset.username;
-      const armyData = await database.loadSpecificArmy(username);
-      
-      if (armyData) {
-        // Update gameState with loaded army
-        gameState.playerGold = armyData.gold;
-        
-        // Convert army data back to unit objects
-        const allUnits = Object.values(UNITS).flatMap(faction => Object.values(faction));
-        gameState.playerUnits = armyData.units
-          .map(unitData => allUnits.find(unit => unit.name === unitData.name))
-          .filter(unit => unit); // Filter out any undefined units
-        
-        // Update displays
-        updateGoldDisplay();
-        updatePlayerArmyToolbar();
-        
-        // If in recruitment phase, update recruitment display
-        const recruitmentOptions = document.getElementById('recruitment-options');
-        if (recruitmentOptions && !recruitmentOptions.classList.contains('hidden')) {
-          updateDisplay();
+    // Add event listeners to load buttons
+    const loadButtons = armyList.querySelectorAll('.load-army-button');
+    loadButtons.forEach(button => {
+      button.addEventListener('click', async () => {
+        const username = button.dataset.username;
+        const army = await database.loadSpecificArmy(username);
+        if (army) {
+          gameState.playerGold = army.gold;
+          gameState.playerUnits = army.units.map(unitData => {
+            const allUnits = Object.values(UNITS).flatMap(faction => Object.values(faction));
+            return allUnits.find(unit => unit.name === unitData.name);
+          }).filter(unit => unit);
+          
+          updateGoldDisplay();
+          updatePlayerArmyToolbar();
+          
+          // If in recruitment phase, update display
+          const recruitmentOptions = document.getElementById('recruitment-options');
+          if (recruitmentOptions) {
+            setupRecruitmentPhase();
+          }
+          
+          alert('Army loaded successfully!');
         }
-
-        alert('Army loaded successfully!');
-      }
+      });
     });
   });
-});
+}
+
+createArmyList();
