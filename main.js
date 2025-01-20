@@ -187,9 +187,9 @@ Actions:`;
     goldDisplay.textContent = gameState.playerGold;
     recruitmentOptions.innerHTML = '';
     
-    const availableUnits = gameState.playerFaction === 'all' 
-      ? Object.values(UNITS).flatMap(faction => Object.values(faction))
-      : Object.values(UNITS[gameState.playerFaction]);
+    // Get all units from all factions
+    const availableUnits = Object.values(UNITS)
+      .flatMap(faction => Object.values(faction));
     
     availableUnits.forEach(unit => {
       const card = document.createElement('div');
