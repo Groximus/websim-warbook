@@ -2,8 +2,7 @@ import { GameState } from './gameState.js';
 import { Battle } from './battle.js';
 import { UNITS } from './units.js';
 
-const room = new WebsimSocket();
-let gameState = new GameState();
+const gameState = new GameState();
 let battle = null;
 
 // Phase elements
@@ -11,58 +10,6 @@ const mainMenu = document.getElementById('main-menu');
 const recruitPhase = document.getElementById('recruit-phase');
 const enemySelect = document.getElementById('enemy-select');
 const battlePhase = document.getElementById('battle-phase');
-
-// Load saved army or create default army
-async function initializeArmy() {
-  // Try to get saved army from database
-  const savedArmies = room.collection('army').getList();
-  const userArmy = savedArmies.find(army => army.username === room.party.client.username);
-
-  if (userArmy) {
-    // Load saved army
-    gameState.playerUnits = userArmy.units;
-    gameState.playerGold = userArmy.gold;
-  } else {
-    // Create default army for new users
-    gameState.playerUnits = Array(10).fill(UNITS.human.melee); // 10 swordmen
-    gameState.playerGold = 0;
-    
-    // Save initial army
-    await room.collection('army').create({
-      username: room.party.client.username,
-      units: gameState.playerUnits,
-      gold: gameState.playerGold
-    });
-  }
-
-  // Update UI
-  updateGoldDisplay();
-  updatePlayerArmyToolbar('main-menu');
-}
-
-// Auto-save army every second
-setInterval(async () => {
-  const savedArmies = room.collection('army').getList();
-  const userArmy = savedArmies.find(army => army.username === room.party.client.username);
-  
-  if (userArmy) {
-    // Update existing record
-    await room.collection('army').update(userArmy.id, {
-      units: gameState.playerUnits,
-      gold: gameState.playerGold
-    });
-  } else {
-    // Create new record if needed
-    await room.collection('army').create({
-      username: room.party.client.username,
-      units: gameState.playerUnits,
-      gold: gameState.playerGold
-    });
-  }
-}, 1000);
-
-// Initialize when the page loads
-window.addEventListener('load', initializeArmy);
 
 // Main menu buttons
 document.getElementById('battle-button').addEventListener('click', () => {
@@ -114,6 +61,9 @@ function updatePlayerArmyToolbar(phase = 'recruit') {
     toolbar.appendChild(unitDiv);
   });
 }
+
+// Initialize main menu army toolbar
+updatePlayerArmyToolbar('main-menu');
 
 function getUnitSprite(unitName) {
   const spriteMap = {
@@ -303,6 +253,9 @@ Actions:`;
   
   updateDisplay();
 }
+
+// Initialize gold display when the game starts
+updateGoldDisplay();
 
 function generateAIArmy() {
   const army = [];
