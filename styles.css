@@ -296,84 +296,58 @@ button.back-button:hover {
   background: #555;
 }
 
+/* New styles for followers/following */
 .social-lists {
   position: fixed;
   bottom: 20px;
   left: 20px;
+  display: flex;
+  gap: 20px;
   z-index: 1000;
-  font-family: Arial, sans-serif;
-  color: #fff;
 }
 
-.social-list {
+.followers-list, .following-list {
   background: rgba(0, 0, 0, 0.85);
+  padding: 15px;
   border-radius: 8px;
-  padding: 10px;
-  margin-bottom: 10px;
-  width: 200px;
+  min-width: 200px;
+  max-height: 300px;
+  overflow-y: auto;
 }
 
-.social-list-header {
+.list-header {
   display: flex;
   justify-content: space-between;
   align-items: center;
+  margin-bottom: 10px;
   cursor: pointer;
-  padding: 5px;
 }
 
-.social-list-header:hover {
-  background: rgba(255, 255, 255, 0.1);
-  border-radius: 4px;
+.list-header h3 {
+  margin: 0;
+  font-size: 18px;
 }
 
-.social-list-content {
-  max-height: 0;
-  overflow: hidden;
-  transition: max-height 0.3s ease-out;
+.list-content {
+  display: none;
 }
 
-.social-list-content.expanded {
-  max-height: 200px;
-  overflow-y: auto;
-  margin-top: 10px;
+.list-content.expanded {
+  display: block;
 }
 
-.social-list-count {
+.social-entry {
+  padding: 5px 0;
+  border-bottom: 1px solid #444;
+}
+
+.social-entry:last-child {
+  border-bottom: none;
+}
+
+.count-badge {
   background: #444;
-  padding: 2px 8px;
+  padding: 2px 6px;
   border-radius: 10px;
   font-size: 14px;
-}
-
-.user-entry {
-  display: flex;
-  align-items: center;
-  padding: 5px;
-  cursor: pointer;
-  border-radius: 4px;
-}
-
-.user-entry:hover {
-  background: rgba(255, 255, 255, 0.1);
-}
-
-.user-avatar {
-  width: 24px;
-  height: 24px;
-  border-radius: 50%;
-  margin-right: 10px;
-}
-
-.follow-button {
-  padding: 4px 8px;
-  background: #444;
-  border: none;
-  color: #fff;
-  border-radius: 4px;
-  cursor: pointer;
-  margin-left: auto;
-}
-
-.follow-button:hover {
-  background: #555;
 }
