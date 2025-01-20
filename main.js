@@ -100,15 +100,14 @@ async function saveArmy() {
     units: unitCounts
   };
 
-  await room.collection('armies').filter({ username: room.party.client.username }).getList().then(async (existingArmies) => {
-    if (existingArmies.length > 0) {
-      // Update existing army
-      await room.collection('armies').update(existingArmies[0].id, armyData);
-    } else {
-      // Create new army
-      await room.collection('armies').create(armyData);
-    }
-  });
+  const existingArmies = await room.collection('armies').filter({ username: room.party.client.username }).getList();
+  if (existingArmies.length > 0) {
+    // Update existing army
+    await room.collection('armies').update(existingArmies[0].id, armyData);
+  } else {
+    // Create new army
+    await room.collection('armies').create(armyData);
+  }
 }
 
 function renderUsersList(container) {
