@@ -349,7 +349,6 @@ function setupEnemySelection() {
       "Huge Sword": 2.0
     };
 
-    // Initial stats text remains the same
     let statsText = `${unit.name}
 Level: ${unit.level}
 Size: ${stats.size}
@@ -458,6 +457,30 @@ Actions:`;
     const battleButton = document.createElement('button');
     battleButton.textContent = 'Battle';
     battleButton.addEventListener('click', () => {
+      // Save current army and gold to database before starting battle
+      const armyComposition = {};
+      gameState.playerUnits.forEach(unit => {
+        armyComposition[unit.name] = (armyComposition[unit.name] || 0) + 1;
+      });
+
+      // Find existing army record
+      const ownArmy = armies.find(a => a.username === room.party.client.username);
+
+      if (ownArmy) {
+        // Update existing army record
+        room.collection('army').update(ownArmy.id, {
+          gold: gameState.playerGold,
+          army: armyComposition
+        });
+      } else {
+        // Create new army record
+        room.collection('army').create({
+          gold: gameState.playerGold,
+          army: armyComposition
+        });
+      }
+
+      // Continue with battle setup
       gameState.setAIArmy(army);
       enemySelect.classList.add('hidden');
       battlePhase.classList.remove('hidden');
