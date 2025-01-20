@@ -504,21 +504,29 @@ function updateArmyList() {
     const armyUnitsDiv = document.createElement('div');
     armyUnitsDiv.className = 'army-units';
 
-    // army.army is an object with unitName as keys and counts as values
-    Object.entries(army.army).forEach(([unitName, count]) => {
-      const unitDiv = document.createElement('div');
-      unitDiv.className = 'army-unit';
+    // Ensure army.army is defined before using Object.entries
+    if (army.army && Object.keys(army.army).length > 0) {
+      Object.entries(army.army).forEach(([unitName, count]) => {
+        const unitDiv = document.createElement('div');
+        unitDiv.className = 'army-unit';
 
-      const img = document.createElement('img');
-      img.src = getUnitSprite(unitName);
+        const img = document.createElement('img');
+        img.src = getUnitSprite(unitName);
 
-      const countSpan = document.createElement('span');
-      countSpan.textContent = `x${count}`;
+        const countSpan = document.createElement('span');
+        countSpan.textContent = `x${count}`;
 
-      unitDiv.appendChild(img);
-      unitDiv.appendChild(countSpan);
-      armyUnitsDiv.appendChild(unitDiv);
-    });
+        unitDiv.appendChild(img);
+        unitDiv.appendChild(countSpan);
+        armyUnitsDiv.appendChild(unitDiv);
+      });
+    } else {
+      // Handle case where army.army is undefined or empty
+      const noUnitsDiv = document.createElement('div');
+      noUnitsDiv.className = 'no-units';
+      noUnitsDiv.textContent = 'No units saved';
+      armyUnitsDiv.appendChild(noUnitsDiv);
+    }
 
     armyDiv.appendChild(usernameDiv);
     armyDiv.appendChild(goldDiv);
