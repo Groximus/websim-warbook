@@ -93,7 +93,7 @@ document.addEventListener('DOMContentLoaded', () => {
   }
 
   function setupRecruitmentPhase() {
-    const goldDisplay = document.getElementById('gold');
+    const goldDisplay = document.getElementById('gold-display'); 
     const recruitmentOptions = document.getElementById('recruitment-options');
     let tooltip = null;
     
