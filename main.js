@@ -103,16 +103,16 @@ function updateGoldDisplay() {
   }
 }
 
-function setupRecruitmentPhase() {
+function updateRecruitmentDisplay() {
   const recruitmentOptions = document.getElementById('recruitment-options');
-  
+
   if (!recruitmentOptions) {
     console.error('Required elements not found');
     return;
   }
 
   let tooltip = null;
-  
+
   function createTooltip() {
     if (!tooltip) {
       tooltip = document.createElement('div');
@@ -140,7 +140,6 @@ function setupRecruitmentPhase() {
       "Huge Sword": 2.0
     };
 
-    // Initial stats text remains the same
     let statsText = `${unit.name}
 Level: ${unit.level}
 Size: ${stats.size}
@@ -155,7 +154,7 @@ Actions:`;
     // Add actions info with special handling for Huge Sword
     statsText += stats.possibleActions.map(action => {
       if (action.name === 'Walk') return '';
-      
+
       let text = `\n\n${action.name} (${action.chance}% chance)`;
       if (actionDurations[action.name]) text += `\n  Duration: ${actionDurations[action.name]}s`;
       if (action.damage) text += `\n  Damage: ${action.damage}`;
@@ -163,12 +162,12 @@ Actions:`;
       if (action.effect) text += `\n  Effect: ${action.effect}`;
       if (action.chainDamage) text += `\n  Chains to nearby targets`;
       if (action.areaEffect) text += `\n  AOE attack: Hits all enemies in range`;
-      
+
       // Add special description for Huge Sword
       if (action.name === "Huge Sword") {
         text += `\n  Bonus damage:\n    +50% vs medium units\n    +100% vs big units`;
       }
-      
+
       return text;
     }).filter(text => text).join('');
 
@@ -210,68 +209,70 @@ Actions:`;
       tooltip.style.display = 'none';
     }
   }
-  
-  function updateDisplay() {
-    if (!recruitmentOptions) return;
-    
-    updateGoldDisplay();
-    recruitmentOptions.innerHTML = '';
-    
-    // Get all units from all factions
-    const availableUnits = Object.values(UNITS)
-      .flatMap(faction => Object.values(faction));
-    
-    availableUnits.forEach(unit => {
-      // Count how many of this unit type the player has
-      const currentCount = gameState.playerUnits.filter(u => u.name === unit.name).length;
-      
-      const card = document.createElement('div');
-      card.className = 'recruitment-card';
-      card.innerHTML = `
-        <h3>${unit.name}</h3>
-        <img src="${getUnitSprite(unit.name)}" width="64" height="64">
-        <p>Cost: ${unit.cost} gold</p>
-        <div class="recruitment-buttons">
-          <button class="minus-button" ${currentCount === 0 ? 'disabled' : ''}>-</button>
-          <span class="unit-count">${currentCount}</span>
-          <button class="plus-button" ${gameState.playerGold < unit.cost ? 'disabled' : ''}>+</button>
-        </div>
-      `;
-      
-      const unitImage = card.querySelector('img');
-      unitImage.addEventListener('mousemove', (e) => showTooltip(e, unit));
-      unitImage.addEventListener('mouseleave', hideTooltip);
-      
-      // Add unit button handler
-      card.querySelector('.plus-button').addEventListener('click', () => {
-        if (gameState.recruitUnit(unit)) {
-          updateDisplay();
-          updatePlayerArmyToolbar('recruit');
-        }
-      });
-      
-      // Remove unit button handler
-      card.querySelector('.minus-button').addEventListener('click', () => {
-        // Find the index of the first matching unit
-        const unitIndex = gameState.playerUnits.findIndex(u => u.name === unit.name);
-        if (unitIndex !== -1) {
-          // Remove the unit and refund its cost
-          gameState.playerUnits.splice(unitIndex, 1);
-          gameState.playerGold += unit.cost;
-          updateDisplay();
-          updatePlayerArmyToolbar('recruit');
-        }
-      });
-      
-      recruitmentOptions.appendChild(card);
+
+  updateGoldDisplay();
+  recruitmentOptions.innerHTML = '';
+
+  // Get all units from all factions
+  const availableUnits = Object.values(UNITS)
+    .flatMap(faction => Object.values(faction));
+
+  availableUnits.forEach(unit => {
+    // Count how many of this unit type the player has
+    const currentCount = gameState.playerUnits.filter(u => u.name === unit.name).length;
+
+    const card = document.createElement('div');
+    card.className = 'recruitment-card';
+    card.innerHTML = `
+      <h3>${unit.name}</h3>
+      <img src="${getUnitSprite(unit.name)}" width="64" height="64">
+      <p>Cost: ${unit.cost} gold</p>
+      <div class="recruitment-buttons">
+        <button class="minus-button" ${currentCount === 0 ? 'disabled' : ''}>-</button>
+        <span class="unit-count">${currentCount}</span>
+        <button class="plus-button" ${gameState.playerGold < unit.cost ? 'disabled' : ''}>+</button>
+      </div>
+    `;
+
+    const unitImage = card.querySelector('img');
+    unitImage.addEventListener('mousemove', (e) => showTooltip(e, unit));
+    unitImage.addEventListener('mouseleave', hideTooltip);
+
+    // Add unit button handler
+    card.querySelector('.plus-button').addEventListener('click', () => {
+      if (gameState.recruitUnit(unit)) {
+        updateRecruitmentDisplay();
+        updatePlayerArmyToolbar('recruit');
+      }
     });
-  }
-  
-  updateDisplay();
+
+    // Remove unit button handler
+    card.querySelector('.minus-button').addEventListener('click', () => {
+      // Find the index of the first matching unit
+      const unitIndex = gameState.playerUnits.findIndex(u => u.name === unit.name);
+      if (unitIndex !== -1) {
+        // Remove the unit and refund its cost
+        gameState.playerUnits.splice(unitIndex, 1);
+        gameState.playerGold += unit.cost;
+        updateRecruitmentDisplay();
+        updatePlayerArmyToolbar('recruit');
+      }
+    });
+
+    recruitmentOptions.appendChild(card);
+  });
 }
 
-// Initialize gold display when the game starts
-updateGoldDisplay();
+function setupRecruitmentPhase() {
+  const recruitmentOptions = document.getElementById('recruitment-options');
+  
+  if (!recruitmentOptions) {
+    console.error('Required elements not found');
+    return;
+  }
+
+  updateRecruitmentDisplay();
+}
 
 function generateAIArmy() {
   const army = [];
@@ -483,6 +484,54 @@ function saveArmy() {
   }
 }
 
+function loadArmy(army) {
+  // Clear player's units
+  gameState.playerUnits = [];
+
+  // Load units from the selected army
+  for (const [unitName, count] of Object.entries(army.army)) {
+    // Find the unit definition
+    let unitDefinition = null;
+    for (const faction of Object.values(UNITS)) {
+      for (const unit of Object.values(faction)) {
+        if (unit.name === unitName) {
+          unitDefinition = unit;
+          break;
+        }
+      }
+      if (unitDefinition) break;
+    }
+    if (!unitDefinition) {
+      console.error(`Unit definition not found for unit name: ${unitName}`);
+      continue;
+    }
+    for (let i = 0; i < count; i++) {
+      // Add unit to player's army
+      gameState.playerUnits.push({
+        ...unitDefinition,
+        stats: {
+          ...unitDefinition.stats,
+          possibleActions: unitDefinition.stats.possibleActions.map(action => ({...action}))
+        }
+      });
+    }
+  }
+
+  // Set player's gold to the army's gold
+  gameState.playerGold = army.gold;
+
+  // Update gold display and army toolbars
+  updateGoldDisplay();
+  updatePlayerArmyToolbar('main-menu');
+  updatePlayerArmyToolbar('recruit');
+  updatePlayerArmyToolbar('enemy');
+
+  // If in recruitment phase, update recruitment display
+  if (!recruitPhase.classList.contains('hidden')) {
+    updateRecruitmentDisplay();
+  }
+}
+
 function updateArmyList() {
   const armyListDiv = document.getElementById('army-list');
   if (!armyListDiv) return;
@@ -521,7 +570,6 @@ function updateArmyList() {
         armyUnitsDiv.appendChild(unitDiv);
       });
     } else {
-      // Handle case where army.army is undefined or empty
       const noUnitsDiv = document.createElement('div');
       noUnitsDiv.className = 'no-units';
       noUnitsDiv.textContent = 'No units saved';
@@ -532,6 +580,18 @@ function updateArmyList() {
     armyDiv.appendChild(goldDiv);
     armyDiv.appendChild(armyUnitsDiv);
 
+    // Create Load button
+    const loadButton = document.createElement('button');
+    loadButton.textContent = 'Load';
+    loadButton.addEventListener('click', () => {
+      loadArmy(army);
+    });
+
+    armyDiv.appendChild(loadButton);
+
     armyListDiv.appendChild(armyDiv);
   });
 }
+
+// Initialize gold display when the game starts
+updateGoldDisplay();
