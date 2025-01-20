@@ -5,6 +5,7 @@
 </head>
 <body>
   <button id="hud-toggle">Show HUD: ON</button>
+  <div class="global-gold">Gold: <span id="global-gold-display">1000</span></div>
   <div id="game">
     <div id="main-menu" class="phase">
       <h2>Auto Battle</h2>
@@ -17,11 +18,9 @@
 
     <div id="recruit-phase" class="phase hidden">
       <h2>Army Builder</h2>
-      <div class="resources">Gold: <span id="gold-display">1000</span></div>
       <div id="recruitment-options"></div>
       <div class="menu-buttons">
         <button id="back-to-menu" class="back-button">Back</button>
-        <button id="start-battle">Start Battle</button>
       </div>
       <div id="player-army-toolbar" class="army-toolbar"></div>
     </div>

@@ -80,11 +80,17 @@ function getUnitSprite(unitName) {
   return spriteMap[unitName];
 }
 
+function updateGoldDisplay() {
+  const goldDisplay = document.getElementById('global-gold-display');
+  if (goldDisplay) {
+    goldDisplay.textContent = gameState.playerGold;
+  }
+}
+
 function setupRecruitmentPhase() {
-  const goldDisplay = document.getElementById('gold-display');
   const recruitmentOptions = document.getElementById('recruitment-options');
   
-  if (!goldDisplay || !recruitmentOptions) {
+  if (!recruitmentOptions) {
     console.error('Required elements not found');
     return;
   }
@@ -190,9 +196,9 @@ Actions:`;
   }
   
   function updateDisplay() {
-    if (!goldDisplay || !recruitmentOptions) return;
+    if (!recruitmentOptions) return;
     
-    goldDisplay.textContent = gameState.playerGold;
+    updateGoldDisplay(); // Update global gold display
     recruitmentOptions.innerHTML = '';
     
     // Get all units from all factions
@@ -242,6 +248,9 @@ Actions:`;
     });
   }
 }
+
+// Initialize gold display when the game starts
+updateGoldDisplay();
 
 function generateAIArmy() {
   const army = [];
@@ -415,4 +424,27 @@ Actions:`;
         armyDiv.appendChild(battleButton);
         enemyArmies.appendChild(armyDiv);
     }
+}
+
+export class GameState {
+  // ...existing code...
+
+  recruitUnit(unitType) {
+    const cost = unitType.cost;
+
+    if (this.playerGold >= cost) {
+      this.playerGold -= cost;
+      updateGoldDisplay(); // Update global gold display after recruitment
+      const newUnit = {
+        ...unitType,
+        stats: {
+          ...unitType.stats,
+          possibleActions: unitType.stats.possibleActions.map(action => ({...action}))
+        }
+      };
+      this.playerUnits.push(newUnit);
+      return true;
+    }
+    return false;
+  }
 }

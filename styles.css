@@ -167,3 +167,14 @@ button.back-button:hover {
   pointer-events: none;
   white-space: pre-line;
 }
+
+.global-gold {
+  position: fixed;
+  top: 20px;
+  right: 20px;
+  font-size: 24px;
+  background: rgba(0, 0, 0, 0.8);
+  padding: 10px 20px;
+  border-radius: 8px;
+  z-index: 1000;
+}
