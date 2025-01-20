@@ -41,7 +41,7 @@ setTimeout(() => {
   startButton.disabled = false;
 }, 500);
 
-// Start button handler
+// Start button handler 
 startButton.addEventListener('click', () => {
   splashScreen.classList.add('hidden');
   mainMenu.classList.remove('hidden');
@@ -155,7 +155,12 @@ function updatePlayerArmyToolbar(phase = 'recruit') {
 }
 
 // Initialize gold display when the game starts
-updateGoldDisplay();
+function updateGoldDisplay() {
+  const goldDisplay = document.getElementById('global-gold-display');
+  if (goldDisplay) {
+    goldDisplay.textContent = gameState.playerGold;
+  }
+}
 
 function getUnitSprite(unitName) {
   const spriteMap = {
@@ -170,13 +175,6 @@ function getUnitSprite(unitName) {
     'Beast Slayer': 'beastslayer.webp'
   };
   return spriteMap[unitName];
-}
-
-function updateGoldDisplay() {
-  const goldDisplay = document.getElementById('global-gold-display');
-  if (goldDisplay) {
-    goldDisplay.textContent = gameState.playerGold;
-  }
 }
 
 function setupRecruitmentPhase() {
