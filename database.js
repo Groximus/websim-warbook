@@ -51,6 +51,18 @@ export class Database {
     return null;
   }
 
+  // Load specific army data
+  async loadSpecificArmy(username) {
+    const armies = await this.room.collection('army')
+      .filter({ username })
+      .getList();
+  
+    if (armies && armies.length > 0) {
+      return armies[0];
+    }
+    return null;
+  }
+
   // Subscribe to changes in army data
   subscribeToArmies(callback) {
     this.subscribers.add(callback);

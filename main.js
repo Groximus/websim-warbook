@@ -90,39 +90,26 @@ function updateGoldDisplay() {
 }
 
 async function loadInitialArmy() {
-  try {
-    const savedArmy = await database.loadArmy();
-    if (savedArmy) {
-      gameState.playerGold = savedArmy.gold;
-      gameState.playerUnits = savedArmy.units.map(unitData => {
-        const allUnits = Object.values(UNITS).flatMap(faction => Object.values(faction));
-        return allUnits.find(unit => unit.name === unitData.name);
-      }).filter(unit => unit); // Filter out any undefined units
-      updateGoldDisplay();
-      updatePlayerArmyToolbar();
-    }
-  } catch (error) {
-    console.error('Error loading army:', error);
-    // Create error message display if it doesn't exist
-    let errorDisplay = document.getElementById('error-message');
-    if (!errorDisplay) {
-      errorDisplay = document.createElement('div');
-      errorDisplay.id = 'error-message';
-      document.body.appendChild(errorDisplay);
-    }
-    errorDisplay.textContent = `Error loading army data: ${error.message}`;
-    errorDisplay.style.display = 'block';
-    // Hide error after 5 seconds
-    setTimeout(() => {
-      errorDisplay.style.display = 'none';
-    }, 5000);
+  const savedArmy = await database.loadArmy();
+  if (savedArmy) {
+    gameState.playerGold = savedArmy.gold;
+    gameState.playerUnits = savedArmy.units.map(unitData => {
+      const allUnits = Object.values(UNITS).flatMap(faction => Object.values(faction));
+      return allUnits.find(unit => unit.name === unitData.name);
+    }).filter(unit => unit); // Filter out any undefined units
+    updateGoldDisplay();
+    updatePlayerArmyToolbar();
   }
 }
 
-// Remove the click event handler and add automatic loading
-setTimeout(async () => {
-  await loadInitialArmy();
-}, 5000);
+// Call load on first interaction
+let hasInteracted = false;
+document.body.addEventListener('click', async () => {
+  if (!hasInteracted) {
+    hasInteracted = true;
+    await loadInitialArmy();
+  }
+}, { once: true });
 
 function setupRecruitmentPhase() {
   const recruitmentOptions = document.getElementById('recruitment-options');
@@ -486,6 +473,8 @@ const armyList = document.createElement('div');
 armyList.id = 'army-list-panel';
 document.body.appendChild(armyList);
 
+const room = database.room;
+
 database.subscribeToArmies(armies => {
   armyList.innerHTML = `
     <h3>Player Armies</h3>
@@ -501,7 +490,42 @@ database.subscribeToArmies(armies => {
             </div>
           `).join('')}
         </div>
+        ${army.username !== room.party.client.username ? `
+          <button class="load-army-button" data-username="${army.username}">Load Army</button>
+        ` : ''}
       </div>
     `).join('')}
   `;
+
+  // Add event listeners to load buttons
+  const loadButtons = armyList.querySelectorAll('.load-army-button');
+  loadButtons.forEach(button => {
+    button.addEventListener('click', async () => {
+      const username = button.dataset.username;
+      const armyData = await database.loadSpecificArmy(username);
+      
+      if (armyData) {
+        // Update gameState with loaded army
+        gameState.playerGold = armyData.gold;
+        
+        // Convert army data back to unit objects
+        const allUnits = Object.values(UNITS).flatMap(faction => Object.values(faction));
+        gameState.playerUnits = armyData.units
+          .map(unitData => allUnits.find(unit => unit.name === unitData.name))
+          .filter(unit => unit); // Filter out any undefined units
+        
+        // Update displays
+        updateGoldDisplay();
+        updatePlayerArmyToolbar();
+        
+        // If in recruitment phase, update recruitment display
+        const recruitmentOptions = document.getElementById('recruitment-options');
+        if (recruitmentOptions && !recruitmentOptions.classList.contains('hidden')) {
+          updateDisplay();
+        }
+
+        alert('Army loaded successfully!');
+      }
+    });
+  });
 });
