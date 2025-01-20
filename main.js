@@ -96,10 +96,31 @@ function getUnitSprite(unitName) {
   return spriteMap[unitName];
 }
 
+function getUnitDefinition(unitName) {
+  for (const faction of Object.values(UNITS)) {
+    for (const unit of Object.values(faction)) {
+      if (unit.name === unitName) {
+        return unit;
+      }
+    }
+  }
+  return null; // Unit not found
+}
+
 function updateGoldDisplay() {
   const goldDisplay = document.getElementById('global-gold-display');
   if (goldDisplay) {
     goldDisplay.textContent = gameState.playerGold;
+  }
+
+  const totalGoldDisplay = document.getElementById('total-gold-display');
+  if (totalGoldDisplay) {
+    let unitCost = 0;
+    gameState.playerUnits.forEach(unit => {
+      unitCost += unit.cost;
+    });
+    const totalGold = gameState.playerGold + unitCost;
+    totalGoldDisplay.textContent = totalGold;
   }
 }
 
@@ -550,10 +571,11 @@ function updateArmyList() {
     goldDiv.className = 'army-gold';
     goldDiv.textContent = `Gold: ${army.gold}`;
 
+    let unitCost = 0;
+
     const armyUnitsDiv = document.createElement('div');
     armyUnitsDiv.className = 'army-units';
 
-    // Ensure army.army is defined before using Object.entries
     if (army.army && Object.keys(army.army).length > 0) {
       Object.entries(army.army).forEach(([unitName, count]) => {
         const unitDiv = document.createElement('div');
@@ -568,6 +590,11 @@ function updateArmyList() {
         unitDiv.appendChild(img);
         unitDiv.appendChild(countSpan);
         armyUnitsDiv.appendChild(unitDiv);
+
+        const unitDefinition = getUnitDefinition(unitName);
+        if (unitDefinition) {
+          unitCost += unitDefinition.cost * count;
+        }
       });
     } else {
       const noUnitsDiv = document.createElement('div');
@@ -576,11 +603,17 @@ function updateArmyList() {
       armyUnitsDiv.appendChild(noUnitsDiv);
     }
 
+    const totalGold = unitCost + army.gold;
+
+    const totalGoldDiv = document.createElement('div');
+    totalGoldDiv.className = 'total-gold';
+    totalGoldDiv.textContent = `Total Gold: ${totalGold}`;
+
     armyDiv.appendChild(usernameDiv);
     armyDiv.appendChild(goldDiv);
+    armyDiv.appendChild(totalGoldDiv);
     armyDiv.appendChild(armyUnitsDiv);
 
-    // Only create Load button for the user's own army
     if (army.username === room.party.client.username) {
       const loadButton = document.createElement('button');
       loadButton.textContent = 'Load';

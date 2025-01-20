@@ -246,3 +246,9 @@ button.back-button:hover {
   color: white;
   font-size: 16px;
 }
+
+.total-gold {
+  font-size: 18px;
+  color: #fff;
+  margin-bottom: 5px;
+}
