@@ -75,6 +75,53 @@ document.getElementById('back-to-menu').addEventListener('click', () => {
   updatePlayerArmyToolbar('main-menu');
 });
 
+document.getElementById('save-army').addEventListener('click', async () => {
+  try {
+    const room = new WebsimSocket();
+    const existingData = await room.collection('player_data').getList();
+
+    // Prepare the data to save
+    const playerData = {
+      gold: gameState.playerGold,
+      army: gameState.playerUnits
+    };
+
+    if (existingData && existingData.length > 0) {
+      // Update existing record
+      await room.collection('player_data').update(existingData[0].id, playerData);
+    } else {
+      // Create new record
+      await room.collection('player_data').create(playerData);
+    }
+
+    // Show success indicator
+    const saveButton = document.getElementById('save-army');
+    const originalText = saveButton.textContent;
+    saveButton.textContent = 'Saved!';
+    saveButton.style.background = '#00b300';
+    
+    // Reset button after 1 second
+    setTimeout(() => {
+      saveButton.textContent = originalText;
+      saveButton.style.background = '';
+    }, 1000);
+
+  } catch (error) {
+    console.error('Error saving player data:', error);
+    // Show error indicator
+    const saveButton = document.getElementById('save-army');
+    const originalText = saveButton.textContent;
+    saveButton.textContent = 'Error!';
+    saveButton.style.background = '#ff0000';
+    
+    // Reset button after 1 second
+    setTimeout(() => {
+      saveButton.textContent = originalText;
+      saveButton.style.background = '';
+    }, 1000);
+  }
+});
+
 function updatePlayerArmyToolbar(phase = 'recruit') {
   const toolbarId = {
     'recruit': 'player-army-toolbar',

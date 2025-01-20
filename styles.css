@@ -55,6 +55,14 @@ button.back-button:hover {
   background: #A00000;
 }
 
+#save-army {
+  background: #006400; /* Dark green color */
+}
+
+#save-army:hover {
+  background: #008000;
+}
+
 .splash-button-container {
   margin: 40px 0;
 }
