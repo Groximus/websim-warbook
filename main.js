@@ -6,10 +6,63 @@ const gameState = new GameState();
 let battle = null;
 
 // Phase elements
+const splashScreen = document.getElementById('splash-screen');
 const mainMenu = document.getElementById('main-menu');
 const recruitPhase = document.getElementById('recruit-phase');
 const enemySelect = document.getElementById('enemy-select');
 const battlePhase = document.getElementById('battle-phase');
+
+// Add room for multiplayer state loading
+const room = new WebsimSocket();
+
+// Load player data from database
+async function loadPlayerData() {
+  try {
+    // Get player records from database
+    const playerData = await room.collection('player_data').getList();
+    
+    if (playerData && playerData.length > 0) {
+      const data = playerData[0];
+      gameState.playerGold = data.gold || 0;
+      gameState.playerUnits = data.units || [];
+    } else {
+      // Default setup for new players
+      gameState.playerGold = 0;
+      gameState.playerUnits = Array(10).fill(UNITS.human.melee); // 10 swordmen
+    }
+    
+    // Update displays
+    updateGoldDisplay();
+    updatePlayerArmyToolbar('splash');
+    
+  } catch (error) {
+    console.error('Error loading player data:', error);
+    // Set defaults if loading fails
+    gameState.playerGold = 0;
+    gameState.playerUnits = Array(10).fill(UNITS.human.melee);
+    updateGoldDisplay();
+    updatePlayerArmyToolbar('splash');
+  }
+}
+
+// Initialize splash screen
+const startButton = document.getElementById('start-button');
+startButton.setAttribute('disabled', 'true');
+
+// After 400ms, load player data
+setTimeout(loadPlayerData, 400);
+
+// After 500ms, enable the start button
+setTimeout(() => {
+  startButton.removeAttribute('disabled');
+  startButton.classList.remove('disabled-button');
+}, 500);
+
+// Start button handler
+startButton.addEventListener('click', () => {
+  splashScreen.classList.add('hidden');
+  mainMenu.classList.remove('hidden');
+});
 
 // Main menu buttons
 document.getElementById('battle-button').addEventListener('click', () => {
@@ -35,7 +88,8 @@ function updatePlayerArmyToolbar(phase = 'recruit') {
   const toolbarId = {
     'recruit': 'player-army-toolbar',
     'enemy': 'player-army-toolbar-enemy-phase',
-    'main-menu': 'player-army-toolbar-main-menu'
+    'main-menu': 'player-army-toolbar-main-menu',
+    'splash': 'player-army-toolbar-splash'
   }[phase];
   
   const toolbar = document.getElementById(toolbarId);
@@ -61,9 +115,6 @@ function updatePlayerArmyToolbar(phase = 'recruit') {
     toolbar.appendChild(unitDiv);
   });
 }
-
-// Initialize main menu army toolbar
-updatePlayerArmyToolbar('main-menu');
 
 function getUnitSprite(unitName) {
   const spriteMap = {
@@ -253,9 +304,6 @@ Actions:`;
   
   updateDisplay();
 }
-
-// Initialize gold display when the game starts
-updateGoldDisplay();
 
 function generateAIArmy() {
   const army = [];
