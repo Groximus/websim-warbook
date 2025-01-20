@@ -35,12 +35,18 @@ export class Database {
   subscribeToArmies(callback) {
     this.subscribers.add(callback);
     this.room.collection('army').subscribe(armies => {
-      const armyData = armies.map(army => ({
-        username: army.username,
-        units: army.units,
-        gold: army.gold,
-        timestamp: army.timestamp
-      }));
+      // Ensure all required fields are present and valid
+      const armyData = armies
+        .filter(army => army && army.units && Array.isArray(army.units))
+        .map(army => ({
+          username: army.username || 'Unknown User',
+          units: army.units.map(unit => ({
+            name: unit.name || 'Unknown Unit',
+            cost: unit.cost || 0
+          })),
+          gold: army.gold || 0,
+          timestamp: army.timestamp || new Date().toISOString()
+        }));
       callback(armyData);
     });
   }

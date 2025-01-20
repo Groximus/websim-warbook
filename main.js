@@ -299,7 +299,7 @@ Actions:`;
           <div class="army-username">${army.username}</div>
           <div class="army-gold">Gold: ${army.gold}</div>
           <div class="army-units">
-            ${army.units.map(unit => `
+            ${army.units.filter(unit => unit && unit.name).map(unit => `
               <div class="army-unit-entry">
                 <img src="${getUnitSprite(unit.name)}" width="32" height="32">
                 ${unit.name}
