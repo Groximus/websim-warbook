@@ -227,10 +227,10 @@ button.back-button:hover {
 }
 
 .army-username {
-  font-size: 20px;
-  font-weight: bold;
+  font-size: 24px;
   color: #fff;
-  margin-bottom: 5px;
+  margin-bottom: 10px;
+  text-align: center;
 }
 
 .army-gold {
@@ -267,6 +267,20 @@ button.back-button:hover {
   margin-bottom: 5px;
 }
 
+#online-battle-select .enemy-armies {
+  display: flex;
+  justify-content: space-around;
+  margin: 20px;
+}
+
+#online-battle-select .enemy-army {
+  background: #333;
+  border: 2px solid #444;
+  padding: 20px;
+  border-radius: 8px;
+  width: 300px;
+}
+
 #back-to-menu-button {
   padding: 10px 20px;
   font-size: 20px;
@@ -280,18 +294,4 @@ button.back-button:hover {
 
 #back-to-menu-button:hover {
   background: #555;
-}
-
-.army-username {
-  font-size: 24px;
-  color: #fff;
-  margin-bottom: 10px;
-  text-align: center;
-}
-
-#online-battle-select .enemy-army {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 15px;
 }

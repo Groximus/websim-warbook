@@ -1,15 +1,58 @@
 <html>
-...
-    <div class="menu-buttons">
-      <button id="battle-button">Battle</button>
-      <button id="online-battle-button">Online Battle</button>
-      <button id="army-builder-button">Army Builder</button>
+<head>
+  <title>InstaStrat</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <button id="hud-toggle">Show HUD: ON</button>
+  <div class="global-gold">
+    <div>Gold: <span id="global-gold-display">1000</span></div>
+    <div>Total Gold: <span id="total-gold-display">1000</span></div>
+  </div>
+  <!-- Army List Div -->
+  <div id="army-list" class="army-list"></div>
+  <div id="game">
+    <div id="main-menu" class="phase">
+      <h2>InstaStrat</h2>
+      <div class="menu-buttons">
+        <button id="battle-button">Practice Battle</button>
+        <button id="online-battle-button">Online Battle</button>
+        <button id="army-builder-button">Army Builder</button>
+      </div>
+      <div id="player-army-toolbar-main-menu" class="army-toolbar"></div>
     </div>
-...
+
+    <div id="recruit-phase" class="phase hidden">
+      <h2>Army Builder</h2>
+      <div id="recruitment-options"></div>
+      <div class="menu-buttons">
+        <button id="save-army-button">Save Army</button>
+        <button id="back-to-menu" class="back-button">Back</button>
+      </div>
+      <div id="player-army-toolbar" class="army-toolbar"></div>
+    </div>
+
+    <div id="enemy-select" class="phase hidden">
+      <h2>Choose Your Enemy</h2>
+      <div class="enemy-armies"></div>
+      <div id="player-army-toolbar-enemy-phase" class="army-toolbar"></div>
+    </div>
+
     <div id="online-battle-select" class="phase hidden">
-      <h2>Choose Your Online Enemy</h2>
+      <h2>Choose Online Opponent</h2>
       <div class="enemy-armies"></div>
       <div id="player-army-toolbar-online-phase" class="army-toolbar"></div>
     </div>
-...
-</html><script defer src="https://static.cloudflareinsights.com/beacon.min.js/v8c78df7c7c0f484497ecbca7046644da1771523124516" integrity="sha512-8DS7rgIrAmghBFwoOTujcf6D9rXvH8xm8JQ1Ja01h9QX8EzXldiszufYa4IFfKdLUKTTrnSFXLDkUEOTrZQ8Qg==" data-cf-beacon='{"version":"2024.11.0","token":"4c6229722a6346bc8eb5cb0e5eae5d41","server_timing":{"name":{"cfCacheStatus":true,"cfEdge":true,"cfExtPri":true,"cfL4":true,"cfOrigin":true,"cfSpeedBrain":true},"location_startswith":null}}' crossorigin="anonymous"></script>
+
+    <div id="battle-phase" class="phase hidden">
+      <canvas id="battlefield"></canvas>
+      <div id="player-army-toolbar-battle" class="army-toolbar"></div>
+    </div>
+  </div>
+
+  <!-- Include the WebsimSocket library -->
+  <script src="https://unpkg.com/websimsocket"></script>
+  <script type="module" src="main.js"></script>
+<script defer src="https://static.cloudflareinsights.com/beacon.min.js/v8c78df7c7c0f484497ecbca7046644da1771523124516" integrity="sha512-8DS7rgIrAmghBFwoOTujcf6D9rXvH8xm8JQ1Ja01h9QX8EzXldiszufYa4IFfKdLUKTTrnSFXLDkUEOTrZQ8Qg==" data-cf-beacon='{"version":"2024.11.0","token":"4c6229722a6346bc8eb5cb0e5eae5d41","server_timing":{"name":{"cfCacheStatus":true,"cfEdge":true,"cfExtPri":true,"cfL4":true,"cfOrigin":true,"cfSpeedBrain":true},"location_startswith":null}}' crossorigin="anonymous"></script>
+</body>
+</html>

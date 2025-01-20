@@ -42,16 +42,16 @@ document.getElementById('battle-button').addEventListener('click', () => {
   setupEnemySelection();
 });
 
-document.getElementById('online-battle-button').addEventListener('click', () => {
-  mainMenu.classList.add('hidden');
-  onlineBattleSelect.classList.remove('hidden');
-  setupOnlineBattleSelection();
-});
-
 document.getElementById('army-builder-button').addEventListener('click', () => {
   mainMenu.classList.add('hidden');
   recruitPhase.classList.remove('hidden');
   setupRecruitmentPhase();
+});
+
+document.getElementById('online-battle-button').addEventListener('click', () => {
+  mainMenu.classList.add('hidden');
+  onlineBattleSelect.classList.remove('hidden');
+  setupOnlineBattleSelection();
 });
 
 // Back button in recruitment phase
@@ -70,7 +70,7 @@ function updatePlayerArmyToolbar(phase = 'recruit') {
     'enemy': 'player-army-toolbar-enemy-phase',
     'main-menu': 'player-army-toolbar-main-menu',
     'battle': 'player-army-toolbar-battle',
-    'online': 'player-army-toolbar-online-phase'
+    'online': 'player-army-toolbar-online'
   }[phase];
   
   const toolbar = document.getElementById(toolbarId);
@@ -382,7 +382,7 @@ Actions:`;
     // Add actions info with special handling for Huge Sword
     statsText += stats.possibleActions.map(action => {
       if (action.name === 'Walk') return '';
-      
+
       let text = `\n\n${action.name} (${action.chance}% chance)`;
       if (actionDurations[action.name]) text += `\n  Duration: ${actionDurations[action.name]}s`;
       if (action.damage) text += `\n  Damage: ${action.damage}`;
@@ -390,12 +390,12 @@ Actions:`;
       if (action.effect) text += `\n  Effect: ${action.effect}`;
       if (action.chainDamage) text += `\n  Chains to nearby targets`;
       if (action.areaEffect) text += `\n  AOE attack: Hits all enemies in range`;
-      
+
       // Add special description for Huge Sword
       if (action.name === "Huge Sword") {
         text += `\n  Bonus damage:\n    +50% vs medium units\n    +100% vs big units`;
       }
-      
+
       return text;
     }).filter(text => text).join('');
 
@@ -493,31 +493,27 @@ Actions:`;
   }
 }
 
-function setupOnlineBattleSelection() {
-  const enemyArmies = document.querySelector('#online-battle-select .enemy-armies');
-  enemyArmies.innerHTML = '';
-  updatePlayerArmyToolbar('online');
-  let tooltip = null;
+function findClosestArmies() {
+  const playerArmy = armies.find(a => a.username === room.party.client.username);
+  if (!playerArmy) return [];
 
-  // Get player's total gold
-  let playerTotalGold = calculateTotalGold({
-    gold: gameState.playerGold,
-    army: gameState.playerUnits.reduce((acc, unit) => {
-      acc[unit.name] = (acc[unit.name] || 0) + 1;
-      return acc;
-    }, {})
-  });
-
-  // Sort armies by how close their total gold is to player's total gold
-  // Exclude player's own army
-  const sortedArmies = armies
-    .filter(army => army.username !== room.party.client.username)
+  const playerTotalGold = playerArmy.totalGold;
+  
+  return armies
+    .filter(a => a.username !== room.party.client.username) // Exclude player's own army
     .sort((a, b) => {
       const diffA = Math.abs(a.totalGold - playerTotalGold);
       const diffB = Math.abs(b.totalGold - playerTotalGold);
       return diffA - diffB;
     })
-    .slice(0, 3); // Take only the 3 closest armies
+    .slice(0, 3); // Get top 3 closest armies
+}
+
+function setupOnlineBattleSelection() {
+  const enemyArmies = document.querySelector('#online-battle-select .enemy-armies');
+  enemyArmies.innerHTML = '';
+  updatePlayerArmyToolbar('online');
+  let tooltip = null;
 
   function createTooltip() {
     if (!tooltip) {
@@ -529,26 +525,71 @@ function setupOnlineBattleSelection() {
   }
 
   function getUnitStatsText(unit) {
-    const unitDef = getUnitDefinition(unit);
-    if (!unitDef) return '';
-    return getUnitStatsText(unitDef); // Reuse existing function
+    const stats = unit.stats;
+    // Get action durations from Battle class
+    const actionDurations = {
+      "Slash": 2.0,
+      "Shield Bash": 2.4,
+      "Shoot": 1.6,
+      "Rage Strike": 1.8,
+      "Blood Frenzy": 3.0,
+      "Lightning Bolt": 2.2,
+      "Chain Lightning": 2.2,
+      "Swift Strike": 1.4,
+      "Nature's Fury": 2.8,
+      "Precise Shot": 1.8,
+      "Poison Arrow": 2.4,
+      "Huge Sword": 2.0
+    };
+
+    let statsText = `${unit.name}
+Level: ${unit.level}
+Size: ${stats.size}
+Movement Speed: ${stats.movementSpeed}
+Health: ${stats.baseHealth}
+Armor: ${stats.armor}
+Magic Protection: ${stats.protection}
+Attack Range: ${stats.range}
+
+Actions:`;
+
+    // Add actions info with special handling for Huge Sword
+    statsText += stats.possibleActions.map(action => {
+      if (action.name === 'Walk') return '';
+      
+      let text = `\n\n${action.name} (${action.chance}% chance)`;
+      if (actionDurations[action.name]) text += `\n  Duration: ${actionDurations[action.name]}s`;
+      if (action.damage) text += `\n  Damage: ${action.damage}`;
+      if (action.type) text += `\n  Type: ${action.type}`;
+      if (action.effect) text += `\n  Effect: ${action.effect}`;
+      if (action.chainDamage) text += `\n  Chains to nearby targets`;
+      if (action.areaEffect) text += `\n  AOE attack: Hits all enemies in range`;
+      
+      // Add special description for Huge Sword
+      if (action.name === "Huge Sword") {
+        text += `\n  Bonus damage:\n    +50% vs medium units\n    +100% vs big units`;
+      }
+      
+      return text;
+    }).filter(text => text).join('');
+
+    return statsText;
   }
 
-  function showTooltip(event, unitName) {
-    const unitDef = getUnitDefinition(unitName);
-    if (!unitDef) return;
-    
+  function showTooltip(event, unit) {
     const tooltip = createTooltip();
-    tooltip.textContent = getUnitStatsText(unitDef);
+    tooltip.textContent = getUnitStatsText(unit);
 
-    // Position logic (reuse existing positioning code)
+    // Get viewport and tooltip dimensions
     const viewportWidth = window.innerWidth;
     const viewportHeight = window.innerHeight;
     const tooltipRect = tooltip.getBoundingClientRect();
 
+    // Calculate initial position
     let left = event.pageX + 10;
     let top = event.pageY + 10;
 
+    // Adjust position if tooltip would overflow viewport
     if (left + tooltipRect.width > viewportWidth) {
       left = event.pageX - tooltipRect.width - 10;
     }
@@ -556,6 +597,7 @@ function setupOnlineBattleSelection() {
       top = event.pageY - tooltipRect.height - 10;
     }
 
+    // Ensure tooltip doesn't go off the left or top of the viewport
     left = Math.max(10, left);
     top = Math.max(10, top);
 
@@ -570,62 +612,71 @@ function setupOnlineBattleSelection() {
     }
   }
 
-  sortedArmies.forEach(armyData => {
+  // Get closest armies
+  const closestArmies = findClosestArmies();
+  
+  closestArmies.forEach(armyRecord => {
     const armyDiv = document.createElement('div');
     armyDiv.className = 'enemy-army';
     
+    // Add username
     const usernameDiv = document.createElement('div');
     usernameDiv.className = 'army-username';
-    usernameDiv.textContent = `${armyData.username}'s Army`;
+    usernameDiv.textContent = armyRecord.username;
     armyDiv.appendChild(usernameDiv);
 
+    // Add total gold
     const totalGoldDiv = document.createElement('div');
     totalGoldDiv.className = 'total-gold';
-    totalGoldDiv.textContent = `Total Gold: ${armyData.totalGold}`;
+    totalGoldDiv.textContent = `Total Gold: ${armyRecord.totalGold}`;
     armyDiv.appendChild(totalGoldDiv);
     
     // Display unit counts with sprites
-    Object.entries(armyData.army).forEach(([unitName, count]) => {
-      const unitCount = document.createElement('div');
-      unitCount.className = 'unit-count';
-      
-      unitCount.innerHTML = `
-        <img src="${getUnitSprite(unitName)}">
-        <span>x${count}</span>
-      `;
+    if (armyRecord.army) {
+      Object.entries(armyRecord.army).forEach(([unitName, count]) => {
+        const unitCount = document.createElement('div');
+        unitCount.className = 'unit-count';
+        const unitData = getUnitDefinition(unitName);
+        
+        unitCount.innerHTML = `
+          <img src="${getUnitSprite(unitName)}">
+          <span>x${count}</span>
+        `;
 
-      // Add tooltip functionality
-      const unitImage = unitCount.querySelector('img');
-      unitImage.addEventListener('mousemove', (e) => showTooltip(e, unitName));
-      unitImage.addEventListener('mouseleave', hideTooltip);
-      
-      armyDiv.appendChild(unitCount);
-    });
+        // Add tooltip functionality
+        const unitImage = unitCount.querySelector('img');
+        unitImage.addEventListener('mousemove', (e) => showTooltip(e, unitData));
+        unitImage.addEventListener('mouseleave', hideTooltip);
+        
+        armyDiv.appendChild(unitCount);
+      });
+    }
     
     const battleButton = document.createElement('button');
     battleButton.textContent = 'Battle';
     battleButton.addEventListener('click', () => {
-      // Convert the saved army format to actual unit instances
-      const enemyArmy = [];
-      Object.entries(armyData.army).forEach(([unitName, count]) => {
-        const unitDef = getUnitDefinition(unitName);
-        if (unitDef) {
+      // Convert army record format to actual units array
+      const enemyUnits = [];
+      Object.entries(armyRecord.army).forEach(([unitName, count]) => {
+        const unitDefinition = getUnitDefinition(unitName);
+        if (unitDefinition) {
           for (let i = 0; i < count; i++) {
-            enemyArmy.push({
-              ...unitDef,
+            enemyUnits.push({
+              ...unitDefinition,
               stats: {
-                ...unitDef.stats,
-                possibleActions: unitDef.stats.possibleActions.map(action => ({...action}))
+                ...unitDefinition.stats,
+                possibleActions: unitDefinition.stats.possibleActions.map(action => ({...action}))
               }
             });
           }
         }
       });
       
-      gameState.setAIArmy(enemyArmy);
+      gameState.setAIArmy(enemyUnits);
       onlineBattleSelect.classList.add('hidden');
       battlePhase.classList.remove('hidden');
       
+      // Update the battle phase toolbar
       updatePlayerArmyToolbar('battle');
       
       const canvas = document.getElementById('battlefield');
@@ -807,7 +858,6 @@ function loadArmy(army) {
   updatePlayerArmyToolbar('main-menu');
   updatePlayerArmyToolbar('recruit');
   updatePlayerArmyToolbar('enemy');
-  updatePlayerArmyToolbar('online');
 
   // If in recruitment phase, update recruitment display
   if (!recruitPhase.classList.contains('hidden')) {
