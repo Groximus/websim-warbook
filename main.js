@@ -334,6 +334,63 @@ function generateAIArmy() {
   return army;
 }
 
+function calculateTotalGold(army) {
+  let unitCost = 0;
+  if (army.army) {
+    for (const [unitName, count] of Object.entries(army.army)) {
+      const unitDefinition = getUnitDefinition(unitName);
+      if (unitDefinition) {
+        unitCost += unitDefinition.cost * count;
+      }
+    }
+  }
+  return unitCost + army.gold;
+}
+
+function startBattle(canvas) {
+  battle = new Battle(canvas, gameState, {
+    onBattleEnd: (battleResult) => {
+      // Clear units
+      gameState.activeUnits.player = [];
+      gameState.activeUnits.ai = [];
+
+      // Hide battle phase and show main menu
+      battlePhase.classList.add('hidden');
+      mainMenu.classList.remove('hidden');
+
+      // Update gold displays and army toolbars
+      updateGoldDisplay();
+      updatePlayerArmyToolbar('main-menu');
+
+      // Find and update user's army in database with new gold amount
+      const userArmy = armies.find(a => a.username === room.party.client.username);
+      if (userArmy) {
+        // Create army composition
+        const armyComposition = {};
+        gameState.playerUnits.forEach(unit => {
+          armyComposition[unit.name] = (armyComposition[unit.name] || 0) + 1;
+        });
+
+        // Calculate new total gold
+        const totalGold = calculateTotalGold({
+          gold: gameState.playerGold,
+          army: armyComposition
+        });
+
+        // Update the database
+        room.collection('army').update(userArmy.id, {
+          gold: gameState.playerGold,
+          army: armyComposition,
+          totalGold: totalGold
+        }).catch(error => {
+          console.error('Error updating army:', error);
+        });
+      }
+    }
+  });
+  battle.start();
+}
+
 function setupEnemySelection() {
   const enemyArmies = document.querySelector('.enemy-armies');
   enemyArmies.innerHTML = '';
@@ -478,13 +535,12 @@ Actions:`;
       gameState.setAIArmy(army);
       enemySelect.classList.add('hidden');
       battlePhase.classList.remove('hidden');
-      
+
       // Update the battle phase toolbar
       updatePlayerArmyToolbar('battle');
-      
+
       const canvas = document.getElementById('battlefield');
-      battle = new Battle(canvas, gameState);
-      battle.start();
+      startBattle(canvas);
     });
     
     armyDiv.appendChild(battleButton);
@@ -679,8 +735,7 @@ Actions:`;
       updatePlayerArmyToolbar('battle');
       
       const canvas = document.getElementById('battlefield');
-      battle = new Battle(canvas, gameState);
-      battle.start();
+      startBattle(canvas);
     });
     
     armyDiv.appendChild(battleButton);
@@ -800,20 +855,6 @@ function updateArmyList() {
 
     armyListDiv.appendChild(armyDiv);
   });
-}
-
-// Helper function to calculate total gold for an army
-function calculateTotalGold(army) {
-  let unitCost = 0;
-  if (army.army) {
-    for (const [unitName, count] of Object.entries(army.army)) {
-      const unitDefinition = getUnitDefinition(unitName);
-      if (unitDefinition) {
-        unitCost += unitDefinition.cost * count;
-      }
-    }
-  }
-  return unitCost + army.gold;
 }
 
 function loadArmy(army) {

@@ -1,10 +1,13 @@
 export class Battle {
-  constructor(canvas, gameState) {
+  constructor(canvas, gameState, options = {}) {
     this.canvas = canvas;
     this.ctx = canvas.getContext('2d');
     this.gameState = gameState;
     this.lastTimestamp = 0;
     
+    // Add the onBattleEnd callback function
+    this.onBattleEnd = options.onBattleEnd || function() {};
+
     // Set canvas size
     this.canvas.width = 1200;
     this.canvas.height = 600;
@@ -1005,47 +1008,18 @@ export class Battle {
     this.resultDisplay.style.display = 'block';
 
     document.getElementById('back-to-menu-button').addEventListener('click', () => {
-      // Clear units
-      this.gameState.activeUnits.player = [];
-      this.gameState.activeUnits.ai = [];
-      
+      // Hide result display
+      this.resultDisplay.style.display = 'none';
+
+      // Call the onBattleEnd callback to update the database and UI
+      this.onBattleEnd(this.battleResult);
+
       // Clean up battle elements
       this.timerDisplay.remove();
       this.resultDisplay.remove();
-      clearInterval(this.checkResultInterval);
-      
-      // Show main menu and update displays
-      document.getElementById('battle-phase').classList.add('hidden');
-      document.getElementById('main-menu').classList.remove('hidden');
-      
-      // Update all gold displays
-      updateGoldDisplay();
-      updatePlayerArmyToolbar('main-menu');
-      
-      // Find and update user's army in database with new gold amount
-      const userArmy = armies.find(a => a.username === room.party.client.username);
-      if (userArmy) {
-        // Create army composition object from current player units
-        const armyComposition = {};
-        this.gameState.activeUnits.player.forEach(unit => {
-          armyComposition[unit.name] = (armyComposition[unit.name] || 0) + 1;
-        });
 
-        // Calculate new total gold
-        const totalGold = calculateTotalGold({
-          gold: this.gameState.playerGold,
-          army: armyComposition
-        });
-
-        // Update the database with new values
-        room.collection('army').update(userArmy.id, {
-          gold: this.gameState.playerGold,
-          army: armyComposition,
-          totalGold: totalGold
-        }).catch(error => {
-          console.error('Error updating gold after battle:', error);
-        });
-      }
+      // Stop the game loop
+      this.gameOver = true;
     });
   }
 }
