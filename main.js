@@ -233,20 +233,6 @@ Actions:`;
   }
   
   updateDisplay();
-  
-  const startBattleButton = document.getElementById('start-battle');
-  if (startBattleButton) {
-    startBattleButton.addEventListener('click', () => {
-      const recruitPhase = document.getElementById('recruit-phase');
-      const enemySelect = document.getElementById('enemy-select');
-      
-      if (recruitPhase && enemySelect) {
-        recruitPhase.classList.add('hidden');
-        enemySelect.classList.remove('hidden');
-        setupEnemySelection();
-      }
-    });
-  }
 }
 
 // Initialize gold display when the game starts
@@ -370,6 +356,12 @@ Actions:`;
         tooltip.style.display = 'block';
     }
 
+    function hideTooltip() {
+        if (tooltip) {
+            tooltip.style.display = 'none';
+        }
+    }
+
     // Generate 3 different AI armies
     const armies = [];
     for (let i = 0; i < 3; i++) {
@@ -400,11 +392,7 @@ Actions:`;
             // Add tooltip functionality
             const unitImage = unitCount.querySelector('img');
             unitImage.addEventListener('mousemove', (e) => showTooltip(e, unitData));
-            unitImage.addEventListener('mouseleave', () => {
-                if (tooltip) {
-                    tooltip.style.display = 'none';
-                }
-            });
+            unitImage.addEventListener('mouseleave', hideTooltip);
             
             armyDiv.appendChild(unitCount);
         });
@@ -424,27 +412,4 @@ Actions:`;
         armyDiv.appendChild(battleButton);
         enemyArmies.appendChild(armyDiv);
     }
-}
-
-export class GameState {
-  // ...existing code...
-
-  recruitUnit(unitType) {
-    const cost = unitType.cost;
-
-    if (this.playerGold >= cost) {
-      this.playerGold -= cost;
-      updateGoldDisplay(); // Update global gold display after recruitment
-      const newUnit = {
-        ...unitType,
-        stats: {
-          ...unitType.stats,
-          possibleActions: unitType.stats.possibleActions.map(action => ({...action}))
-        }
-      };
-      this.playerUnits.push(newUnit);
-      return true;
-    }
-    return false;
-  }
 }
