@@ -367,7 +367,6 @@ function setupEnemySelection() {
       "Huge Sword": 2.0
     };
 
-    // Initial stats text remains the same
     let statsText = `${unit.name}
 Level: ${unit.level}
 Size: ${stats.size}
@@ -862,6 +861,70 @@ function loadArmy(army) {
   // If in recruitment phase, update recruitment display
   if (!recruitPhase.classList.contains('hidden')) {
     updateRecruitmentDisplay();
+  }
+}
+
+class Battle {
+  showResult() {
+    // Determine type of battle and gold reward
+    const isOnlineBattle = document.getElementById('online-battle-select').classList.contains('hidden') === false;
+    const goldReward = this.battleResult === 'win' 
+      ? (isOnlineBattle ? 20 : 10) 
+      : (isOnlineBattle ? 10 : 5);
+    
+    // Add gold to player
+    this.gameState.playerGold += goldReward;
+
+    this.resultDisplay.innerHTML = `
+      <h2>${this.battleResult === 'win' ? 'Victory!' : 'Defeat!'}</h2>
+      <p>You earned ${goldReward} gold!</p>
+      <button id="back-to-menu-button">Back to Menu</button>
+    `;
+    this.resultDisplay.style.display = 'block';
+
+    document.getElementById('back-to-menu-button').addEventListener('click', () => {
+      // Clear units
+      this.gameState.activeUnits.player = [];
+      this.gameState.activeUnits.ai = [];
+      
+      // Clean up battle elements
+      this.timerDisplay.remove();
+      this.resultDisplay.remove();
+      clearInterval(this.checkResultInterval);
+      
+      // Show main menu and update displays
+      document.getElementById('battle-phase').classList.add('hidden');
+      document.getElementById('main-menu').classList.remove('hidden');
+      
+      // Update all gold displays
+      updateGoldDisplay();
+      updatePlayerArmyToolbar('main-menu');
+      
+      // Find and update user's army in database with new gold amount
+      const userArmy = armies.find(a => a.username === room.party.client.username);
+      if (userArmy) {
+        // Create army composition object from current player units
+        const armyComposition = {};
+        gameState.playerUnits.forEach(unit => {
+          armyComposition[unit.name] = (armyComposition[unit.name] || 0) + 1;
+        });
+
+        // Calculate new total gold
+        const totalGold = calculateTotalGold({
+          gold: this.gameState.playerGold,
+          army: armyComposition
+        });
+
+        // Update the database with new values
+        room.collection('army').update(userArmy.id, {
+          gold: this.gameState.playerGold,
+          army: armyComposition,
+          totalGold: totalGold
+        }).catch(error => {
+          console.error('Error updating gold after battle:', error);
+        });
+      }
+    });
   }
 }
 
