@@ -12,65 +12,14 @@ const recruitPhase = document.getElementById('recruit-phase');
 const enemySelect = document.getElementById('enemy-select');
 const battlePhase = document.getElementById('battle-phase');
 
-// Initialize splash screen
-const startButton = document.getElementById('start-button');
-let playerDataLoaded = false;
-
-// Load player data after 400ms
-setTimeout(async () => {
-  try {
-    const room = new WebsimSocket();
-    const savedData = await room.collection('player_data').getList();
-    
-    if (savedData && savedData.length > 0) {
-      const playerData = savedData[0];
-      gameState.playerGold = playerData.gold || 0;
-      if (Array.isArray(playerData.army)) {
-        // Clear existing units and load saved ones
-        gameState.playerUnits = [];
-        playerData.army.forEach(unit => {
-          // Create a deep copy of each unit to avoid reference issues
-          const newUnit = {
-            ...unit,
-            stats: {
-              ...unit.stats,
-              possibleActions: unit.stats.possibleActions.map(action => ({...action}))
-            }
-          };
-          gameState.playerUnits.push(newUnit);
-        });
-        playerDataLoaded = true;
-        console.log('Loaded player data:', gameState.playerGold, gameState.playerUnits);
-      }
-    }
-  } catch (error) {
-    console.error('Error loading player data:', error);
-  }
-  
-  // Force update displays after loading data
-  updatePlayerArmyToolbar('splash');
-  updateGoldDisplay();
-}, 400);
-
-// Enable start button after 500ms
-setTimeout(() => {
-  startButton.disabled = false;
-}, 500);
-
-// Start button handler 
-startButton.addEventListener('click', () => {
+// Splash screen button
+document.getElementById('start-button').addEventListener('click', () => {
   splashScreen.classList.add('hidden');
   mainMenu.classList.remove('hidden');
-  
-  if (!playerDataLoaded) {
-    console.log('No saved data found, setting defaults');
-    // Set default army of 10 swordmen
-    gameState.playerGold = 0;
-    gameState.playerUnits = Array(10).fill(UNITS.human.melee);
-    updatePlayerArmyToolbar('main-menu');
-    updateGoldDisplay();
-  }
 });
+
+// Initialize splash screen army toolbar
+updatePlayerArmyToolbar('splash');
 
 // Main menu buttons
 document.getElementById('battle-button').addEventListener('click', () => {
@@ -92,65 +41,29 @@ document.getElementById('back-to-menu').addEventListener('click', () => {
   updatePlayerArmyToolbar('main-menu');
 });
 
+// Save army button in recruitment phase
 document.getElementById('save-army').addEventListener('click', async () => {
   try {
-    const room = new WebsimSocket();
-    const existingData = await room.collection('player_data').getList();
-
-    // Prepare the data to save
-    const playerData = {
-      gold: gameState.playerGold,
-      army: gameState.playerUnits.map(unit => ({
-        ...unit,
-        stats: {
-          ...unit.stats,
-          possibleActions: unit.stats.possibleActions.map(action => ({...action}))
-        }
-      }))
+    const army = {
+      units: gameState.playerUnits,
+      gold: gameState.playerGold
     };
 
-    if (existingData && existingData.length > 0) {
-      // Update existing record
-      await room.collection('player_data').update(existingData[0].id, playerData);
-    } else {
-      // Create new record
-      await room.collection('player_data').create(playerData);
-    }
-
-    // Show success indicator
-    const saveButton = document.getElementById('save-army');
-    const originalText = saveButton.textContent;
-    saveButton.textContent = 'Saved!';
-    saveButton.style.background = '#00b300';
-    
-    // Reset button after 1 second
-    setTimeout(() => {
-      saveButton.textContent = originalText;
-      saveButton.style.background = '';
-    }, 1000);
-
+    await saveArmy(army);
+    alert('Army saved successfully!');
   } catch (error) {
-    console.error('Error saving player data:', error);
-    // Show error indicator
-    const saveButton = document.getElementById('save-army');
-    const originalText = saveButton.textContent;
-    saveButton.textContent = 'Error!';
-    saveButton.style.background = '#ff0000';
-    
-    // Reset button after 1 second
-    setTimeout(() => {
-      saveButton.textContent = originalText;
-      saveButton.style.background = '';
-    }, 1000);
+    console.error('Error saving army:', error);
+    alert('Failed to save army. Please try again.');
   }
 });
 
-// Update gold display function
-function updateGoldDisplay() {
-  const goldDisplay = document.getElementById('global-gold-display');
-  if (goldDisplay) {
-    goldDisplay.textContent = gameState.playerGold || 0;
-  }
+async function saveArmy(army) {
+  const record = await room.collection('armies').create({
+    units: army.units,
+    gold: army.gold,
+    timestamp: new Date().toISOString()
+  });
+  return record;
 }
 
 function updatePlayerArmyToolbar(phase = 'recruit') {
@@ -185,6 +98,9 @@ function updatePlayerArmyToolbar(phase = 'recruit') {
   });
 }
 
+// Initialize main menu army toolbar
+updatePlayerArmyToolbar('main-menu');
+
 function getUnitSprite(unitName) {
   const spriteMap = {
     'Knight': 'swordman.webp',
@@ -198,6 +114,13 @@ function getUnitSprite(unitName) {
     'Beast Slayer': 'beastslayer.webp'
   };
   return spriteMap[unitName];
+}
+
+function updateGoldDisplay() {
+  const goldDisplay = document.getElementById('global-gold-display');
+  if (goldDisplay) {
+    goldDisplay.textContent = gameState.playerGold;
+  }
 }
 
 function setupRecruitmentPhase() {
@@ -366,6 +289,9 @@ Actions:`;
   
   updateDisplay();
 }
+
+// Initialize gold display when the game starts
+updateGoldDisplay();
 
 function generateAIArmy() {
   const army = [];

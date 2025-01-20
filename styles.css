@@ -37,14 +37,9 @@ button {
   transition: all 0.2s;
 }
 
-button:hover:not(:disabled) {
+button:hover {
   background: #444;
   transform: translateY(-2px);
-}
-
-button:disabled {
-  opacity: 0.5;
-  cursor: not-allowed;
 }
 
 button.back-button {
@@ -55,22 +50,11 @@ button.back-button:hover {
   background: #A00000;
 }
 
-#save-army {
-  background: #006400; /* Dark green color */
-}
-
-#save-army:hover {
-  background: #008000;
-}
-
-.splash-button-container {
-  margin: 40px 0;
-}
-
-#splash-screen h1 {
-  font-size: 64px;
-  margin: 100px 0;
-  text-shadow: 0 0 10px rgba(255,255,255,0.5);
+#start-button {
+  padding: 30px 60px;
+  font-size: 48px;
+  margin: 40px auto;
+  display: block;
 }
 
 #battlefield {
