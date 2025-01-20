@@ -504,24 +504,24 @@ function createArmyList() {
         const username = button.dataset.username;
         const army = await database.loadSpecificArmy(username);
         if (army) {
-          // Update gameState with loaded army data
+          // Reset current army and gold
+          gameState.playerUnits = [];
           gameState.playerGold = army.gold;
-          gameState.playerUnits = army.units.map(unitData => {
-            const allUnits = Object.values(UNITS).flatMap(faction => Object.values(faction));
-            return allUnits.find(unit => unit.name === unitData.name);
-          }).filter(unit => unit);
           
-          // Update gold display
+          // Reconstruct the army by loading each unit
+          const allUnits = Object.values(UNITS).flatMap(faction => Object.values(faction));
+          army.units.forEach(unitData => {
+            const unitTemplate = allUnits.find(unit => unit.name === unitData.name);
+            if (unitTemplate) {
+              gameState.playerUnits.push({...unitTemplate});
+            }
+          });
+          
           updateGoldDisplay();
-          
-          // Update army toolbar in all phases
-          updatePlayerArmyToolbar('main-menu');
-          updatePlayerArmyToolbar('recruit');
-          updatePlayerArmyToolbar('enemy');
+          updatePlayerArmyToolbar();
           
           // If in recruitment phase, update display
-          const recruitmentOptions = document.getElementById('recruitment-options');
-          if (recruitmentOptions && !recruitmentOptions.classList.contains('hidden')) {
+          if (document.getElementById('recruitment-options')) {
             setupRecruitmentPhase();
           }
           
