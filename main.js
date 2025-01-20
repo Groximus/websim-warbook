@@ -1,23 +1,51 @@
 import { GameState } from './gameState.js';
 import { Battle } from './battle.js';
 import { UNITS } from './units.js';
+const room = new WebsimSocket();
+
+async function saveArmy() {
+  try {
+    const army = {
+      units: gameState.playerUnits,
+      gold: gameState.playerGold
+    };
+    await room.collection('army').create({
+      army: army
+    });
+    console.log('Army saved successfully');
+  } catch (error) {
+    console.error('Error saving army:', error);
+  }
+}
+
+async function loadArmy() {
+  try {
+    // Get the most recent army for the current user
+    const armies = room.collection('army').getList();
+    if (armies && armies.length > 0) {
+      // Get the most recent army (first in the list)
+      const latestArmy = armies[0].army;
+      // Update game state with saved army
+      gameState.playerUnits = latestArmy.units;
+      gameState.playerGold = latestArmy.gold;
+      // Update displays
+      updateGoldDisplay();
+      updatePlayerArmyToolbar();
+    }
+  } catch (error) {
+    console.error('Error loading army:', error);
+  }
+}
 
 const gameState = new GameState();
+loadArmy();
 let battle = null;
 
 // Phase elements
-const splashScreen = document.getElementById('splash-screen');
 const mainMenu = document.getElementById('main-menu');
 const recruitPhase = document.getElementById('recruit-phase');
 const enemySelect = document.getElementById('enemy-select');
 const battlePhase = document.getElementById('battle-phase');
-
-// Splash screen button
-document.getElementById('start-button').addEventListener('click', () => {
-  splashScreen.classList.add('hidden');
-  mainMenu.classList.remove('hidden');
-  updatePlayerArmyToolbar('main-menu');
-});
 
 // Main menu buttons
 document.getElementById('battle-button').addEventListener('click', () => {
@@ -39,29 +67,8 @@ document.getElementById('back-to-menu').addEventListener('click', () => {
   updatePlayerArmyToolbar('main-menu');
 });
 
-// Save army button
-document.getElementById('save-army').addEventListener('click', async () => {
-  try {
-    await saveArmy();
-    alert('Army saved successfully!');
-  } catch (error) {
-    console.error('Error saving army:', error);
-    alert('Failed to save army. Please try again.');
-  }
-});
-
-async function saveArmy() {
-  const armyData = {
-    units: gameState.playerUnits,
-    gold: gameState.playerGold
-  };
-
-  await room.collection('armies').create(armyData);
-}
-
 function updatePlayerArmyToolbar(phase = 'recruit') {
   const toolbarId = {
-    'splash': 'player-army-toolbar-splash',
     'recruit': 'player-army-toolbar',
     'enemy': 'player-army-toolbar-enemy-phase',
     'main-menu': 'player-army-toolbar-main-menu'
@@ -91,8 +98,8 @@ function updatePlayerArmyToolbar(phase = 'recruit') {
   });
 }
 
-// Initialize splash screen army toolbar
-updatePlayerArmyToolbar('splash');
+// Initialize main menu army toolbar
+updatePlayerArmyToolbar('main-menu');
 
 function getUnitSprite(unitName) {
   const spriteMap = {
@@ -281,6 +288,15 @@ Actions:`;
   }
   
   updateDisplay();
+
+  // Add save button to menu buttons div
+  const menuButtons = document.querySelector('#recruit-phase .menu-buttons');
+  
+  const saveButton = document.createElement('button');
+  saveButton.textContent = 'Save Army';
+  saveButton.addEventListener('click', saveArmy);
+  
+  menuButtons.appendChild(saveButton);
 }
 
 // Initialize gold display when the game starts
