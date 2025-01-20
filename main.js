@@ -467,33 +467,6 @@ Actions:`;
       
       const canvas = document.getElementById('battlefield');
       battle = new Battle(canvas, gameState);
-      
-      // Add game end handler
-      battle.onGameEnd = () => {
-        const armyComposition = {};
-        gameState.playerUnits.forEach(unit => {
-          armyComposition[unit.name] = (armyComposition[unit.name] || 0) + 1;
-        });
-
-        // Save current army state
-        const ownArmy = armies.find(a => a.username === room.party.client.username);
-        if (ownArmy) {
-          room.collection('army').update(ownArmy.id, {
-            gold: gameState.playerGold,
-            army: armyComposition
-          }).catch(console.error);
-        } else {
-          room.collection('army').create({
-            gold: gameState.playerGold,
-            army: armyComposition
-          }).catch(console.error);
-        }
-        
-        // Update displays
-        updatePlayerArmyToolbar('main-menu');
-        updateGoldDisplay();
-      };
-      
       battle.start();
     });
     

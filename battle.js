@@ -134,11 +134,10 @@ export class Battle {
     // Setup HUD toggle
     this.setupHUDToggle();
 
-    // Add timer state
+    // Add timer and game state properties
     this.timer = 0;
-    this.gameEnded = false;
-    this.lastGameStateCheck = 0;
-    this.onGameEnd = null; // Callback for game end
+    this.gameOver = false;
+    this.checkConditionsInterval = null;
   }
 
   setupHUDToggle() {
@@ -152,6 +151,7 @@ export class Battle {
   start() {
     this.gameState.prepareSpawnQueues();
     this.scheduleSpawns();
+    this.startTimer();
     this.animate();
   }
 
@@ -193,6 +193,66 @@ export class Battle {
     this.gameState.activeUnits[side].push(spawnedUnit);
   }
 
+  startTimer() {
+    this.timer = 0;
+    this.checkConditionsInterval = setInterval(() => {
+      this.timer++;
+      if (this.timer >= 5) {
+        this.checkWinLoseConditions();
+      }
+    }, 1000);
+  }
+
+  checkWinLoseConditions() {
+    if (this.gameOver) return;
+
+    const playerUnits = this.gameState.activeUnits.player.length;
+    const aiUnits = this.gameState.activeUnits.ai.length;
+
+    if (playerUnits === 0 || aiUnits === 0) {
+      this.gameOver = true;
+      clearInterval(this.checkConditionsInterval);
+      
+      // Create the result message container
+      const resultDiv = document.createElement('div');
+      resultDiv.style.position = 'fixed';
+      resultDiv.style.top = '50%';
+      resultDiv.style.left = '50%';
+      resultDiv.style.transform = 'translate(-50%, -50%)';
+      resultDiv.style.background = 'rgba(0, 0, 0, 0.9)';
+      resultDiv.style.padding = '20px';
+      resultDiv.style.borderRadius = '10px';
+      resultDiv.style.textAlign = 'center';
+      resultDiv.style.zIndex = '1000';
+
+      // Add the message
+      const message = document.createElement('h2');
+      message.style.color = '#fff';
+      message.style.marginBottom = '20px';
+      message.textContent = playerUnits === 0 ? 'You Lost!' : 'You Won!';
+      resultDiv.appendChild(message);
+
+      // Add the back button
+      const backButton = document.createElement('button');
+      backButton.textContent = 'Back to Menu';
+      backButton.addEventListener('click', () => {
+        // Clear all units
+        this.gameState.activeUnits.player = [];
+        this.gameState.activeUnits.ai = [];
+        
+        // Hide battle phase and show menu
+        document.getElementById('battle-phase').classList.add('hidden');
+        document.getElementById('main-menu').classList.remove('hidden');
+        
+        // Remove the result div
+        document.body.removeChild(resultDiv);
+      });
+      resultDiv.appendChild(backButton);
+
+      document.body.appendChild(resultDiv);
+    }
+  }
+
   animate(timestamp) {
     const deltaTime = (timestamp - this.lastTimestamp) / 1000;
     this.lastTimestamp = timestamp;
@@ -204,78 +264,11 @@ export class Battle {
   }
 
   update(deltaTime) {
-    if (this.gameEnded) return;
-
-    // Update timer
-    this.timer += deltaTime;
-
-    // Update units
     for (const side of ['player', 'ai']) {
       for (const unit of this.gameState.activeUnits[side]) {
         this.updateUnit(unit, deltaTime);
       }
     }
-
-    // Check win/lose conditions every second after 5 seconds
-    if (this.timer >= 5 && (this.timer - this.lastGameStateCheck) >= 1) {
-      this.lastGameStateCheck = this.timer;
-      this.checkGameState();
-    }
-  }
-
-  checkGameState() {
-    if (this.gameState.activeUnits.player.length === 0) {
-      this.endGame('lose');
-    } else if (this.gameState.activeUnits.ai.length === 0) {
-      this.endGame('win');
-    }
-  }
-
-  endGame(result) {
-    if (this.gameEnded) return;
-    
-    this.gameEnded = true;
-    
-    // Create end game message and button
-    const endGameDiv = document.createElement('div');
-    endGameDiv.style.position = 'fixed';
-    endGameDiv.style.top = '50%';
-    endGameDiv.style.left = '50%';
-    endGameDiv.style.transform = 'translate(-50%, -50%)';
-    endGameDiv.style.background = 'rgba(0, 0, 0, 0.9)';
-    endGameDiv.style.padding = '20px';
-    endGameDiv.style.borderRadius = '10px';
-    endGameDiv.style.textAlign = 'center';
-    endGameDiv.style.zIndex = '1000';
-
-    const message = document.createElement('h2');
-    message.style.color = '#fff';
-    message.style.marginBottom = '20px';
-    message.textContent = result === 'win' ? 'Victory!' : 'Defeat!';
-    endGameDiv.appendChild(message);
-
-    const button = document.createElement('button');
-    button.textContent = 'Back to Menu';
-    button.addEventListener('click', () => {
-      // Hide battle phase
-      document.getElementById('battle-phase').classList.add('hidden');
-      // Show main menu
-      document.getElementById('main-menu').classList.remove('hidden');
-      // Remove end game message
-      endGameDiv.remove();
-      // Clear units
-      this.gameState.activeUnits.player = [];
-      this.gameState.activeUnits.ai = [];
-    });
-    endGameDiv.appendChild(button);
-    document.body.appendChild(endGameDiv);
-
-    // Wait 100ms then save the army state
-    setTimeout(() => {
-      if (this.onGameEnd) {
-        this.onGameEnd();
-      }
-    }, 100);
   }
 
   updateUnit(unit, deltaTime) {
@@ -697,7 +690,7 @@ export class Battle {
     this.ctx.fillStyle = '#fff';
     this.ctx.font = '24px Arial';
     this.ctx.textAlign = 'center';
-    this.ctx.fillText(Math.floor(this.timer) + 's', this.canvas.width / 2, 30);
+    this.ctx.fillText(`Time: ${this.timer}s`, this.canvas.width / 2, 30);
 
     // Collect all units into a single array and sort them by Y position
     let allUnits = [
