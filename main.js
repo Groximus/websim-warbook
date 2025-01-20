@@ -491,6 +491,16 @@ function saveArmy() {
     armyComposition[unit.name] = (armyComposition[unit.name] || 0) + 1;
   });
 
+  // Calculate total gold
+  let unitCost = 0;
+  for (const [unitName, count] of Object.entries(armyComposition)) {
+    const unitDefinition = getUnitDefinition(unitName);
+    if (unitDefinition) {
+      unitCost += unitDefinition.cost * count;
+    }
+  }
+  const totalGold = gameState.playerGold + unitCost;
+
   // Find existing army record
   const ownArmy = armies.find(a => a.username === room.party.client.username);
 
@@ -498,7 +508,8 @@ function saveArmy() {
     // Update existing army record
     room.collection('army').update(ownArmy.id, {
       gold: gameState.playerGold,
-      army: armyComposition
+      army: armyComposition,
+      totalGold: totalGold
     }).then(() => {
       alert('Army updated successfully!');
     }).catch((error) => {
@@ -509,7 +520,8 @@ function saveArmy() {
     // Create new army record
     room.collection('army').create({
       gold: gameState.playerGold,
-      army: armyComposition
+      army: armyComposition,
+      totalGold: totalGold
     }).then(() => {
       alert('Army saved successfully!');
     }).catch((error) => {
@@ -517,6 +529,88 @@ function saveArmy() {
       alert('Failed to save army.');
     });
   }
+}
+
+function updateArmyList() {
+  const armyListDiv = document.getElementById('army-list');
+  if (!armyListDiv) return;
+
+  armyListDiv.innerHTML = '<h3>Saved Armies</h3>';
+
+  armies.forEach(army => {
+    const armyDiv = document.createElement('div');
+    armyDiv.className = 'army-entry';
+
+    const usernameDiv = document.createElement('div');
+    usernameDiv.className = 'army-username';
+    usernameDiv.textContent = army.username;
+
+    const goldDiv = document.createElement('div');
+    goldDiv.className = 'army-gold';
+    goldDiv.textContent = `Gold: ${army.gold}`;
+
+    const totalGoldDiv = document.createElement('div');
+    totalGoldDiv.className = 'total-gold';
+    // Use stored total gold if available, otherwise calculate it
+    const totalGold = army.totalGold || calculateTotalGold(army);
+    totalGoldDiv.textContent = `Total Gold: ${totalGold}`;
+
+    const armyUnitsDiv = document.createElement('div');
+    armyUnitsDiv.className = 'army-units';
+
+    if (army.army && Object.keys(army.army).length > 0) {
+      Object.entries(army.army).forEach(([unitName, count]) => {
+        const unitDiv = document.createElement('div');
+        unitDiv.className = 'army-unit';
+
+        const img = document.createElement('img');
+        img.src = getUnitSprite(unitName);
+
+        const countSpan = document.createElement('span');
+        countSpan.textContent = `x${count}`;
+
+        unitDiv.appendChild(img);
+        unitDiv.appendChild(countSpan);
+        armyUnitsDiv.appendChild(unitDiv);
+      });
+    } else {
+      const noUnitsDiv = document.createElement('div');
+      noUnitsDiv.className = 'no-units';
+      noUnitsDiv.textContent = 'No units saved';
+      armyUnitsDiv.appendChild(noUnitsDiv);
+    }
+
+    armyDiv.appendChild(usernameDiv);
+    armyDiv.appendChild(goldDiv);
+    armyDiv.appendChild(totalGoldDiv);
+    armyDiv.appendChild(armyUnitsDiv);
+
+    if (army.username === room.party.client.username) {
+      const loadButton = document.createElement('button');
+      loadButton.textContent = 'Load';
+      loadButton.addEventListener('click', () => {
+        loadArmy(army);
+      });
+
+      armyDiv.appendChild(loadButton);
+    }
+
+    armyListDiv.appendChild(armyDiv);
+  });
+}
+
+// Helper function to calculate total gold for an army
+function calculateTotalGold(army) {
+  let unitCost = 0;
+  if (army.army) {
+    for (const [unitName, count] of Object.entries(army.army)) {
+      const unitDefinition = getUnitDefinition(unitName);
+      if (unitDefinition) {
+        unitCost += unitDefinition.cost * count;
+      }
+    }
+  }
+  return unitCost + army.gold;
 }
 
 function loadArmy(army) {
@@ -565,81 +659,6 @@ function loadArmy(army) {
   if (!recruitPhase.classList.contains('hidden')) {
     updateRecruitmentDisplay();
   }
-}
-
-function updateArmyList() {
-  const armyListDiv = document.getElementById('army-list');
-  if (!armyListDiv) return;
-
-  armyListDiv.innerHTML = '<h3>Saved Armies</h3>';
-
-  armies.forEach(army => {
-    const armyDiv = document.createElement('div');
-    armyDiv.className = 'army-entry';
-
-    const usernameDiv = document.createElement('div');
-    usernameDiv.className = 'army-username';
-    usernameDiv.textContent = army.username;
-
-    const goldDiv = document.createElement('div');
-    goldDiv.className = 'army-gold';
-    goldDiv.textContent = `Gold: ${army.gold}`;
-
-    let unitCost = 0;
-
-    const armyUnitsDiv = document.createElement('div');
-    armyUnitsDiv.className = 'army-units';
-
-    if (army.army && Object.keys(army.army).length > 0) {
-      Object.entries(army.army).forEach(([unitName, count]) => {
-        const unitDiv = document.createElement('div');
-        unitDiv.className = 'army-unit';
-
-        const img = document.createElement('img');
-        img.src = getUnitSprite(unitName);
-
-        const countSpan = document.createElement('span');
-        countSpan.textContent = `x${count}`;
-
-        unitDiv.appendChild(img);
-        unitDiv.appendChild(countSpan);
-        armyUnitsDiv.appendChild(unitDiv);
-
-        const unitDefinition = getUnitDefinition(unitName);
-        if (unitDefinition) {
-          unitCost += unitDefinition.cost * count;
-        }
-      });
-    } else {
-      const noUnitsDiv = document.createElement('div');
-      noUnitsDiv.className = 'no-units';
-      noUnitsDiv.textContent = 'No units saved';
-      armyUnitsDiv.appendChild(noUnitsDiv);
-    }
-
-    const totalGold = unitCost + army.gold;
-
-    const totalGoldDiv = document.createElement('div');
-    totalGoldDiv.className = 'total-gold';
-    totalGoldDiv.textContent = `Total Gold: ${totalGold}`;
-
-    armyDiv.appendChild(usernameDiv);
-    armyDiv.appendChild(goldDiv);
-    armyDiv.appendChild(totalGoldDiv);
-    armyDiv.appendChild(armyUnitsDiv);
-
-    if (army.username === room.party.client.username) {
-      const loadButton = document.createElement('button');
-      loadButton.textContent = 'Load';
-      loadButton.addEventListener('click', () => {
-        loadArmy(army);
-      });
-
-      armyDiv.appendChild(loadButton);
-    }
-
-    armyListDiv.appendChild(armyDiv);
-  });
 }
 
 // Initialize gold display when the game starts
