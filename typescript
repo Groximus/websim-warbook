@@ -1,5 +1,0 @@
-interface ArmyData {
-  username: string;
-  units: Unit[];
-  gold: number;
-}
