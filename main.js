@@ -504,22 +504,13 @@ function createArmyList() {
         const username = button.dataset.username;
         const army = await database.loadSpecificArmy(username);
         if (army) {
-          gameState.playerGold = army.gold;
-          gameState.playerUnits = army.units.map(unitData => {
-            const allUnits = Object.values(UNITS).flatMap(faction => Object.values(faction));
-            return allUnits.find(unit => unit.name === unitData.name);
-          }).filter(unit => unit);
-          
+          // Add the army's gold to the player's global gold
+          gameState.playerGold += army.gold;
+
+          // Update the gold display
           updateGoldDisplay();
-          updatePlayerArmyToolbar();
-          
-          // If in recruitment phase, update display
-          const recruitmentOptions = document.getElementById('recruitment-options');
-          if (recruitmentOptions && document.getElementById('recruit-phase').classList.contains('hidden') === false) {
-            setupRecruitmentPhase();
-          }
-          
-          alert('Army loaded successfully!');
+
+          alert(`Added ${army.gold} gold to your global gold! Your new total is ${gameState.playerGold} gold.`);
         }
       });
     });
