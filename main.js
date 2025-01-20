@@ -42,48 +42,29 @@ document.getElementById('back-to-menu').addEventListener('click', () => {
 // Save army button
 document.getElementById('save-army').addEventListener('click', async () => {
   try {
-    const armyData = {
-      units: gameState.playerUnits.map(unit => ({
-        name: unit.name,
-        cost: unit.cost,
-        level: unit.level
-      })),
-      gold: gameState.playerGold
-    };
-
-    await window.websim.collection('armies').create(armyData);
-    
-    // Show success message
-    const button = document.getElementById('save-army');
-    const originalText = button.textContent;
-    button.textContent = 'Saved!';
-    button.style.background = '#45a049';
-    
-    setTimeout(() => {
-      button.textContent = originalText;
-      button.style.background = '';
-    }, 2000);
+    await saveArmy();
+    alert('Army saved successfully!');
   } catch (error) {
     console.error('Error saving army:', error);
-    // Show error message
-    const button = document.getElementById('save-army');
-    const originalText = button.textContent;
-    button.textContent = 'Error!';
-    button.style.background = '#ff0000';
-    
-    setTimeout(() => {
-      button.textContent = originalText;
-      button.style.background = '';
-    }, 2000);
+    alert('Failed to save army. Please try again.');
   }
 });
 
+async function saveArmy() {
+  const armyData = {
+    units: gameState.playerUnits,
+    gold: gameState.playerGold
+  };
+
+  await room.collection('armies').create(armyData);
+}
+
 function updatePlayerArmyToolbar(phase = 'recruit') {
   const toolbarId = {
+    'splash': 'player-army-toolbar-splash',
     'recruit': 'player-army-toolbar',
     'enemy': 'player-army-toolbar-enemy-phase',
-    'main-menu': 'player-army-toolbar-main-menu',
-    'splash': 'player-army-toolbar-splash'
+    'main-menu': 'player-army-toolbar-main-menu'
   }[phase];
   
   const toolbar = document.getElementById(toolbarId);
