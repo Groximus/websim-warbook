@@ -266,3 +266,18 @@ button.back-button:hover {
   color: #fff;
   margin-bottom: 5px;
 }
+
+#back-to-menu-button {
+  padding: 10px 20px;
+  font-size: 20px;
+  margin-top: 20px;
+  cursor: pointer;
+  background: #444;
+  color: #fff;
+  border: 1px solid #666;
+  border-radius: 4px;
+}
+
+#back-to-menu-button:hover {
+  background: #555;
+}

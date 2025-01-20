@@ -134,10 +134,41 @@ export class Battle {
     // Setup HUD toggle
     this.setupHUDToggle();
 
-    // Add timer and game state properties
+    // Add timer and game state tracking
     this.timer = 0;
     this.gameOver = false;
-    this.checkConditionsInterval = null;
+    this.battleResult = null;
+    this.checkResultInterval = null;
+
+    // Create timer display
+    this.timerDisplay = document.createElement('div');
+    this.timerDisplay.style.cssText = `
+      position: fixed;
+      top: 80px;
+      right: 20px;
+      font-size: 24px;
+      background: rgba(0, 0, 0, 0.8);
+      padding: 10px 20px;
+      border-radius: 8px;
+      z-index: 1001;
+    `;
+    document.body.appendChild(this.timerDisplay);
+
+    // Create result display
+    this.resultDisplay = document.createElement('div');
+    this.resultDisplay.style.cssText = `
+      position: fixed;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      background: rgba(0, 0, 0, 0.9);
+      padding: 20px;
+      border-radius: 8px;
+      text-align: center;
+      display: none;
+      z-index: 1002;
+    `;
+    document.body.appendChild(this.resultDisplay);
   }
 
   setupHUDToggle() {
@@ -151,8 +182,10 @@ export class Battle {
   start() {
     this.gameState.prepareSpawnQueues();
     this.scheduleSpawns();
-    this.startTimer();
     this.animate();
+    
+    // Start the game result check interval
+    this.checkResultInterval = setInterval(() => this.checkGameResult(), 1000);
   }
 
   scheduleSpawns() {
@@ -193,74 +226,20 @@ export class Battle {
     this.gameState.activeUnits[side].push(spawnedUnit);
   }
 
-  startTimer() {
-    this.timer = 0;
-    this.checkConditionsInterval = setInterval(() => {
-      this.timer++;
-      if (this.timer >= 5) {
-        this.checkWinLoseConditions();
-      }
-    }, 1000);
-  }
-
-  checkWinLoseConditions() {
-    if (this.gameOver) return;
-
-    const playerUnits = this.gameState.activeUnits.player.length;
-    const aiUnits = this.gameState.activeUnits.ai.length;
-
-    if (playerUnits === 0 || aiUnits === 0) {
-      this.gameOver = true;
-      clearInterval(this.checkConditionsInterval);
-      
-      // Create the result message container
-      const resultDiv = document.createElement('div');
-      resultDiv.style.position = 'fixed';
-      resultDiv.style.top = '50%';
-      resultDiv.style.left = '50%';
-      resultDiv.style.transform = 'translate(-50%, -50%)';
-      resultDiv.style.background = 'rgba(0, 0, 0, 0.9)';
-      resultDiv.style.padding = '20px';
-      resultDiv.style.borderRadius = '10px';
-      resultDiv.style.textAlign = 'center';
-      resultDiv.style.zIndex = '1000';
-
-      // Add the message
-      const message = document.createElement('h2');
-      message.style.color = '#fff';
-      message.style.marginBottom = '20px';
-      message.textContent = playerUnits === 0 ? 'You Lost!' : 'You Won!';
-      resultDiv.appendChild(message);
-
-      // Add the back button
-      const backButton = document.createElement('button');
-      backButton.textContent = 'Back to Menu';
-      backButton.addEventListener('click', () => {
-        // Clear all units
-        this.gameState.activeUnits.player = [];
-        this.gameState.activeUnits.ai = [];
-        
-        // Hide battle phase and show menu
-        document.getElementById('battle-phase').classList.add('hidden');
-        document.getElementById('main-menu').classList.remove('hidden');
-        
-        // Remove the result div
-        document.body.removeChild(resultDiv);
-      });
-      resultDiv.appendChild(backButton);
-
-      document.body.appendChild(resultDiv);
-    }
-  }
-
   animate(timestamp) {
-    const deltaTime = (timestamp - this.lastTimestamp) / 1000;
-    this.lastTimestamp = timestamp;
+    if (!this.gameOver) {
+      const deltaTime = (timestamp - this.lastTimestamp) / 1000;
+      this.lastTimestamp = timestamp;
 
-    this.update(deltaTime);
-    this.render();
+      // Update timer
+      this.timer += deltaTime;
+      this.timerDisplay.textContent = `Time: ${Math.floor(this.timer)}s`;
 
-    requestAnimationFrame((ts) => this.animate(ts));
+      this.update(deltaTime);
+      this.render();
+
+      requestAnimationFrame((ts) => this.animate(ts));
+    }
   }
 
   update(deltaTime) {
@@ -686,12 +665,6 @@ export class Battle {
   render() {
     this.ctx.clearRect(0, 0, this.canvas.width, this.canvas.height);
 
-    // Draw timer
-    this.ctx.fillStyle = '#fff';
-    this.ctx.font = '24px Arial';
-    this.ctx.textAlign = 'center';
-    this.ctx.fillText(`Time: ${this.timer}s`, this.canvas.width / 2, 30);
-
     // Collect all units into a single array and sort them by Y position
     let allUnits = [
       ...this.gameState.activeUnits.player,
@@ -998,5 +971,42 @@ export class Battle {
         this.ctx.globalAlpha = 1;
       }
     }
+  }
+
+  checkGameResult() {
+    if (this.timer < 5 || this.gameOver) return;
+
+    const playerUnits = this.gameState.activeUnits.player.length;
+    const aiUnits = this.gameState.activeUnits.ai.length;
+
+    if (playerUnits === 0 || aiUnits === 0) {
+      this.gameOver = true;
+      this.battleResult = playerUnits > 0 ? 'win' : 'lose';
+      this.showResult();
+      clearInterval(this.checkResultInterval);
+    }
+  }
+
+  showResult() {
+    this.resultDisplay.innerHTML = `
+      <h2>${this.battleResult === 'win' ? 'Victory!' : 'Defeat!'}</h2>
+      <button id="back-to-menu-button">Back to Menu</button>
+    `;
+    this.resultDisplay.style.display = 'block';
+
+    document.getElementById('back-to-menu-button').addEventListener('click', () => {
+      // Clear units
+      this.gameState.activeUnits.player = [];
+      this.gameState.activeUnits.ai = [];
+      
+      // Clean up battle elements
+      this.timerDisplay.remove();
+      this.resultDisplay.remove();
+      clearInterval(this.checkResultInterval);
+      
+      // Show main menu
+      document.getElementById('battle-phase').classList.add('hidden');
+      document.getElementById('main-menu').classList.remove('hidden');
+    });
   }
 }
