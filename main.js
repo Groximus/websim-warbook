@@ -41,7 +41,7 @@ function updatePlayerArmyToolbar(phase = 'recruit') {
   }[phase];
   
   const toolbar = document.getElementById(toolbarId);
-  toolbar.innerHTML =('');
+  toolbar.innerHTML = '';
 
   const unitCounts = {};
   gameState.playerUnits.forEach(unit => {
@@ -504,20 +504,24 @@ function createArmyList() {
         const username = button.dataset.username;
         const army = await database.loadSpecificArmy(username);
         if (army) {
+          // Update gameState with loaded army data
           gameState.playerGold = army.gold;
           gameState.playerUnits = army.units.map(unitData => {
             const allUnits = Object.values(UNITS).flatMap(faction => Object.values(faction));
             return allUnits.find(unit => unit.name === unitData.name);
           }).filter(unit => unit);
           
-          // Update gold display and army toolbar for all phases
+          // Update gold display
           updateGoldDisplay();
+          
+          // Update army toolbar in all phases
           updatePlayerArmyToolbar('main-menu');
           updatePlayerArmyToolbar('recruit');
           updatePlayerArmyToolbar('enemy');
           
           // If in recruitment phase, update display
-          if (document.getElementById('recruitment-options')) {
+          const recruitmentOptions = document.getElementById('recruitment-options');
+          if (recruitmentOptions && !recruitmentOptions.classList.contains('hidden')) {
             setupRecruitmentPhase();
           }
           
