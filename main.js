@@ -24,37 +24,33 @@ setTimeout(async () => {
     
     if (savedData && savedData.length > 0) {
       const playerData = savedData[0];
-      // Ensure the data has the expected structure
-      if (playerData && playerData.gold !== undefined && Array.isArray(playerData.army)) {
-        gameState.playerGold = playerData.gold;
-        gameState.playerUnits = playerData.army;
-        console.log('Loaded data:', { gold: playerData.gold, armySize: playerData.army.length });
+      gameState.playerGold = playerData.gold || 0;
+      if (Array.isArray(playerData.army)) {
+        // Clear existing units and load saved ones
+        gameState.playerUnits = [];
+        playerData.army.forEach(unit => {
+          // Create a deep copy of each unit to avoid reference issues
+          const newUnit = {
+            ...unit,
+            stats: {
+              ...unit.stats,
+              possibleActions: unit.stats.possibleActions.map(action => ({...action}))
+            }
+          };
+          gameState.playerUnits.push(newUnit);
+        });
         playerDataLoaded = true;
-        
-        // Update displays immediately after loading
-        updatePlayerArmyToolbar('splash');
-        updateGoldDisplay();
-      } else {
-        console.warn('Invalid data structure in saved data');
-        setDefaultArmy();
+        console.log('Loaded player data:', gameState.playerGold, gameState.playerUnits);
       }
-    } else {
-      console.log('No saved data found');
-      setDefaultArmy();
     }
   } catch (error) {
     console.error('Error loading player data:', error);
-    setDefaultArmy();
   }
-}, 400);
-
-function setDefaultArmy() {
-  gameState.playerGold = 0;
-  gameState.playerUnits = Array(10).fill(UNITS.human.melee);
-  playerDataLoaded = false;
+  
+  // Force update displays after loading data
   updatePlayerArmyToolbar('splash');
   updateGoldDisplay();
-}
+}, 400);
 
 // Enable start button after 500ms
 setTimeout(() => {
@@ -67,9 +63,13 @@ startButton.addEventListener('click', () => {
   mainMenu.classList.remove('hidden');
   
   if (!playerDataLoaded) {
-    setDefaultArmy();
+    console.log('No saved data found, setting defaults');
+    // Set default army of 10 swordmen
+    gameState.playerGold = 0;
+    gameState.playerUnits = Array(10).fill(UNITS.human.melee);
+    updatePlayerArmyToolbar('main-menu');
+    updateGoldDisplay();
   }
-  updatePlayerArmyToolbar('main-menu');
 });
 
 // Main menu buttons
@@ -100,7 +100,13 @@ document.getElementById('save-army').addEventListener('click', async () => {
     // Prepare the data to save
     const playerData = {
       gold: gameState.playerGold,
-      army: gameState.playerUnits
+      army: gameState.playerUnits.map(unit => ({
+        ...unit,
+        stats: {
+          ...unit.stats,
+          possibleActions: unit.stats.possibleActions.map(action => ({...action}))
+        }
+      }))
     };
 
     if (existingData && existingData.length > 0) {
@@ -139,6 +145,14 @@ document.getElementById('save-army').addEventListener('click', async () => {
   }
 });
 
+// Update gold display function
+function updateGoldDisplay() {
+  const goldDisplay = document.getElementById('global-gold-display');
+  if (goldDisplay) {
+    goldDisplay.textContent = gameState.playerGold || 0;
+  }
+}
+
 function updatePlayerArmyToolbar(phase = 'recruit') {
   const toolbarId = {
     'recruit': 'player-army-toolbar',
@@ -169,14 +183,6 @@ function updatePlayerArmyToolbar(phase = 'recruit') {
     unitDiv.appendChild(countSpan);
     toolbar.appendChild(unitDiv);
   });
-}
-
-// Initialize gold display when the game starts
-function updateGoldDisplay() {
-  const goldDisplay = document.getElementById('global-gold-display');
-  if (goldDisplay) {
-    goldDisplay.textContent = gameState.playerGold;
-  }
 }
 
 function getUnitSprite(unitName) {
