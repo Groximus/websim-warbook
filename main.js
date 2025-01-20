@@ -16,10 +16,8 @@ const battlePhase = document.getElementById('battle-phase');
 document.getElementById('start-button').addEventListener('click', () => {
   splashScreen.classList.add('hidden');
   mainMenu.classList.remove('hidden');
+  updatePlayerArmyToolbar('main-menu');
 });
-
-// Initialize splash screen army toolbar
-updatePlayerArmyToolbar('splash');
 
 // Main menu buttons
 document.getElementById('battle-button').addEventListener('click', () => {
@@ -41,30 +39,24 @@ document.getElementById('back-to-menu').addEventListener('click', () => {
   updatePlayerArmyToolbar('main-menu');
 });
 
-// Save army button in recruitment phase
+// Save army button
 document.getElementById('save-army').addEventListener('click', async () => {
   try {
-    const army = {
-      units: gameState.playerUnits,
+    const armyData = {
+      units: gameState.playerUnits.map(unit => ({
+        name: unit.name,
+        level: unit.level
+      })),
       gold: gameState.playerGold
     };
-
-    await saveArmy(army);
+    
+    await window.websim.collection('saved_armies').create(armyData);
     alert('Army saved successfully!');
   } catch (error) {
     console.error('Error saving army:', error);
     alert('Failed to save army. Please try again.');
   }
 });
-
-async function saveArmy(army) {
-  const record = await room.collection('armies').create({
-    units: army.units,
-    gold: army.gold,
-    timestamp: new Date().toISOString()
-  });
-  return record;
-}
 
 function updatePlayerArmyToolbar(phase = 'recruit') {
   const toolbarId = {
@@ -98,8 +90,8 @@ function updatePlayerArmyToolbar(phase = 'recruit') {
   });
 }
 
-// Initialize main menu army toolbar
-updatePlayerArmyToolbar('main-menu');
+// Initialize splash screen army toolbar
+updatePlayerArmyToolbar('splash');
 
 function getUnitSprite(unitName) {
   const spriteMap = {

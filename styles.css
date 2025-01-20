@@ -50,13 +50,6 @@ button.back-button:hover {
   background: #A00000;
 }
 
-#start-button {
-  padding: 30px 60px;
-  font-size: 48px;
-  margin: 40px auto;
-  display: block;
-}
-
 #battlefield {
   width: 1200px;
   height: 600px;
@@ -193,4 +186,33 @@ button.back-button:hover {
   padding: 10px 20px;
   border-radius: 8px;
   z-index: 1000;
+}
+
+.splash-button {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  padding: 30px 60px;
+  font-size: 48px;
+  background: #444;
+  color: #fff;
+  border: 3px solid #666;
+  border-radius: 8px;
+  cursor: pointer;
+  transition: all 0.3s;
+}
+
+.splash-button:hover {
+  background: #555;
+  transform: translate(-50%, -52%);
+  box-shadow: 0 4px 8px rgba(0,0,0,0.3);
+}
+
+#save-army {
+  background: #006400;
+}
+
+#save-army:hover {
+  background: #008000;
 }
