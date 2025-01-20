@@ -90,26 +90,31 @@ function updateGoldDisplay() {
 }
 
 async function loadInitialArmy() {
-  const savedArmy = await database.loadArmy();
-  if (savedArmy) {
-    gameState.playerGold = savedArmy.gold;
-    gameState.playerUnits = savedArmy.units.map(unitData => {
-      const allUnits = Object.values(UNITS).flatMap(faction => Object.values(faction));
-      return allUnits.find(unit => unit.name === unitData.name);
-    }).filter(unit => unit); // Filter out any undefined units
-    updateGoldDisplay();
-    updatePlayerArmyToolbar();
+  try {
+    const savedArmy = await database.loadArmy();
+    if (savedArmy) {
+      gameState.playerGold = savedArmy.gold;
+      gameState.playerUnits = savedArmy.units.map(unitData => {
+        const allUnits = Object.values(UNITS).flatMap(faction => Object.values(faction));
+        return allUnits.find(unit => unit.name === unitData.name);
+      }).filter(unit => unit); // Filter out any undefined units
+      updateGoldDisplay();
+      updatePlayerArmyToolbar();
+    }
+  } catch (error) {
+    console.error('Error loading army:', error);
+    alert('Failed to load your saved army. Please try again later.');
   }
 }
 
-// Call load on first interaction
-let hasInteracted = false;
-document.body.addEventListener('click', async () => {
-  if (!hasInteracted) {
-    hasInteracted = true;
+setTimeout(async () => {
+  try {
     await loadInitialArmy();
+  } catch (error) {
+    console.error('Error in delayed army loading:', error);
+    alert('Failed to load your saved army. Please try again later.');
   }
-}, { once: true });
+}, 5000);
 
 function setupRecruitmentPhase() {
   const recruitmentOptions = document.getElementById('recruitment-options');
@@ -492,21 +497,3 @@ database.subscribeToArmies(armies => {
     `).join('')}
   `;
 });
-
-// Add auto-load timer
-setTimeout(async () => {
-  const savedArmy = await database.loadArmy();
-  if (savedArmy) {
-    gameState.playerGold = savedArmy.gold;
-    gameState.playerUnits = savedArmy.units.map(unitData => {
-      const allUnits = Object.values(UNITS).flatMap(faction => Object.values(faction));
-      return allUnits.find(unit => unit.name === unitData.name);
-    }).filter(unit => unit); // Filter out any undefined units
-    
-    // Update displays
-    updateGoldDisplay();
-    updatePlayerArmyToolbar();
-    updatePlayerArmyToolbar('main-menu'); // Update main menu toolbar too
-    updatePlayerArmyToolbar('enemy'); // Update enemy phase toolbar if visible
-  }
-}, 5000); // 5 second delay
