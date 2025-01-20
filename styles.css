@@ -188,18 +188,6 @@ button.back-button:hover {
   z-index: 1000;
 }
 
-.save-button {
-  margin: 20px;
-  padding: 15px 30px;
-  font-size: 24px;
-  background: #006400;
-  border: 2px solid #008000;
-}
-
-.save-button:hover {
-  background: #008000;
-}
-
 #army-list-panel {
   position: fixed;
   right: 20px;
@@ -233,11 +221,10 @@ button.back-button:hover {
   margin-bottom: 10px;
 }
 
-.army-units {
+.army-unit-list {
   display: flex;
   flex-wrap: wrap;
   gap: 5px;
-  margin-bottom: 10px;
 }
 
 .army-unit-entry {
@@ -255,18 +242,14 @@ button.back-button:hover {
   height: 24px;
 }
 
-.load-army-button {
-  width: 100%;
-  padding: 8px;
-  font-size: 14px;
+.save-button {
+  margin: 20px;
+  padding: 15px 30px;
+  font-size: 24px;
   background: #006400;
-  border: 1px solid #008000;
-  color: white;
-  border-radius: 4px;
-  cursor: pointer;
-  transition: background-color 0.2s;
+  border: 2px solid #008000;
 }
 
-.load-army-button:hover {
+.save-button:hover {
   background: #008000;
 }
