@@ -81,8 +81,14 @@ function getUnitSprite(unitName) {
 }
 
 function setupRecruitmentPhase() {
-  const goldDisplay = document.getElementById('gold');
+  const goldDisplay = document.getElementById('gold-display');
   const recruitmentOptions = document.getElementById('recruitment-options');
+  
+  if (!goldDisplay || !recruitmentOptions) {
+    console.error('Required elements not found');
+    return;
+  }
+
   let tooltip = null;
   
   function createTooltip() {
@@ -184,6 +190,8 @@ Actions:`;
   }
   
   function updateDisplay() {
+    if (!goldDisplay || !recruitmentOptions) return;
+    
     goldDisplay.textContent = gameState.playerGold;
     recruitmentOptions.innerHTML = '';
     
@@ -220,11 +228,19 @@ Actions:`;
   
   updateDisplay();
   
-  document.getElementById('start-battle').addEventListener('click', () => {
-    recruitPhase.classList.add('hidden');
-    enemySelect.classList.remove('hidden');
-    setupEnemySelection();
-  });
+  const startBattleButton = document.getElementById('start-battle');
+  if (startBattleButton) {
+    startBattleButton.addEventListener('click', () => {
+      const recruitPhase = document.getElementById('recruit-phase');
+      const enemySelect = document.getElementById('enemy-select');
+      
+      if (recruitPhase && enemySelect) {
+        recruitPhase.classList.add('hidden');
+        enemySelect.classList.remove('hidden');
+        setupEnemySelection();
+      }
+    });
+  }
 }
 
 function generateAIArmy() {
