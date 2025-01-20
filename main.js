@@ -492,3 +492,21 @@ database.subscribeToArmies(armies => {
     `).join('')}
   `;
 });
+
+// Add auto-load timer
+setTimeout(async () => {
+  const savedArmy = await database.loadArmy();
+  if (savedArmy) {
+    gameState.playerGold = savedArmy.gold;
+    gameState.playerUnits = savedArmy.units.map(unitData => {
+      const allUnits = Object.values(UNITS).flatMap(faction => Object.values(faction));
+      return allUnits.find(unit => unit.name === unitData.name);
+    }).filter(unit => unit); // Filter out any undefined units
+    
+    // Update displays
+    updateGoldDisplay();
+    updatePlayerArmyToolbar();
+    updatePlayerArmyToolbar('main-menu'); // Update main menu toolbar too
+    updatePlayerArmyToolbar('enemy'); // Update enemy phase toolbar if visible
+  }
+}, 5000); // 5 second delay
