@@ -188,60 +188,61 @@ button.back-button:hover {
   z-index: 1000;
 }
 
-.users-list {
+/* Styles for army list */
+.army-list {
   position: fixed;
+  top: 100px;
   right: 20px;
-  top: 80px;
-  width: 300px;
-  max-height: 80vh;
+  width: 220px;
+  max-height: calc(100vh - 140px);
   overflow-y: auto;
-  background: rgba(0, 0, 0, 0.8);
-  padding: 20px;
+  background: rgba(0, 0, 0, 0.85);
+  padding: 15px;
   border-radius: 8px;
   z-index: 1000;
 }
 
-.user-army {
-  background: #333;
-  border: 1px solid #444;
-  border-radius: 4px;
-  padding: 10px;
-  margin-bottom: 10px;
+.army-list h3 {
+  color: #fff;
+  font-size: 22px;
+  margin-bottom: 15px;
 }
 
-.user-header {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  margin-bottom: 10px;
+.army-entry {
+  margin-bottom: 25px;
 }
 
-.user-avatar {
-  width: 32px;
-  height: 32px;
-  border-radius: 50%;
-}
-
-.username {
+.army-username {
+  font-size: 20px;
   font-weight: bold;
   color: #fff;
-  flex-grow: 1;
+  margin-bottom: 5px;
 }
 
-.gold {
-  color: #ffd700;
+.army-gold {
+  font-size: 18px;
+  color: #fff;
+  margin-bottom: 5px;
 }
 
-.user-units {
+.army-units {
   display: flex;
   flex-wrap: wrap;
+  gap: 10px;
+}
+
+.army-unit {
+  display: flex;
+  align-items: center;
   gap: 5px;
 }
 
-.save-button {
-  background: #006400;
+.army-unit img {
+  width: 32px;
+  height: 32px;
 }
 
-.save-button:hover {
-  background: #008000;
+.army-unit span {
+  color: white;
+  font-size: 16px;
 }
