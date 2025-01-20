@@ -97,17 +97,20 @@ async function saveArmy() {
 
   const armyData = {
     gold: gameState.playerGold,
-    units: unitCounts
+    units: unitCounts,
+    userId: room.party.client.id  // Include userId for filtering
   };
 
-  const existingArmies = await room.collection('armies').filter({ username: room.party.client.username }).getList();
-  if (existingArmies.length > 0) {
-    // Update existing army
-    await room.collection('armies').update(existingArmies[0].id, armyData);
-  } else {
-    // Create new army
-    await room.collection('armies').create(armyData);
+  // Get existing armies created by this user
+  const existingArmies = await room.collection('armies').filter({ userId: room.party.client.id }).getList();
+
+  // Delete existing armies
+  for (const army of existingArmies) {
+    await room.collection('armies').delete(army.id);
   }
+
+  // Save new army
+  await room.collection('armies').create(armyData);
 }
 
 function renderUsersList(container) {
