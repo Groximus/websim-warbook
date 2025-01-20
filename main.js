@@ -15,10 +15,13 @@ document.addEventListener('DOMContentLoaded', () => {
   const battleButton = document.getElementById('battle-button');
   const armyBuilderButton = document.getElementById('army-builder-button');
   const backToMenuButton = document.getElementById('back-to-menu');
+  const startBattleButton = document.getElementById('start-battle');
+  const goldDisplay = document.getElementById('gold-display');
 
   // Ensure all required elements exist
   if (!mainMenu || !recruitPhase || !enemySelect || !battlePhase || 
-      !battleButton || !armyBuilderButton || !backToMenuButton) {
+      !battleButton || !armyBuilderButton || !backToMenuButton ||
+      !startBattleButton || !goldDisplay) {
     console.error('Required DOM elements not found');
     return;
   }
@@ -39,6 +42,12 @@ document.addEventListener('DOMContentLoaded', () => {
   backToMenuButton.addEventListener('click', () => {
     recruitPhase.classList.add('hidden');
     mainMenu.classList.remove('hidden');
+  });
+
+  startBattleButton.addEventListener('click', () => {
+    recruitPhase.classList.add('hidden');
+    enemySelect.classList.remove('hidden');
+    setupEnemySelection();
   });
 
   function updatePlayerArmyToolbar(phase = 'recruit') {
