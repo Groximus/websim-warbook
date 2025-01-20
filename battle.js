@@ -1014,23 +1014,22 @@ export class Battle {
       });
 
       // Find existing army record
-      room.collection('army').filter({ username: room.party.client.username }).getList()
-        .then(armies => {
-          const ownArmy = armies[0];
-          if (ownArmy) {
-            // Update existing army record
-            room.collection('army').update(ownArmy.id, {
-              gold: this.gameState.playerGold,
-              army: armyComposition
-            });
-          } else {
-            // Create new army record
-            room.collection('army').create({
-              gold: this.gameState.playerGold,
-              army: armyComposition
-            });
-          }
+      const armies = room.collection('army').filter({ username: room.party.client.username }).getList();
+      const ownArmy = armies[0];
+
+      if (ownArmy) {
+        // Update existing army record
+        room.collection('army').update(ownArmy.id, {
+          gold: this.gameState.playerGold,
+          army: armyComposition
         });
+      } else {
+        // Create new army record
+        room.collection('army').create({
+          gold: this.gameState.playerGold,
+          army: armyComposition
+        });
+      }
     }, 100);
   }
 }
