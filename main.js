@@ -51,7 +51,8 @@ function updatePlayerArmyToolbar(phase = 'recruit') {
   const toolbarId = {
     'recruit': 'player-army-toolbar',
     'enemy': 'player-army-toolbar-enemy-phase',
-    'main-menu': 'player-army-toolbar-main-menu'
+    'main-menu': 'player-army-toolbar-main-menu',
+    'battle': 'player-army-toolbar-battle'
   }[phase];
   
   const toolbar = document.getElementById(toolbarId);
@@ -460,6 +461,9 @@ Actions:`;
       gameState.setAIArmy(army);
       enemySelect.classList.add('hidden');
       battlePhase.classList.remove('hidden');
+      
+      // Update the battle phase toolbar
+      updatePlayerArmyToolbar('battle');
       
       const canvas = document.getElementById('battlefield');
       battle = new Battle(canvas, gameState);

@@ -147,6 +147,20 @@ button.back-button:hover {
   align-items: center;
 }
 
+#player-army-toolbar-battle {
+  position: fixed;
+  bottom: 20px;
+  left: 50%;
+  transform: translateX(-50%);
+  background: rgba(0, 0, 0, 0.8);
+  padding: 10px 20px;
+  border-radius: 8px;
+  display: flex;
+  gap: 20px;
+  align-items: center;
+  z-index: 1000;  
+}
+
 .army-unit {
   display: flex;
   align-items: center;
@@ -185,7 +199,7 @@ button.back-button:hover {
   background: rgba(0, 0, 0, 0.8);
   padding: 10px 20px;
   border-radius: 8px;
-  z-index: 1000;
+  z-index: 1001;  
 }
 
 /* Styles for army list */
