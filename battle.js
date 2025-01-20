@@ -1025,10 +1025,23 @@ export class Battle {
       // Find and update user's army in database with new gold amount
       const userArmy = armies.find(a => a.username === room.party.client.username);
       if (userArmy) {
+        // Create army composition object from current player units
+        const armyComposition = {};
+        this.gameState.activeUnits.player.forEach(unit => {
+          armyComposition[unit.name] = (armyComposition[unit.name] || 0) + 1;
+        });
+
+        // Calculate new total gold
+        const totalGold = calculateTotalGold({
+          gold: this.gameState.playerGold,
+          army: armyComposition
+        });
+
+        // Update the database with new values
         room.collection('army').update(userArmy.id, {
           gold: this.gameState.playerGold,
-          army: userArmy.army,
-          totalGold: calculateTotalGold({...userArmy, gold: this.gameState.playerGold})
+          army: armyComposition,
+          totalGold: totalGold
         }).catch(error => {
           console.error('Error updating gold after battle:', error);
         });
