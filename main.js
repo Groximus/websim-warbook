@@ -580,14 +580,16 @@ function updateArmyList() {
     armyDiv.appendChild(goldDiv);
     armyDiv.appendChild(armyUnitsDiv);
 
-    // Create Load button
-    const loadButton = document.createElement('button');
-    loadButton.textContent = 'Load';
-    loadButton.addEventListener('click', () => {
-      loadArmy(army);
-    });
+    // Only create Load button for the user's own army
+    if (army.username === room.party.client.username) {
+      const loadButton = document.createElement('button');
+      loadButton.textContent = 'Load';
+      loadButton.addEventListener('click', () => {
+        loadArmy(army);
+      });
 
-    armyDiv.appendChild(loadButton);
+      armyDiv.appendChild(loadButton);
+    }
 
     armyListDiv.appendChild(armyDiv);
   });
