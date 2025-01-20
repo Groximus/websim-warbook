@@ -1,9 +1,13 @@
 export class Battle {
-  constructor(canvas, gameState) {
+  constructor(canvas, gameState, onGameOver) {
     this.canvas = canvas;
     this.ctx = canvas.getContext('2d');
     this.gameState = gameState;
     this.lastTimestamp = 0;
+    this.battleTime = 0;
+    this.lastWinCheckTime = 0;
+    this.gameOver = false;
+    this.onGameOver = onGameOver;  // Callback for game over
     
     // Set canvas size
     this.canvas.width = 1200;
@@ -133,12 +137,6 @@ export class Battle {
 
     // Setup HUD toggle
     this.setupHUDToggle();
-
-    // Add timer and game state tracking
-    this.battleTimer = 0;
-    this.gameEnded = false;
-    this.lastCheckTime = 0;
-    this.checkInterval = 1000; // 1 second interval for win/lose checks
   }
 
   setupHUDToggle() {
@@ -197,82 +195,89 @@ export class Battle {
     const deltaTime = (timestamp - this.lastTimestamp) / 1000;
     this.lastTimestamp = timestamp;
 
-    // Update battle timer
-    this.battleTimer += deltaTime;
-
-    // Update DOM timer display
-    const timerDisplay = document.getElementById('battle-timer');
-    if (timerDisplay) {
-      timerDisplay.textContent = Math.floor(this.battleTimer);
-    }
-
-    // Check win/lose conditions every second after 5 seconds
-    if (this.battleTimer >= 5 && !this.gameEnded) {
-      this.lastCheckTime += deltaTime * 1000;
-      if (this.lastCheckTime >= this.checkInterval) {
-        this.checkWinLoseCondition();
-        this.lastCheckTime = 0;
-      }
-    }
+    this.battleTime += deltaTime;
 
     this.update(deltaTime);
     this.render();
 
-    if (!this.gameEnded) {
+    // Update timer display
+    const timerElement = document.getElementById('battle-timer');
+    if (timerElement) {
+      timerElement.textContent = 'Time: ' + Math.floor(this.battleTime);
+    }
+
+    // Check for win/lose conditions every 1 second after 5 seconds
+    if (this.battleTime >= 5 && !this.gameOver) {
+      this.lastWinCheckTime += deltaTime;
+      if (this.lastWinCheckTime >= 1) {
+        this.checkWinLoseConditions();
+        this.lastWinCheckTime = 0;
+      }
+    }
+
+    if (!this.gameOver) {
       requestAnimationFrame((ts) => this.animate(ts));
     }
   }
 
-  checkWinLoseCondition() {
-    const playerUnits = this.gameState.activeUnits.player.length;
-    const aiUnits = this.gameState.activeUnits.ai.length;
+  checkWinLoseConditions() {
+    const playerUnits = this.gameState.activeUnits.player;
+    const aiUnits = this.gameState.activeUnits.ai;
 
-    if (playerUnits === 0 || aiUnits === 0) {
-      this.gameEnded = true;
-      const result = playerUnits === 0 ? 'DEFEAT' : 'VICTORY';
-      
-      // Create result display
-      const resultDiv = document.createElement('div');
-      resultDiv.style.cssText = `
-        position: fixed;
-        top: 50%;
-        left: 50%;
-        transform: translate(-50%, -50%);
-        background: rgba(0, 0, 0, 0.9);
-        padding: 20px;
-        border-radius: 10px;
-        text-align: center;
-        z-index: 1000;
-      `;
+    if (playerUnits.length === 0) {
+      this.gameOver = true;
+      this.showGameOver("You Lose");
+    } else if (aiUnits.length === 0) {
+      this.gameOver = true;
+      this.showGameOver("You Win");
+    }
+  }
 
-      resultDiv.innerHTML = `
-        <h2 style="color: ${result === 'VICTORY' ? '#00ff00' : '#ff0000'}">${result}</h2>
+  showGameOver(message) {
+    // Show message and Back to Menu button
+    const gameOverOverlay = document.createElement('div');
+    gameOverOverlay.id = 'game-over-overlay';
+    gameOverOverlay.innerHTML = `
+      <div class="game-over-message">
+        <h1>${message}</h1>
         <button id="back-to-menu-button">Back to Menu</button>
-      `;
-      
-      document.body.appendChild(resultDiv);
+      </div>
+    `;
+    document.body.appendChild(gameOverOverlay);
 
-      // Handle back to menu button
-      document.getElementById('back-to-menu-button').addEventListener('click', () => {
-        // Clear battle phase
-        this.gameState.activeUnits.player = [];
-        this.gameState.activeUnits.ai = [];
-        this.gameState.spawnQueue.player = [];
-        this.gameState.spawnQueue.ai = [];
-        
-        // Hide battle phase, show main menu
-        document.getElementById('battle-phase').classList.add('hidden');
-        document.getElementById('main-menu').classList.remove('hidden');
-        
-        // Remove result display
-        resultDiv.remove();
-        
-        // Save current army state after 100ms
-        setTimeout(() => {
-          const saveArmy = window.saveArmy; // Get the saveArmy function from main.js
-          if (saveArmy) saveArmy();
-        }, 100);
-      });
+    document.getElementById('back-to-menu-button').addEventListener('click', () => {
+      this.resetBattle();
+    });
+
+    // 100ms after showing, trigger onGameOver callback
+    setTimeout(() => {
+      if (this.onGameOver) {
+        this.onGameOver();
+      }
+    }, 100);
+  }
+
+  resetBattle() {
+    // Clear units from arena
+    this.gameState.activeUnits.player = [];
+    this.gameState.activeUnits.ai = [];
+
+    // Remove the game over overlay
+    const gameOverOverlay = document.getElementById('game-over-overlay');
+    if (gameOverOverlay) {
+      gameOverOverlay.remove();
+    }
+
+    // Return to main menu
+    const battlePhase = document.getElementById('battle-phase');
+    const mainMenu = document.getElementById('main-menu');
+
+    battlePhase.classList.add('hidden');
+    mainMenu.classList.remove('hidden');
+
+    // Update army toolbar and gold display
+    if (this.onGameOver) {
+      this.onGameOver();
     }
   }
 

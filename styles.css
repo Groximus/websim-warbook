@@ -202,19 +202,6 @@ button.back-button:hover {
   z-index: 1001;  
 }
 
-.battle-timer {
-  position: fixed;
-  top: 20px;
-  left: 50%;
-  transform: translateX(-50%);
-  font-size: 32px;
-  background: rgba(0, 0, 0, 0.8);
-  color: white;
-  padding: 10px 20px;
-  border-radius: 8px;
-  z-index: 1001;
-}
-
 /* Styles for army list */
 .army-list {
   position: fixed;
@@ -278,4 +265,52 @@ button.back-button:hover {
   font-size: 18px;
   color: #fff;
   margin-bottom: 5px;
+}
+
+#battle-timer {
+  position: absolute;
+  top: 10px;
+  left: 50%;
+  transform: translateX(-50%);
+  font-size: 32px;
+  color: #fff;
+  z-index: 1000;
+}
+
+#game-over-overlay {
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  background-color: rgba(0, 0, 0, 0.75);
+  z-index: 10000;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+}
+
+.game-over-message {
+  text-align: center;
+  color: #fff;
+}
+
+.game-over-message h1 {
+  font-size: 64px;
+  margin-bottom: 20px;
+}
+
+.game-over-message button {
+  padding: 20px 40px;
+  font-size: 32px;
+  cursor: pointer;
+  background: #333;
+  color: #fff;
+  border: 2px solid #666;
+  border-radius: 4px;
+  transition: all 0.2s;
+}
+
+.game-over-message button:hover {
+  background: #444;
 }
