@@ -5,12 +5,6 @@ import { UNITS } from './units.js';
 const gameState = new GameState();
 let battle = null;
 
-// Set starting army: 10 Knights
-for (let i = 0; i < 10; i++) {
-  const knightUnit = JSON.parse(JSON.stringify(UNITS.human.melee));
-  gameState.playerUnits.push(knightUnit);
-}
-
 // Initialize WebsimSocket connection
 const room = new WebsimSocket();
 
@@ -470,17 +464,36 @@ Actions:`;
       
       // Update the battle phase toolbar
       updatePlayerArmyToolbar('battle');
-      updateGoldDisplay();
-
+      
       const canvas = document.getElementById('battlefield');
-      battle = new Battle(canvas, gameState, () => {
-        // This is the onGameOver callback
-        setTimeout(() => {
-          saveArmy();  // Update army and gold after 100ms
-          updatePlayerArmyToolbar('main-menu');
-          updateGoldDisplay();
-        }, 100);
-      });
+      battle = new Battle(canvas, gameState);
+      
+      // Add game end handler
+      battle.onGameEnd = () => {
+        const armyComposition = {};
+        gameState.playerUnits.forEach(unit => {
+          armyComposition[unit.name] = (armyComposition[unit.name] || 0) + 1;
+        });
+
+        // Save current army state
+        const ownArmy = armies.find(a => a.username === room.party.client.username);
+        if (ownArmy) {
+          room.collection('army').update(ownArmy.id, {
+            gold: gameState.playerGold,
+            army: armyComposition
+          }).catch(console.error);
+        } else {
+          room.collection('army').create({
+            gold: gameState.playerGold,
+            army: armyComposition
+          }).catch(console.error);
+        }
+        
+        // Update displays
+        updatePlayerArmyToolbar('main-menu');
+        updateGoldDisplay();
+      };
+      
       battle.start();
     });
     
@@ -504,9 +517,10 @@ function saveArmy() {
       gold: gameState.playerGold,
       army: armyComposition
     }).then(() => {
-      console.log('Army updated successfully!');
+      alert('Army updated successfully!');
     }).catch((error) => {
       console.error('Error updating army:', error);
+      alert('Failed to update army.');
     });
   } else {
     // Create new army record
@@ -514,9 +528,10 @@ function saveArmy() {
       gold: gameState.playerGold,
       army: armyComposition
     }).then(() => {
-      console.log('Army saved successfully!');
+      alert('Army saved successfully!');
     }).catch((error) => {
       console.error('Error saving army:', error);
+      alert('Failed to save army.');
     });
   }
 }
@@ -646,4 +661,3 @@ function updateArmyList() {
 
 // Initialize gold display when the game starts
 updateGoldDisplay();
-updatePlayerArmyToolbar('main-menu');

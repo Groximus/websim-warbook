@@ -1,13 +1,9 @@
 export class Battle {
-  constructor(canvas, gameState, onGameOver) {
+  constructor(canvas, gameState) {
     this.canvas = canvas;
     this.ctx = canvas.getContext('2d');
     this.gameState = gameState;
     this.lastTimestamp = 0;
-    this.battleTime = 0;
-    this.lastWinCheckTime = 0;
-    this.gameOver = false;
-    this.onGameOver = onGameOver;  // Callback for game over
     
     // Set canvas size
     this.canvas.width = 1200;
@@ -137,6 +133,12 @@ export class Battle {
 
     // Setup HUD toggle
     this.setupHUDToggle();
+
+    // Add timer state
+    this.timer = 0;
+    this.gameEnded = false;
+    this.lastGameStateCheck = 0;
+    this.onGameEnd = null; // Callback for game end
   }
 
   setupHUDToggle() {
@@ -195,98 +197,85 @@ export class Battle {
     const deltaTime = (timestamp - this.lastTimestamp) / 1000;
     this.lastTimestamp = timestamp;
 
-    this.battleTime += deltaTime;
-
     this.update(deltaTime);
     this.render();
 
-    // Update timer display
-    const timerElement = document.getElementById('battle-timer');
-    if (timerElement) {
-      timerElement.textContent = 'Time: ' + Math.floor(this.battleTime);
-    }
-
-    // Check for win/lose conditions every 1 second after 5 seconds
-    if (this.battleTime >= 5 && !this.gameOver) {
-      this.lastWinCheckTime += deltaTime;
-      if (this.lastWinCheckTime >= 1) {
-        this.checkWinLoseConditions();
-        this.lastWinCheckTime = 0;
-      }
-    }
-
-    if (!this.gameOver) {
-      requestAnimationFrame((ts) => this.animate(ts));
-    }
-  }
-
-  checkWinLoseConditions() {
-    const playerUnits = this.gameState.activeUnits.player;
-    const aiUnits = this.gameState.activeUnits.ai;
-
-    if (playerUnits.length === 0) {
-      this.gameOver = true;
-      this.showGameOver("You Lose");
-    } else if (aiUnits.length === 0) {
-      this.gameOver = true;
-      this.showGameOver("You Win");
-    }
-  }
-
-  showGameOver(message) {
-    // Show message and Back to Menu button
-    const gameOverOverlay = document.createElement('div');
-    gameOverOverlay.id = 'game-over-overlay';
-    gameOverOverlay.innerHTML = `
-      <div class="game-over-message">
-        <h1>${message}</h1>
-        <button id="back-to-menu-button">Back to Menu</button>
-      </div>
-    `;
-    document.body.appendChild(gameOverOverlay);
-
-    document.getElementById('back-to-menu-button').addEventListener('click', () => {
-      this.resetBattle();
-    });
-
-    // 100ms after showing, trigger onGameOver callback
-    setTimeout(() => {
-      if (this.onGameOver) {
-        this.onGameOver();
-      }
-    }, 100);
-  }
-
-  resetBattle() {
-    // Clear units from arena
-    this.gameState.activeUnits.player = [];
-    this.gameState.activeUnits.ai = [];
-
-    // Remove the game over overlay
-    const gameOverOverlay = document.getElementById('game-over-overlay');
-    if (gameOverOverlay) {
-      gameOverOverlay.remove();
-    }
-
-    // Return to main menu
-    const battlePhase = document.getElementById('battle-phase');
-    const mainMenu = document.getElementById('main-menu');
-
-    battlePhase.classList.add('hidden');
-    mainMenu.classList.remove('hidden');
-
-    // Update army toolbar and gold display
-    if (this.onGameOver) {
-      this.onGameOver();
-    }
+    requestAnimationFrame((ts) => this.animate(ts));
   }
 
   update(deltaTime) {
+    if (this.gameEnded) return;
+
+    // Update timer
+    this.timer += deltaTime;
+
+    // Update units
     for (const side of ['player', 'ai']) {
       for (const unit of this.gameState.activeUnits[side]) {
         this.updateUnit(unit, deltaTime);
       }
     }
+
+    // Check win/lose conditions every second after 5 seconds
+    if (this.timer >= 5 && (this.timer - this.lastGameStateCheck) >= 1) {
+      this.lastGameStateCheck = this.timer;
+      this.checkGameState();
+    }
+  }
+
+  checkGameState() {
+    if (this.gameState.activeUnits.player.length === 0) {
+      this.endGame('lose');
+    } else if (this.gameState.activeUnits.ai.length === 0) {
+      this.endGame('win');
+    }
+  }
+
+  endGame(result) {
+    if (this.gameEnded) return;
+    
+    this.gameEnded = true;
+    
+    // Create end game message and button
+    const endGameDiv = document.createElement('div');
+    endGameDiv.style.position = 'fixed';
+    endGameDiv.style.top = '50%';
+    endGameDiv.style.left = '50%';
+    endGameDiv.style.transform = 'translate(-50%, -50%)';
+    endGameDiv.style.background = 'rgba(0, 0, 0, 0.9)';
+    endGameDiv.style.padding = '20px';
+    endGameDiv.style.borderRadius = '10px';
+    endGameDiv.style.textAlign = 'center';
+    endGameDiv.style.zIndex = '1000';
+
+    const message = document.createElement('h2');
+    message.style.color = '#fff';
+    message.style.marginBottom = '20px';
+    message.textContent = result === 'win' ? 'Victory!' : 'Defeat!';
+    endGameDiv.appendChild(message);
+
+    const button = document.createElement('button');
+    button.textContent = 'Back to Menu';
+    button.addEventListener('click', () => {
+      // Hide battle phase
+      document.getElementById('battle-phase').classList.add('hidden');
+      // Show main menu
+      document.getElementById('main-menu').classList.remove('hidden');
+      // Remove end game message
+      endGameDiv.remove();
+      // Clear units
+      this.gameState.activeUnits.player = [];
+      this.gameState.activeUnits.ai = [];
+    });
+    endGameDiv.appendChild(button);
+    document.body.appendChild(endGameDiv);
+
+    // Wait 100ms then save the army state
+    setTimeout(() => {
+      if (this.onGameEnd) {
+        this.onGameEnd();
+      }
+    }, 100);
   }
 
   updateUnit(unit, deltaTime) {
@@ -703,6 +692,12 @@ export class Battle {
 
   render() {
     this.ctx.clearRect(0, 0, this.canvas.width, this.canvas.height);
+
+    // Draw timer
+    this.ctx.fillStyle = '#fff';
+    this.ctx.font = '24px Arial';
+    this.ctx.textAlign = 'center';
+    this.ctx.fillText(Math.floor(this.timer) + 's', this.canvas.width / 2, 30);
 
     // Collect all units into a single array and sort them by Y position
     let allUnits = [
