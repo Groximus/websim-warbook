@@ -33,11 +33,43 @@ document.getElementById('back-to-menu').addEventListener('click', () => {
   updatePlayerArmyToolbar('main-menu');
 });
 
+async function loadInitialArmy() {
+  const savedArmy = await database.loadArmy();
+  if (savedArmy) {
+    gameState.playerGold = savedArmy.gold;
+    gameState.playerUnits = savedArmy.units.map(unitData => {
+      const allUnits = Object.values(UNITS).flatMap(faction => Object.values(faction));
+      return allUnits.find(unit => unit.name === unitData.name);  
+    }).filter(unit => unit); // Filter out any undefined units
+    updateGoldDisplay();
+    updatePlayerArmyToolbar();
+  }
+}
+
+// Call load on first interaction
+let hasInteracted = false;
+document.body.addEventListener('click', async () => {
+  if (!hasInteracted) {
+    hasInteracted = true;
+    await loadInitialArmy();
+  }
+}, { once: true });
+
+function updateGoldDisplay() {
+  const goldDisplay = document.getElementById('global-gold-display');
+  if (goldDisplay) {
+    goldDisplay.textContent = gameState.playerGold;
+  }
+}
+
+// Initialize gold display when the game starts
+updateGoldDisplay();
+
 function updatePlayerArmyToolbar(phase = 'recruit') {
   const toolbarId = {
     'recruit': 'player-army-toolbar',
     'enemy': 'player-army-toolbar-enemy-phase',
-    'main-menu': 'player-army-toolbar-main-menu'
+    'main-menu': 'player-army-toolbar-main-menu' 
   }[phase];
   
   const toolbar = document.getElementById(toolbarId);
@@ -81,35 +113,6 @@ function getUnitSprite(unitName) {
   };
   return spriteMap[unitName];
 }
-
-function updateGoldDisplay() {
-  const goldDisplay = document.getElementById('global-gold-display');
-  if (goldDisplay) {
-    goldDisplay.textContent = gameState.playerGold;
-  }
-}
-
-async function loadInitialArmy() {
-  const savedArmy = await database.loadArmy();
-  if (savedArmy) {
-    gameState.playerGold = savedArmy.gold;
-    gameState.playerUnits = savedArmy.units.map(unitData => {
-      const allUnits = Object.values(UNITS).flatMap(faction => Object.values(faction));
-      return allUnits.find(unit => unit.name === unitData.name);
-    }).filter(unit => unit); // Filter out any undefined units
-    updateGoldDisplay();
-    updatePlayerArmyToolbar();
-  }
-}
-
-// Call load on first interaction
-let hasInteracted = false;
-document.body.addEventListener('click', async () => {
-  if (!hasInteracted) {
-    hasInteracted = true;
-    await loadInitialArmy();
-  }
-}, { once: true });
 
 function setupRecruitmentPhase() {
   const recruitmentOptions = document.getElementById('recruitment-options');
@@ -313,9 +316,6 @@ Actions:`;
 
   updateDisplay();
 }
-
-// Initialize gold display when the game starts
-updateGoldDisplay();
 
 function generateAIArmy() {
   const army = [];
