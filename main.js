@@ -234,6 +234,7 @@ function updateRecruitmentDisplay() {
       "Claw Attack": 2.0,
       "Tail Swipe": 2.4,
       "Huge Sword": 2.0,
+      "Charge": 0
     };
 
     let statsText = `${unit.name}
@@ -262,8 +263,23 @@ Actions:`;
         text += `\n  Bonus damage:\n    +50% vs medium units\n    +100% vs big units`;
       }
 
+      if (action.name === "Charge") {
+        text += `\n  Movement increases next attack damage up to 200%`;
+      }
+
       return text;
     }).filter(text => text).join('');
+
+    // Add passive abilities
+    if (unit.passiveAbilities && unit.passiveAbilities.length > 0) {
+      statsText += `\n\nPassive Abilities:`;
+      unit.passiveAbilities.forEach(passive => {
+        statsText += `\n${passive.name}`;
+        if (passive.description) {
+          statsText += `\n  ${passive.description}`;
+        }
+      });
+    }
 
     return statsText;
   }
@@ -455,6 +471,7 @@ function setupEnemySelection() {
       "Claw Attack": 2.0,
       "Tail Swipe": 2.4,
       "Huge Sword": 2.0,
+      "Charge": 0
     };
 
     let statsText = `${unit.name}
@@ -483,8 +500,23 @@ Actions:`;
         text += `\n  Bonus damage:\n    +50% vs medium units\n    +100% vs big units`;
       }
 
+      if (action.name === "Charge") {
+        text += `\n  Movement increases next attack damage up to 200%`;
+      }
+
       return text;
     }).filter(text => text).join('');
+
+    // Add passive abilities
+    if (unit.passiveAbilities && unit.passiveAbilities.length > 0) {
+      statsText += `\n\nPassive Abilities:`;
+      unit.passiveAbilities.forEach(passive => {
+        statsText += `\n${passive.name}`;
+        if (passive.description) {
+          statsText += `\n  ${passive.description}`;
+        }
+      });
+    }
 
     return statsText;
   }
@@ -618,6 +650,7 @@ function setupOnlineBattleSelection() {
       "Claw Attack": 2.0,
       "Tail Swipe": 2.4,
       "Huge Sword": 2.0,
+      "Charge": 0
     };
 
     let statsText = `${unit.name}
@@ -646,8 +679,23 @@ Actions:`;
         text += `\n  Bonus damage:\n    +50% vs medium units\n    +100% vs big units`;
       }
 
+      if (action.name === "Charge") {
+        text += `\n  Movement increases next attack damage up to 200%`;
+      }
+
       return text;
     }).filter(text => text).join('');
+
+    // Add passive abilities
+    if (unit.passiveAbilities && unit.passiveAbilities.length > 0) {
+      statsText += `\n\nPassive Abilities:`;
+      unit.passiveAbilities.forEach(passive => {
+        statsText += `\n${passive.name}`;
+        if (passive.description) {
+          statsText += `\n  ${passive.description}`;
+        }
+      });
+    }
 
     return statsText;
   }

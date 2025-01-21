@@ -34,14 +34,15 @@ const ABILITIES = {
   }
 };
 
-const createUnit = (name, cost, stats, abilities, level = 1) => ({
+const createUnit = (name, cost, stats, abilities, level = 1, passiveAbilities = []) => ({
   name,
   cost,
   level,
   stats: {
     ...stats,
     possibleActions: abilities.map(ability => ({ ...ABILITIES[ability] }))
-  }
+  },
+  passiveAbilities: passiveAbilities.map(ability => ({ ...ability }))
 });
 
 export const UNITS = {
@@ -117,7 +118,13 @@ export const UNITS = {
       protection: 15,
       range: 50,
       size: "small"
-    }, ["walk", "swiftStrike", "naturesFury"]),
+    }, ["walk", "swiftStrike", "naturesFury"], 1, [
+      {
+        name: "Flank",
+        charges: 1,
+        description: "When taking damage, teleport behind the farthest enemy. One use per battle."
+      }
+    ]),
 
     ranged: createUnit("Ranger", 110, {
       movementSpeed: 40,

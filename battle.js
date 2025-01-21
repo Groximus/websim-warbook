@@ -356,35 +356,28 @@ export class Battle {
         type: unit.currentAction.type
       };
       const damage = this.calculateDamage(actionEffect, target);
-      target.stats.health -= damage;
-      
-      if (target.stats.health <= 0) {
-        this.removeUnit(target);
-      }
+      this.unitTakesDamage(target, damage, unit);
     }
   }
 
   executeDirectAction(unit) {
+    if (!unit.currentAction || !unit.currentTarget) return;
+
     const actionEffect = {
       damage: unit.currentAction.damage,
       type: unit.currentAction.type,
       effect: unit.currentAction.effect,
       chainDamage: unit.currentAction.chainDamage
     };
-    
+
     if (actionEffect.chainDamage) {
       this.executeChainAction(unit, actionEffect);
     } else {
       const damage = this.calculateDamage(actionEffect, unit.currentTarget);
-      unit.currentTarget.stats.health -= damage;
-      
+      this.unitTakesDamage(unit.currentTarget, damage, unit);
+
       if (unit.currentAction.effect) {
         this.addEffect(unit.currentTarget, unit.currentAction.effect);
-      }
-      
-      if (unit.currentTarget.stats.health <= 0) {
-        this.removeUnit(unit.currentTarget);
-        unit.currentTarget = null;
       }
     }
   }
@@ -395,7 +388,7 @@ export class Battle {
     
     // First, damage the primary target
     const mainDamage = this.calculateDamage(actionEffect, unit.currentTarget);
-    unit.currentTarget.stats.health -= mainDamage;
+    this.unitTakesDamage(unit.currentTarget, mainDamage, unit);
 
     // Find 2 closest enemies excluding the main target
     const otherTargets = enemies
@@ -413,18 +406,58 @@ export class Battle {
         damage: actionEffect.damage * 0.5  
       };
       const chainDamage = this.calculateDamage(chainEffect, chainTarget);
-      chainTarget.stats.health -= chainDamage;
+      this.unitTakesDamage(chainTarget, chainDamage, unit);
     }
+  }
 
-    // Check for deaths
-    for (const target of [unit.currentTarget, ...otherTargets]) {
-      if (target.stats.health <= 0) {
-        this.removeUnit(target);
-        if (target === unit.currentTarget) {
-          unit.currentTarget = null;
+  unitTakesDamage(unit, amount, attacker) {
+    unit.stats.health -= amount;
+
+    if (unit.passiveAbilities) {
+      for (const passive of unit.passiveAbilities) {
+        if (passive.name === "Flank" && passive.charges > 0) {
+          this.triggerFlank(unit);
+          passive.charges -= 1;
         }
+        // Additional passive abilities can be handled here
       }
     }
+
+    if (unit.stats.health <= 0) {
+      this.removeUnit(unit);
+      if (attacker && attacker.currentTarget === unit) {
+        attacker.currentTarget = null;
+      }
+    }
+  }
+
+  triggerFlank(unit) {
+    const enemySide = unit.side === 'player' ? 'ai' : 'player';
+    const enemies = this.gameState.activeUnits[enemySide];
+
+    if (enemies.length === 0) return;
+
+    // Find the farthest enemy unit
+    let farthestEnemy = enemies[0];
+    let maxDistance = this.getDistance(unit, enemies[0]);
+
+    for (const enemy of enemies) {
+      const distance = this.getDistance(unit, enemy);
+      if (distance > maxDistance) {
+        maxDistance = distance;
+        farthestEnemy = enemy;
+      }
+    }
+
+    // Teleport unit to mirrored position over the enemy's position
+    unit.x = 2 * farthestEnemy.x - unit.x;
+    unit.y = 2 * farthestEnemy.y - unit.y;
+
+    this.keepUnitInBounds(unit);
+
+    // Reset current action and target
+    unit.currentAction = null;
+    unit.currentTarget = farthestEnemy;
   }
 
   resolveCollisions(unit) {
@@ -555,7 +588,8 @@ export class Battle {
       effect.duration -= deltaTime;
 
       if (effect.name === "poison") {
-        unit.stats.health -= 5 * deltaTime; 
+        const poisonDamage = 5 * deltaTime;
+        this.unitTakesDamage(unit, poisonDamage, null);
       }
 
       if (effect.duration <= 0) {
