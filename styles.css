@@ -72,6 +72,15 @@ body {
   background: #a07c5a;
 }
 
+.recruitment-card h3 {
+  font-weight: 300;
+  font-size: 19px;
+}
+
+#back-to-menu {
+  margin-bottom: 55px
+}
+
 .menu-buttons button {
   width: 100%;
   padding: 10px 10px;
@@ -151,11 +160,12 @@ body {
 
 /* Adjust army toolbar */
 .army-toolbar {
+  border: 2px solid #3b2d1f;
   position: fixed;
   bottom: 20px;
   left: 50%;
   transform: translateX(-50%);
-  background: rgba(212, 163, 115, 0.8);
+  background: rgba(212, 163, 115, 0.9);
   padding: 10px 20px;
   border-radius: 8px;
   display: flex;
@@ -288,7 +298,7 @@ body {
 
 .followers-list, .following-list {
   background: rgba(212, 163, 115, 0.85);
-  padding: 15px;
+  padding: 7px;
   border-radius: 8px;
   min-width: 200px;
   max-height: 300px;
