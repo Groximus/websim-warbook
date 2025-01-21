@@ -400,16 +400,7 @@ function startBattle(canvas, opponentUsername = null, options = {}) {
     opponentUsername,
     isOnlineBattle,
     onBattleEnd: options.onBattleEnd || function(battleResult) {
-      // Add gold based on battle result and type
-      const isOnlineBattle = !!opponentUsername;
-      let goldReward;
-      if (battleResult === 'win') {
-        goldReward = isOnlineBattle ? 20 : 10;
-      } else {
-        goldReward = isOnlineBattle ? 10 : 5;
-      }
-      gameState.playerGold += goldReward;
-
+      // Gold rewards are now handled in Battle.showResult()
       gameState.activeUnits.player = [];
       gameState.activeUnits.ai = [];
 
