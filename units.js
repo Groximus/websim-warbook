@@ -90,8 +90,8 @@ export const UNITS = {
       movementSpeed: 45,
       baseHealth: 160,
       health: 160,
-      armor: 30,
-      protection: 10,
+      armor: 25,
+      protection: 0,
       range: 50,
       size: "small"
     }, ["walk", "rageStrike", "bloodFrenzy"]),
@@ -112,7 +112,7 @@ export const UNITS = {
       health: 180,
       armor: 15,
       protection: 25,
-      range: 60,
+      range: 80,
       size: "small"
     }, ["walk", "hugeSword"], 2)
   },
