@@ -9,7 +9,6 @@
     <div>Gold: <span id="global-gold-display">1000</span></div>
     <div>Total Gold: <span id="total-gold-display">1000</span></div>
   </div>
-  <!-- Army List Div moved inside main-menu -->
   <div id="game">
     <div id="main-menu" class="phase">
       <h2>InstaStrat</h2>
@@ -70,6 +69,23 @@
       <div class="list-content" id="following-content"></div>
     </div>
   </div>
+
+  <!-- Chat Interface -->
+  <div id="chat-container" class="chat-container hidden">
+    <div id="chat-header" class="chat-header">
+      <span id="chat-with"></span>
+      <button id="chat-close-button">&times;</button>
+    </div>
+    <div id="chat-messages" class="chat-messages"></div>
+    <div class="chat-input-container">
+      <input type="text" id="chat-input" placeholder="Type a message..." autocomplete="off">
+      <button id="chat-send-button">Send</button>
+    </div>
+  </div>
+
+  <!-- Notifications Badge -->
+  <div id="chat-notification" class="chat-notification hidden">New Message</div>
+
 <script defer src="https://static.cloudflareinsights.com/beacon.min.js/v8c78df7c7c0f484497ecbca7046644da1771523124516" integrity="sha512-8DS7rgIrAmghBFwoOTujcf6D9rXvH8xm8JQ1Ja01h9QX8EzXldiszufYa4IFfKdLUKTTrnSFXLDkUEOTrZQ8Qg==" data-cf-beacon='{"version":"2024.11.0","token":"4c6229722a6346bc8eb5cb0e5eae5d41","server_timing":{"name":{"cfCacheStatus":true,"cfEdge":true,"cfExtPri":true,"cfL4":true,"cfOrigin":true,"cfSpeedBrain":true},"location_startswith":null}}' crossorigin="anonymous"></script>
 </body>
 </html>
