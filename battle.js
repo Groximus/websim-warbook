@@ -153,6 +153,18 @@ export class Battle {
       z-index: 1002;
     `;
     document.body.appendChild(this.resultDisplay);
+
+    // Add audio handling
+    this.backgroundMusic = new Audio('https://file.garden/ZvNeJ8o8RW_wobQz/Warbook/battlesong.mp3');
+    this.backgroundMusic.loop = true;
+
+    // Handle battle end cleanup for music
+    const originalOnBattleEnd = options.onBattleEnd || function() {};
+    options.onBattleEnd = (result) => {
+      this.backgroundMusic.pause();
+      this.backgroundMusic.currentTime = 0;
+      originalOnBattleEnd(result);
+    };
   }
 
   setupHUDToggle() {
@@ -164,6 +176,11 @@ export class Battle {
   }
 
   start() {
+    // Start playing music when battle begins
+    this.backgroundMusic.play().catch(e => {
+      console.warn('Could not autoplay battle music:', e);
+    });
+    
     this.gameState.prepareSpawnQueues();
     this.scheduleSpawns();
     this.animate();
