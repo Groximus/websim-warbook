@@ -709,3 +709,164 @@ body {
     opacity: 1;
   }
 }
+
+/* Mobile Responsiveness */
+@media screen and (max-width: 768px) {
+  body {
+    padding: 10px;
+  }
+
+  .main-title {
+    font-size: 36px;
+    margin-bottom: 20px;
+    margin-top: 60px;
+  }
+
+  .menu-buttons {
+    max-width: 90%;
+    gap: 10px;
+  }
+
+  .menu-buttons button {
+    font-size: 18px;
+    padding: 12px 10px;
+  }
+
+  .recruitment-card {
+    margin: 8px;
+    padding: 8px;
+    width: calc(50% - 20px);
+    box-sizing: border-box;
+  }
+
+  .recruitment-card img {
+    width: 48px;
+    height: 48px;
+  }
+
+  .recruitment-card h3 {
+    font-size: 16px;
+  }
+
+  .recruitment-buttons button {
+    font-size: 18px;
+    padding: 5px 8px;
+  }
+
+  .enemy-armies {
+    flex-direction: column;
+    gap: 15px;
+    padding: 10px;
+  }
+
+  .enemy-army {
+    flex: none;
+    width: auto;
+    padding: 15px;
+  }
+
+  /* Adjust fixed position elements */
+  #social-feed-wrapper {
+    display: none; /* Hide feed on mobile */
+  }
+
+  .army-list {
+    position: static;
+    width: auto;
+    margin: 10px auto;
+    max-width: 90%;
+  }
+
+  .social-lists {
+    position: static;
+    flex-direction: column;
+    margin: 10px auto;
+    width: 90%;
+  }
+
+  .followers-list, .following-list {
+    width: 100%;
+  }
+
+  .global-gold {
+    position: static;
+    margin: 10px auto;
+    width: fit-content;
+  }
+
+  .volume-control {
+    position: static;
+    margin: 10px auto;
+    width: fit-content;
+  }
+
+  #hud-toggle {
+    position: static;
+    margin: 10px auto;
+    display: block;
+  }
+
+  #leaderboards-button {
+    position: static;
+    margin: 10px auto;
+    display: block;
+  }
+
+  .army-toolbar {
+    position: static;
+    transform: none;
+    margin: 10px auto;
+    max-width: 90%;
+    flex-wrap: wrap;
+    justify-content: center;
+  }
+
+  /* Modal adjustments */
+  .modal-content {
+    width: 90%;
+    max-width: 400px;
+    margin: 0 10px;
+  }
+
+  .leaderboard-entry {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 5px;
+  }
+
+  .leaderboard-rank {
+    width: 100%;
+    text-align: left;
+  }
+
+  /* Battle canvas adjustment */
+  #battlefield {
+    width: 100%;
+    height: auto;
+    aspect-ratio: 2/1;
+  }
+}
+
+/* Additional tweaks for very small screens */
+@media screen and (max-width: 480px) {
+  .recruitment-card {
+    width: calc(100% - 20px);
+  }
+
+  .menu-buttons button {
+    font-size: 16px;
+    padding: 10px 8px;
+  }
+
+  .main-title {
+    font-size: 28px;
+  }
+
+  .modal-content {
+    padding: 10px;
+  }
+
+  .volume-control input[type="range"] {
+    width: 80px;
+  }
+}
