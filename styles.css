@@ -644,3 +644,8 @@ body {
     box-shadow: 0 0 5px #ffd700, 0 0 10px #ffd700, 0 0 15px #ffed4a;
   }
 }
+
+.army-entry button {
+  margin-top: 15px;
+  font-size: 18px;
+}

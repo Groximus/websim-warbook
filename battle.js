@@ -154,6 +154,64 @@ export class Battle {
     `;
     document.body.appendChild(this.resultDisplay);
 
+    this.wasHidden = false;
+
+    // Add sound effects handling
+    this.unitSounds = {
+      Knight: {
+        action: new Audio('https://file.garden/ZvNeJ8o8RW_wobQz/Warbook/swordman-atk.mp3'),
+        damage: new Audio('https://file.garden/ZvNeJ8o8RW_wobQz/Warbook/swordman-hurt.mp3'),
+        death: new Audio('https://file.garden/ZvNeJ8o8RW_wobQz/Warbook/swordman-dead.mp3')
+      },
+      Crossbowman: {
+        action: new Audio('https://file.garden/ZvNeJ8o8RW_wobQz/Warbook/archer-atk.mp3'),
+        damage: new Audio('https://file.garden/ZvNeJ8o8RW_wobQz/Warbook/swordman-hurt.mp3'),
+        death: new Audio('https://file.garden/ZvNeJ8o8RW_wobQz/Warbook/swordman-dead.mp3')
+      },
+      Ranger: {
+        action: new Audio('https://file.garden/ZvNeJ8o8RW_wobQz/Warbook/archer-atk.mp3'),
+        damage: new Audio('https://file.garden/ZvNeJ8o8RW_wobQz/Warbook/swordman-hurt.mp3'),
+        death: new Audio('https://file.garden/ZvNeJ8o8RW_wobQz/Warbook/swordman-dead.mp3')
+      },
+      Bladedancer: {
+        action: new Audio('https://file.garden/ZvNeJ8o8RW_wobQz/Warbook/swordman-atk.mp3'),
+        damage: new Audio('https://file.garden/ZvNeJ8o8RW_wobQz/Warbook/swordman-hurt.mp3'),
+        death: new Audio('https://file.garden/ZvNeJ8o8RW_wobQz/Warbook/swordman-dead.mp3')
+      },
+      Berserker: {
+        action: new Audio('https://file.garden/ZvNeJ8o8RW_wobQz/Warbook/orc-atk.mp3'),
+        damage: new Audio('https://file.garden/ZvNeJ8o8RW_wobQz/Warbook/orc-hurt.mp3'),
+        death: new Audio('https://file.garden/ZvNeJ8o8RW_wobQz/Warbook/sound-placeholder.mp3')
+      },
+      Shaman: {
+        action: new Audio('https://file.garden/ZvNeJ8o8RW_wobQz/Warbook/shaman-atk.mp3'),
+        damage: new Audio('https://file.garden/ZvNeJ8o8RW_wobQz/Warbook/orc-hurt.mp3'),
+        death: new Audio('https://file.garden/ZvNeJ8o8RW_wobQz/Warbook/sound-placeholder.mp3')
+      },
+      Lancer: {
+        action: new Audio('https://file.garden/ZvNeJ8o8RW_wobQz/Warbook/lancer-atk.mp3'),
+        damage: new Audio('https://file.garden/ZvNeJ8o8RW_wobQz/Warbook/lancer-hurt.mp3'),
+        death: new Audio('https://file.garden/ZvNeJ8o8RW_wobQz/Warbook/lancer-dead.mp3')
+      },
+      "Swamp Monster": {
+        action: new Audio('https://file.garden/ZvNeJ8o8RW_wobQz/Warbook/swamp%20monster-atk.mp3'),
+        damage: new Audio('https://file.garden/ZvNeJ8o8RW_wobQz/Warbook/swamp%20monster-hurt.mp3'),
+        death: new Audio('https://file.garden/ZvNeJ8o8RW_wobQz/Warbook/swamp%20monster-dead.mp3')
+      },
+      "Beast Slayer": {
+        action: new Audio('https://file.garden/ZvNeJ8o8RW_wobQz/Warbook/orc-atk.mp3'),
+        damage: new Audio('https://file.garden/ZvNeJ8o8RW_wobQz/Warbook/orc-hurt.mp3'),
+        death: new Audio('https://file.garden/ZvNeJ8o8RW_wobQz/Warbook/sound-placeholder.mp3')
+      }
+    };
+
+    // Set all audio volumes
+    Object.values(this.unitSounds).forEach(sounds => {
+      Object.values(sounds).forEach(audio => {
+        audio.volume = 0.3; // Adjust volume to 30%
+      });
+    });
+
     // Add audio handling
     this.backgroundMusic = new Audio('https://file.garden/ZvNeJ8o8RW_wobQz/Warbook/battlesong.mp3');
     this.backgroundMusic.loop = true;
@@ -170,8 +228,6 @@ export class Battle {
     // Add visibility change handler
     this.handleVisibilityChange = this.handleVisibilityChange.bind(this);
     document.addEventListener('visibilitychange', this.handleVisibilityChange);
-
-    this.wasHidden = false;
   }
 
   handleVisibilityChange() {
@@ -400,6 +456,9 @@ export class Battle {
       const damage = this.calculateDamage(actionEffect, target);
       target.stats.health -= damage;
       
+      // Play damage sound
+      this.playDamageSound(target);
+      
       if (target.stats.health <= 0) {
         this.removeUnit(target);
       }
@@ -421,6 +480,9 @@ export class Battle {
     } else {
       const damage = this.calculateDamage(actionEffect, unit.currentTarget);
       unit.currentTarget.stats.health -= damage;
+      
+      // Play damage sound
+      this.playDamageSound(unit.currentTarget);
 
       if (unit.currentAction.effect) {
         this.addEffect(unit.currentTarget, unit.currentAction.effect);
@@ -453,6 +515,9 @@ export class Battle {
     for (const target of targets) {
       const damage = this.calculateDamage(actionEffect, target);
       target.stats.health -= damage;
+      
+      // Play damage sound
+      this.playDamageSound(target);
 
       if (unit.currentAction.effect) {
         this.addEffect(target, unit.currentAction.effect);
@@ -656,6 +721,9 @@ export class Battle {
   }
 
   removeUnit(unit) {
+    if (unit && this.unitSounds[unit.name]) {
+      this.unitSounds[unit.name].death.play().catch(e => console.warn('Could not play death sound:', e));
+    }
     const side = unit.side;
     const index = this.gameState.activeUnits[side].indexOf(unit);
     if (index > -1) {
@@ -1038,5 +1106,11 @@ export class Battle {
       this.resultDisplay.remove();
       this.gameOver = true;
     });
+  }
+
+  playDamageSound(unit) {
+    if (unit && this.unitSounds[unit.name]) {
+      this.unitSounds[unit.name].damage.play().catch(e => console.warn('Could not play damage sound:', e));
+    }
   }
 }
