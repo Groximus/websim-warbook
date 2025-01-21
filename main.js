@@ -15,6 +15,21 @@ const socialDataMap = {};
 let socialData = null;
 let posts = [];
 
+// Global volume handling
+let baseVolume = 1.0;
+const volumeSlider = document.getElementById('volume-slider');
+const volumeValue = document.getElementById('volume-value');
+
+volumeSlider.addEventListener('input', (e) => {
+  baseVolume = e.target.value / 100;
+  volumeValue.textContent = `${e.target.value}%`;
+  
+  // Update battle sound volumes if battle exists
+  if (battle) {
+    battle.updateAllVolumes();
+  }
+});
+
 // Subscribe to the 'army' collection
 room.collection('army').subscribe((updatedArmies) => {
   armies.length = 0;

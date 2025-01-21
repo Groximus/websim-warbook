@@ -206,24 +206,23 @@ export class Battle {
       }
     };
 
-    // Add volume handling
-    this.baseVolume = 1.0;
-    const volumeSlider = document.getElementById('volume-slider');
-    const volumeValue = document.getElementById('volume-value');
+    this.baseVolume = baseVolume; // Use global baseVolume
 
-    volumeSlider.addEventListener('input', (e) => {
-      this.baseVolume = e.target.value / 100;
-      volumeValue.textContent = `${e.target.value}%`;
-      
-      // Update all audio volumes
-      this.updateAllVolumes();
-    });
-
-    // Set all audio volumes
+    // Set all audio volumes initially
     Object.values(this.unitSounds).forEach(sounds => {
       Object.values(sounds).forEach(audio => {
-        audio.volume = 0.3 * this.baseVolume; // Adjust volume to 30%
+        audio.volume = 0.3 * this.baseVolume;
       });
+    });
+
+    Object.defineProperty(this, 'baseVolume', {
+      get: function() {
+        return baseVolume; // Use global baseVolume
+      },
+      set: function(value) {
+        baseVolume = value; // Update global baseVolume
+        this.updateAllVolumes();
+      }
     });
 
     // Add audio handling
@@ -245,7 +244,7 @@ export class Battle {
   }
 
   updateAllVolumes() {
-    // Update background music volume
+    // Update background music volume if it exists
     if (this.backgroundMusic) {
       this.backgroundMusic.volume = 0.3 * this.baseVolume;
     }
@@ -367,7 +366,7 @@ export class Battle {
         this.updateUnit(unit, deltaTime);
         
         // Check if we need to play the action sound
-        if (unit.currentAction && unit.currentAction.name !== "Walk" && unit.currentAction.name !== "Charge") {
+        if (unit.currentAction && unit.currentTarget && unit.currentAction.name !== "Walk" && unit.currentAction.name !== "Charge") {
           const timeRemaining = unit.currentAction.duration - unit.currentAction.progress;
           // Play sound 400ms before action completes
           if (timeRemaining <= 0.4 && !unit.currentAction.soundPlayed) {
