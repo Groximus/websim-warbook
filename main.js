@@ -234,6 +234,7 @@ function updateRecruitmentDisplay() {
       "Claw Attack": 2.0,
       "Tail Swipe": 2.4,
       "Huge Sword": 2.0,
+      "Flank": 0.2
     };
 
     let statsText = `${unit.name}
@@ -260,6 +261,15 @@ Actions:`;
 
       if (action.name === "Huge Sword") {
         text += `\n  Bonus damage:\n    +50% vs medium units\n    +100% vs big units`;
+      }
+
+      if (unit.name === 'Lancer' && action.name === 'Charge') {
+        text += `\n  Movement increases next attack damage up to 200%`;
+      }
+
+      if (unit.name === 'Bladedancer' && action.name === 'Flank') {
+        text += `\n  Teleports to the farthest enemy`;
+        text += `\n  Charges: ${unit.actionCharges ? unit.actionCharges['Flank'] || 0 : 0}`;
       }
 
       return text;
@@ -455,6 +465,7 @@ function setupEnemySelection() {
       "Claw Attack": 2.0,
       "Tail Swipe": 2.4,
       "Huge Sword": 2.0,
+      "Flank": 0.2
     };
 
     let statsText = `${unit.name}
@@ -481,6 +492,15 @@ Actions:`;
 
       if (action.name === "Huge Sword") {
         text += `\n  Bonus damage:\n    +50% vs medium units\n    +100% vs big units`;
+      }
+
+      if (unit.name === 'Lancer' && action.name === 'Charge') {
+        text += `\n  Movement increases next attack damage up to 200%`;
+      }
+
+      if (unit.name === 'Bladedancer' && action.name === 'Flank') {
+        text += `\n  Teleports to the farthest enemy`;
+        text += `\n  Charges: ${unit.actionCharges ? unit.actionCharges['Flank'] || 0 : 0}`;
       }
 
       return text;
@@ -618,6 +638,7 @@ function setupOnlineBattleSelection() {
       "Claw Attack": 2.0,
       "Tail Swipe": 2.4,
       "Huge Sword": 2.0,
+      "Flank": 0.2
     };
 
     let statsText = `${unit.name}
@@ -644,6 +665,15 @@ Actions:`;
 
       if (action.name === "Huge Sword") {
         text += `\n  Bonus damage:\n    +50% vs medium units\n    +100% vs big units`;
+      }
+
+      if (unit.name === 'Lancer' && action.name === 'Charge') {
+        text += `\n  Movement increases next attack damage up to 200%`;
+      }
+
+      if (unit.name === 'Bladedancer' && action.name === 'Flank') {
+        text += `\n  Teleports to the farthest enemy`;
+        text += `\n  Charges: ${unit.actionCharges ? unit.actionCharges['Flank'] || 0 : 0}`;
       }
 
       return text;
