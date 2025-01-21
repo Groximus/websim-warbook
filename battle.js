@@ -264,11 +264,29 @@ export class Battle {
 
   handleVisibilityChange() {
     if (document.hidden) {
-      // Page is hidden/minimized - store the last timestamp
+      // Page is hidden/minimized - store the last timestamp 
       this.wasHidden = true;
+      
+      // Pause background music
+      if (this.backgroundMusic) {
+        this.backgroundMusic.pause();
+      }
+
+      // Pause all unit sounds
+      Object.values(this.unitSounds).forEach(sounds => {
+        Object.values(sounds).forEach(audio => {
+          audio.pause();
+          audio.currentTime = 0;
+        });
+      });
     } else {
       // Page is visible again - reset the last timestamp
       this.wasHidden = false;
+      
+      // Resume background music
+      if (this.backgroundMusic) {
+        this.backgroundMusic.play().catch(() => {});
+      }
     }
   }
 
@@ -348,20 +366,19 @@ export class Battle {
 
   animate(timestamp) {
     if (!this.gameOver) {
-      // Only update deltaTime if page is visible
+      // Only update deltaTime if page is visible and not hidden/minimized
       let deltaTime = 0;
-      if (this.lastTimestamp && !this.wasHidden) {
+      if (this.lastTimestamp && !this.wasHidden && !document.hidden) {
         deltaTime = (timestamp - this.lastTimestamp) / 1000;
-      }
-      this.lastTimestamp = timestamp;
-
-      if (!document.hidden) {
+        
         this.timer += deltaTime;
         this.timerDisplay.textContent = `Time: ${Math.floor(this.timer)}s`;
 
         this.update(deltaTime);
         this.render();
       }
+      
+      this.lastTimestamp = timestamp;
 
       requestAnimationFrame((ts) => this.animate(ts));
     }
