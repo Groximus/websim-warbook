@@ -337,29 +337,12 @@ button.back-button:hover {
 }
 
 .social-entry {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
   padding: 5px 0;
   border-bottom: 1px solid #444;
 }
 
 .social-entry:last-child {
   border-bottom: none;
-}
-
-.social-entry button {
-  padding: 4px 8px;
-  font-size: 14px;
-  background: #444;
-  border: 1px solid #666;
-  border-radius: 4px;
-  color: #fff;
-  cursor: pointer;
-}
-
-.social-entry button:hover {
-  background: #555;
 }
 
 .count-badge {
@@ -402,102 +385,50 @@ button.back-button:hover {
   font-size: 16px;
 }
 
-/* Styles for chat interface */
-.chat-container {
+/* Styles for social feed */
+#social-feed-wrapper {
   position: fixed;
-  bottom: 20px;
-  right: 20px;
-  width: 300px;
-  max-height: 400px;
-  background: rgba(0, 0, 0, 0.95);
-  border: 1px solid #444;
+  top: 50%;
+  left: 0;
+  transform: translateY(-50%);
+  width: 250px;
+  max-height: 500px;
+  overflow-y: auto;
+  background: rgba(0, 0, 0, 0.85);
+  padding: 15px;
   border-radius: 8px;
-  display: flex;
-  flex-direction: column;
-  overflow: hidden;
   z-index: 1000;
 }
 
-.chat-header {
-  background: #333;
+#social-feed-wrapper #post-button {
+  display: block;
+  margin: 0 auto 10px;
+  padding: 10px 20px;
+  font-size: 16px;
+}
+
+#social-feed {
+  margin-top: 10px;
+}
+
+.post-entry {
+  background: #444;
   padding: 10px;
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-}
-
-#chat-with {
-  font-size: 18px;
-  color: #fff;
-}
-
-#chat-close-button {
-  background: transparent;
-  border: none;
-  color: #fff;
-  font-size: 24px;
-  cursor: pointer;
-}
-
-.chat-messages {
-  flex: 1;
-  padding: 10px;
-  overflow-y: auto;
-  background: #222;
-}
-
-.chat-message {
   margin-bottom: 10px;
+  border-radius: 4px;
 }
 
-.chat-message .sender {
+.post-author {
   font-weight: bold;
   margin-bottom: 5px;
 }
 
-.chat-message .text {
-  background: #444;
-  padding: 8px;
-  border-radius: 4px;
+.post-content {
+  font-size: 14px;
 }
 
-.chat-input-container {
-  display: flex;
-  padding: 10px;
-  background: #333;
-}
-
-#chat-input {
-  flex: 1;
-  padding: 8px;
-  border: 1px solid #666;
-  border-radius: 4px;
-  background: #222;
-  color: #fff;
-}
-
-#chat-send-button {
-  margin-left: 10px;
-  padding: 8px 16px;
-  background: #444;
-  border: 1px solid #666;
-  border-radius: 4px;
-  color: #fff;
-  cursor: pointer;
-}
-
-#chat-send-button:hover {
-  background: #555;
-}
-
-.chat-notification {
-  position: fixed;
-  bottom: 80px;
-  right: 20px;
-  background: #ff4500;
-  color: #fff;
-  padding: 8px 12px;
-  border-radius: 20px;
-  cursor: pointer;
-  z-index: 1001;
+.post-timestamp {
+  font-size: 12px;
+  color: #aaa;
+  text-align: right;
 }

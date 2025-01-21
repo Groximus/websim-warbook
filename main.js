@@ -17,28 +17,19 @@ const socialDataMap = {};
 // Variable to hold current user's social data
 let socialData = null;
 
-// Variable to hold current user's username
-let currentUsername = room.party.client.username;
-
-// Map to store chat messages with each user
-const chatMessages = {};
-
-// Variable to track the current chat recipient
-let currentChatRecipient = null;
-
-// Variable to track unread messages
-const unreadMessages = {};
+// Variable to hold all posts
+let posts = [];
 
 // Subscribe to the 'army' collection to get updates and auto-load user's army
 room.collection('army').subscribe((updatedArmies) => {
   armies.length = 0;
   armies.push(...updatedArmies);
   updateArmyList();
-
+  
   // Check if this is the first load (armies array was empty before)
-  if (armies.length > 0 && !gameState.playerUnits.length) {
+  if (armies.length > 0) {
     // Find the user's army
-    const userArmy = armies.find(a => a.username === currentUsername);
+    const userArmy = armies.find(a => a.username === room.party.client.username);
     if (userArmy) {
       // Load the user's army
       loadArmy(userArmy);
@@ -55,53 +46,32 @@ room.collection('social').subscribe((updatedSocial) => {
     socialDataMap[sd.username] = sd;
   });
   // Get the current user's social data
-  socialData = socialDataMap[currentUsername];
+  socialData = socialDataMap[room.party.client.username];
   if (socialData) {
     updateSocialLists();
+    updateSocialFeed(); // Update social feed when social data is available
   } else {
     // Create initial social data if none exists
     room.collection('social').create({
-      username: currentUsername,
+      username: room.party.client.username,
       followers: [],
       following: []
     }).then(data => {
       socialDataMap[data.username] = data;
       socialData = data;
       updateSocialLists();
+      updateSocialFeed();
     }).catch(err => {
       console.error('Error creating social data:', err);
     });
   }
 });
 
-// Subscribe to 'message' collection for chat functionality
-room.collection('message').subscribe((messages) => {
-  messages.forEach((msg) => {
-    const otherUsername = msg.sender === currentUsername ? msg.recipient : msg.sender;
-
-    if (!chatMessages[otherUsername]) {
-      chatMessages[otherUsername] = [];
-    }
-
-    // Avoid duplicate messages
-    if (!chatMessages[otherUsername].find(m => m.id === msg.id)) {
-      chatMessages[otherUsername].push(msg);
-
-      // If the chat with this user is open, update the chat display
-      if (currentChatRecipient === otherUsername) {
-        updateChatMessages();
-      } else {
-        // Increment unread messages count
-        if (!unreadMessages[otherUsername]) {
-          unreadMessages[otherUsername] = 0;
-        }
-        unreadMessages[otherUsername]++;
-
-        // Show notification badge
-        document.getElementById('chat-notification').classList.remove('hidden');
-      }
-    }
-  });
+// Subscribe to 'post' collection
+room.collection('post').subscribe((updatedPosts) => {
+  // Update the posts array
+  posts = updatedPosts;
+  updateSocialFeed();
 });
 
 // Phase elements
@@ -150,7 +120,7 @@ function updatePlayerArmyToolbar(phase = 'recruit') {
     'battle': 'player-army-toolbar-battle',
     'online': 'player-army-toolbar-online-phase',
   }[phase];
-
+  
   const toolbar = document.getElementById(toolbarId);
   if (!toolbar) return; // Exit if toolbar is not found
 
@@ -164,13 +134,13 @@ function updatePlayerArmyToolbar(phase = 'recruit') {
   Object.entries(unitCounts).forEach(([unitName, count]) => {
     const unitDiv = document.createElement('div');
     unitDiv.className = 'army-unit';
-
+    
     const img = document.createElement('img');
     img.src = getUnitSprite(unitName);
-
+    
     const countSpan = document.createElement('span');
     countSpan.textContent = `x${count}`;
-
+    
     unitDiv.appendChild(img);
     unitDiv.appendChild(countSpan);
     toolbar.appendChild(unitDiv);
@@ -594,13 +564,13 @@ Actions:`;
 }
 
 function findClosestArmies() {
-  const playerArmy = armies.find(a => a.username === currentUsername);
+  const playerArmy = armies.find(a => a.username === room.party.client.username);
   if (!playerArmy) return [];
 
   const playerTotalGold = playerArmy.totalGold;
   
   return armies
-    .filter(a => a.username !== currentUsername) // Exclude player's own army
+    .filter(a => a.username !== room.party.client.username) // Exclude player's own army
     .sort((a, b) => {
       const diffA = Math.abs(a.totalGold - playerTotalGold);
       const diffB = Math.abs(b.totalGold - playerTotalGold);
@@ -792,7 +762,7 @@ function saveArmy(showAlert = true) {
   }
   const totalGold = gameState.playerGold + unitCost;
 
-  const ownArmy = armies.find(a => a.username === currentUsername);
+  const ownArmy = armies.find(a => a.username === room.party.client.username);
 
   if (ownArmy) {
     room.collection('army').update(ownArmy.id, {
@@ -807,7 +777,7 @@ function saveArmy(showAlert = true) {
     });
   } else {
     room.collection('army').create({
-      username: currentUsername,
+      username: room.party.client.username,
       gold: gameState.playerGold,
       army: armyComposition,
       totalGold: totalGold,
@@ -826,7 +796,7 @@ function updateArmyList() {
 
   armyListDiv.innerHTML = '<h3>Saved Army</h3>';
 
-  const ownArmy = armies.find(a => a.username === currentUsername);
+  const ownArmy = armies.find(a => a.username === room.party.client.username);
 
   if (!ownArmy) {
     // Display a message if no army is saved
@@ -897,7 +867,16 @@ function loadArmy(army) {
   gameState.playerUnits = [];
 
   for (const [unitName, count] of Object.entries(army.army)) {
-    const unitDefinition = getUnitDefinition(unitName);
+    let unitDefinition = null;
+    for (const faction of Object.values(UNITS)) {
+      for (const unit of Object.values(faction)) {
+        if (unit.name === unitName) {
+          unitDefinition = unit;
+          break;
+        }
+      }
+      if (unitDefinition) break;
+    }
     if (!unitDefinition) {
       console.error(`Unit definition not found for unit name: ${unitName}`);
       continue;
@@ -943,26 +922,20 @@ function updateSocialLists() {
   // Update followers
   const followersContent = document.getElementById('followers-content');
   const followersCount = document.getElementById('followers-count');
-
+  
   followersContent.innerHTML = socialData.followers
-    .map(username => `
-      <div class="social-entry">
-        <span>${username}</span>
-        <button class="chat-button" data-username="${username}">Chat</button>
-      </div>
-    `)
+    .map(username => `<div class="social-entry">${username}</div>`)
     .join('');
   followersCount.textContent = socialData.followers.length;
 
   // Update following
   const followingContent = document.getElementById('following-content');
   const followingCount = document.getElementById('following-count');
-
+  
   followingContent.innerHTML = socialData.following
     .map(username => `
       <div class="social-entry">
         <span>${username}</span>
-        <button class="chat-button" data-username="${username}">Chat</button>
         <button class="unfollow-button" data-username="${username}">Unfollow</button>
       </div>
     `)
@@ -977,18 +950,6 @@ function updateSocialLists() {
       showUnfollowPrompt(targetUsername);
     });
   });
-
-  // Add event listeners to chat buttons
-  const chatButtons = document.querySelectorAll('.chat-button');
-  chatButtons.forEach(button => {
-    button.addEventListener('click', (event) => {
-      const targetUsername = event.target.getAttribute('data-username');
-      openChat(targetUsername);
-    });
-  });
-
-  // Update notification badge visibility
-  updateChatNotification();
 }
 
 function showUnfollowPrompt(targetUsername) {
@@ -1079,14 +1040,14 @@ function startBattleWithUnfollow(targetUsername) {
         // Update target user's social data
         if (targetSocialData) {
           // Remove player from target user's followers list
-          const followersIndex = targetSocialData.followers.indexOf(currentUsername);
+          const followersIndex = targetSocialData.followers.indexOf(room.party.client.username);
           if (followersIndex > -1) {
             targetSocialData.followers.splice(followersIndex, 1);
           }
 
           // Add player to target user's following list
-          if (!targetSocialData.following.includes(currentUsername)) {
-            targetSocialData.following.push(currentUsername);
+          if (!targetSocialData.following.includes(room.party.client.username)) {
+            targetSocialData.following.push(room.party.client.username);
           }
 
           room.collection('social').update(targetSocialData.id, {
@@ -1100,7 +1061,7 @@ function startBattleWithUnfollow(targetUsername) {
           room.collection('social').create({
             username: targetUsername,
             followers: [],
-            following: [currentUsername]
+            following: [room.party.client.username]
           }).then(data => {
             socialDataMap[data.username] = data;
           }).catch(err => {
@@ -1153,8 +1114,8 @@ function updateSocialData(result, opponentUsername, opponentSocialData) {
     }
 
     // Update opponent's following list
-    if (!opponentSocialData.following.includes(currentUsername)) {
-      opponentSocialData.following.push(currentUsername);
+    if (!opponentSocialData.following.includes(room.party.client.username)) {
+      opponentSocialData.following.push(room.party.client.username);
     }
 
     // Update player's social data
@@ -1178,8 +1139,8 @@ function updateSocialData(result, opponentUsername, opponentSocialData) {
     }
 
     // Update opponent's followers list
-    if (!opponentSocialData.followers.includes(currentUsername)) {
-      opponentSocialData.followers.push(currentUsername);
+    if (!opponentSocialData.followers.includes(room.party.client.username)) {
+      opponentSocialData.followers.push(room.party.client.username);
     }
 
     // Update player's social data
@@ -1201,109 +1162,94 @@ function updateSocialData(result, opponentUsername, opponentSocialData) {
   updateSocialLists();
 }
 
+function updateSocialFeed() {
+  const socialFeed = document.getElementById('social-feed');
+  if (!socialFeed || !socialData) return;
+
+  // Filter posts to include only from users we are following and ourselves
+  const relevantUsernames = [room.party.client.username, ...socialData.following];
+  const filteredPosts = posts.filter(post => relevantUsernames.includes(post.author));
+
+  // Sort posts by created_at descending
+  filteredPosts.sort((a, b) => new Date(b.created_at) - new Date(a.created_at));
+
+  // Clear existing feed
+  socialFeed.innerHTML = '';
+
+  // Display posts
+  filteredPosts.forEach(post => {
+    const postEntry = document.createElement('div');
+    postEntry.className = 'post-entry';
+
+    const postAuthor = document.createElement('div');
+    postAuthor.className = 'post-author';
+    postAuthor.textContent = post.author;
+
+    const postContent = document.createElement('div');
+    postContent.className = 'post-content';
+    postContent.textContent = post.content;
+
+    const postTimestamp = document.createElement('div');
+    postTimestamp.className = 'post-timestamp';
+    postTimestamp.textContent = new Date(post.created_at).toLocaleString();
+
+    postEntry.appendChild(postAuthor);
+    postEntry.appendChild(postContent);
+    postEntry.appendChild(postTimestamp);
+
+    socialFeed.appendChild(postEntry);
+  });
+}
+
+// Event handler for post button
+document.getElementById('post-button').addEventListener('click', () => {
+  showPostModal();
+});
+
+function showPostModal() {
+  // Create modal element
+  const modal = document.createElement('div');
+  modal.className = 'modal';
+  modal.innerHTML = `
+    <div class="modal-content">
+      <textarea id="post-textarea" placeholder="Enter your message..." rows="5" cols="30"></textarea>
+      <br>
+      <button id="submit-post-button">Post</button>
+      <button id="cancel-post-button">Cancel</button>
+    </div>
+  `;
+  document.body.appendChild(modal);
+
+  // Event listeners for buttons
+  modal.querySelector('#submit-post-button').addEventListener('click', () => {
+    const content = modal.querySelector('#post-textarea').value.trim();
+    if (content.length === 0) {
+      alert("Post cannot be empty.");
+      return;
+    }
+    createPost(content);
+    document.body.removeChild(modal);
+  });
+
+  modal.querySelector('#cancel-post-button').addEventListener('click', () => {
+    document.body.removeChild(modal);
+  });
+}
+
+function createPost(content) {
+  room.collection('post').create({
+    content: content,
+    author: room.party.client.username,
+    created_at: new Date().toISOString(),
+  }).then(() => {
+    // Post created successfully
+  }).catch((error) => {
+    console.error('Error creating post:', error);
+    alert('Failed to create post.');
+  });
+}
+
 setupSocialLists();
 
 // Initialize gold display when the game starts
 updateGoldDisplay();
-
-/* Chat Functionality */
-
-// Elements for chat
-const chatContainer = document.getElementById('chat-container');
-const chatHeader = document.getElementById('chat-header');
-const chatWith = document.getElementById('chat-with');
-const chatMessagesDiv = document.getElementById('chat-messages');
-const chatInput = document.getElementById('chat-input');
-const chatSendButton = document.getElementById('chat-send-button');
-const chatCloseButton = document.getElementById('chat-close-button');
-const chatNotification = document.getElementById('chat-notification');
-
-// Open chat with a user
-function openChat(username) {
-  currentChatRecipient = username;
-  chatWith.textContent = `Chat with ${username}`;
-  chatContainer.classList.remove('hidden');
-  unreadMessages[username] = 0; // Reset unread messages count
-  updateChatMessages();
-  updateChatNotification();
-}
-
-// Close chat
-chatCloseButton.addEventListener('click', () => {
-  chatContainer.classList.add('hidden');
-  currentChatRecipient = null;
-});
-
-// Send message
-chatSendButton.addEventListener('click', sendMessage);
-chatInput.addEventListener('keydown', (e) => {
-  if (e.key === 'Enter') {
-    sendMessage();
-  }
-});
-
-function sendMessage() {
-  const messageText = chatInput.value.trim();
-  if (messageText && currentChatRecipient) {
-    // Create message record
-    room.collection('message').create({
-      sender: currentUsername,
-      recipient: currentChatRecipient,
-      content: messageText,
-    }).catch((err) => {
-      console.error('Error sending message:', err);
-    });
-
-    chatInput.value = '';
-  }
-}
-
-// Update chat messages display
-function updateChatMessages() {
-  if (!currentChatRecipient) return;
-  chatMessagesDiv.innerHTML = '';
-
-  const messages = chatMessages[currentChatRecipient] || [];
-  messages.sort((a, b) => new Date(a.created_at) - new Date(b.created_at));
-
-  messages.forEach((msg) => {
-    const messageDiv = document.createElement('div');
-    messageDiv.className = 'chat-message';
-
-    const senderDiv = document.createElement('div');
-    senderDiv.className = 'sender';
-    senderDiv.textContent = msg.sender;
-
-    const textDiv = document.createElement('div');
-    textDiv.className = 'text';
-    textDiv.textContent = msg.content;
-
-    messageDiv.appendChild(senderDiv);
-    messageDiv.appendChild(textDiv);
-    chatMessagesDiv.appendChild(messageDiv);
-  });
-
-  // Scroll to bottom
-  chatMessagesDiv.scrollTop = chatMessagesDiv.scrollHeight;
-}
-
-// Update chat notification badge
-function updateChatNotification() {
-  const totalUnread = Object.values(unreadMessages).reduce((sum, count) => sum + count, 0);
-
-  if (totalUnread > 0) {
-    chatNotification.textContent = `New Message (${totalUnread})`;
-    chatNotification.classList.remove('hidden');
-  } else {
-    chatNotification.classList.add('hidden');
-  }
-}
-
-// Click notification badge to open chat interface
-chatNotification.addEventListener('click', () => {
-  // Open chat with the user who sent the last unread message
-  const usernamesWithUnread = Object.keys(unreadMessages).filter(username => unreadMessages[username] > 0);
-  if (usernamesWithUnread.length > 0) {
-    openChat(usernamesWithUnread[0]);
-  }
-});
