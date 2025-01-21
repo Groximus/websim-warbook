@@ -213,7 +213,7 @@ export class Battle {
     });
 
     // Add audio handling
-    this.backgroundMusic = new Audio('https://file.garden/ZvNeJ8o8RW_wobQz/Warbook/battlesong.mp3');
+    this.backgroundMusic = new Audio('https://file.garden/ZvNeJ8o8RW_wobQz/Warbook/battlesong2.mp3');
     this.backgroundMusic.loop = true;
 
     // Handle battle end cleanup for music
