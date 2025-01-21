@@ -329,6 +329,21 @@ export class Battle {
     for (const side of ['player', 'ai']) {
       for (const unit of this.gameState.activeUnits[side]) {
         this.updateUnit(unit, deltaTime);
+        
+        // Check if we need to play the action sound
+        if (unit.currentAction && unit.currentAction.name !== "Walk" && unit.currentAction.name !== "Charge") {
+          const timeRemaining = unit.currentAction.duration - unit.currentAction.progress;
+          // Play sound 400ms before action completes
+          if (timeRemaining <= 0.4 && !unit.currentAction.soundPlayed) {
+            try {
+              this.unitSounds[unit.name].action.currentTime = 0;
+              this.unitSounds[unit.name].action.play().catch(e => console.warn('Could not play action sound:', e));
+              unit.currentAction.soundPlayed = true;
+            } catch(e) {
+              console.warn('Error playing action sound:', e);
+            }
+          }
+        }
       }
     }
   }
@@ -399,6 +414,15 @@ export class Battle {
   }
 
   executeAction(unit) {
+    // Play the action sound if the action has one
+    if (unit && this.unitSounds[unit.name] && unit.currentAction.name !== "Walk") {
+      try {
+        this.unitSounds[unit.name].action.play().catch(e => console.warn('Could not play action sound:', e));
+      } catch(e) {
+        console.warn('Error playing action sound:', e);
+      }
+    }
+
     if (!unit.currentAction || !unit.currentTarget) return;
 
     if (unit.currentAction.effect === 'teleport') {
@@ -618,7 +642,8 @@ export class Battle {
       unit.currentAction = {
         ...unit.stats.possibleActions.find(a => a.name === 'Flank'),
         duration: this.actionDurations['Flank'] || 0.2,
-        progress: 0
+        progress: 0,
+        soundPlayed: false // Add this flag to track if sound has been played
       };
       unit.actionCharges['Flank'] -=1;
       return;
@@ -638,8 +663,10 @@ export class Battle {
         unit.currentAction = {
           ...action,
           duration: this.actionDurations[action.name] || 2.0,
-          progress: 0
+          progress: 0,
+          soundPlayed: false // Add this flag to track if sound has been played
         };
+        
         if (unit.actionCharges && unit.actionCharges[action.name] !== undefined) {
           unit.actionCharges[action.name] -=1;
         }
