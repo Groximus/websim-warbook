@@ -19,7 +19,7 @@ room.collection('army').subscribe((updatedArmies) => {
   armies.length = 0;
   armies.push(...updatedArmies);
   updateArmyList();
-  
+
   // Check if this is the first load (armies array was empty before)
   if (armies.length > 0) {
     // Find the user's army
@@ -106,7 +106,7 @@ function updatePlayerArmyToolbar(phase = 'recruit') {
     'battle': 'player-army-toolbar-battle',
     'online': 'player-army-toolbar-online-phase'
   }[phase];
-  
+
   const toolbar = document.getElementById(toolbarId);
   if (!toolbar) return; // Exit if toolbar is not found
 
@@ -120,13 +120,13 @@ function updatePlayerArmyToolbar(phase = 'recruit') {
   Object.entries(unitCounts).forEach(([unitName, count]) => {
     const unitDiv = document.createElement('div');
     unitDiv.className = 'army-unit';
-    
+
     const img = document.createElement('img');
     img.src = getUnitSprite(unitName);
-    
+
     const countSpan = document.createElement('span');
     countSpan.textContent = `x${count}`;
-    
+
     unitDiv.appendChild(img);
     unitDiv.appendChild(countSpan);
     toolbar.appendChild(unitDiv);
@@ -336,9 +336,9 @@ function setupRecruitmentPhase() {
 function generateAIArmy() {
   const army = [];
   let gold = 1100;
-  
+
   const allUnits = Object.values(UNITS).flatMap(faction => Object.values(faction));
-  
+
   while (gold >= 100) {
     const randomUnit = allUnits[Math.floor(Math.random() * allUnits.length)];
     if (gold >= randomUnit.cost) {
@@ -348,7 +348,7 @@ function generateAIArmy() {
       break;
     }
   }
-  
+
   return army;
 }
 
@@ -365,10 +365,10 @@ function calculateTotalGold(army) {
   return unitCost + army.gold;
 }
 
-function startBattle(canvas, opponentUsername = null) {
+function startBattle(canvas, opponentUsername = null, options = {}) {
   battle = new Battle(canvas, gameState, {
     opponentUsername,
-    onBattleEnd: (battleResult) => {
+    onBattleEnd: options.onBattleEnd || ((battleResult) => {
       gameState.activeUnits.player = [];
       gameState.activeUnits.ai = [];
 
@@ -404,7 +404,7 @@ function startBattle(canvas, opponentUsername = null) {
           console.error('Error updating army:', error);
         });
       }
-    }
+    })
   });
   battle.start();
 }
@@ -512,20 +512,20 @@ Actions:`;
   for (let i = 0; i < 3; i++) {
     const army = generateAIArmy();
     armies.push({ units: army });
-    
+
     const armyDiv = document.createElement('div');
     armyDiv.className = 'enemy-army';
-    
+
     const unitCounts = {};
     army.forEach(unit => {
       unitCounts[unit.name] = (unitCounts[unit.name] || 0) + 1;
     });
-    
+
     Object.entries(unitCounts).forEach(([unitName, count]) => {
       const unitCount = document.createElement('div');
       unitCount.className = 'unit-count';
       const unitData = army.find(u => u.name === unitName);
-      
+
       unitCount.innerHTML = `
         <img src="${getUnitSprite(unitName)}">
         <span>x${count}</span>
@@ -534,10 +534,10 @@ Actions:`;
       const unitImage = unitCount.querySelector('img');
       unitImage.addEventListener('mousemove', (e) => showTooltip(e, unitData));
       unitImage.addEventListener('mouseleave', hideTooltip);
-      
+
       armyDiv.appendChild(unitCount);
     });
-    
+
     const battleButton = document.createElement('button');
     battleButton.textContent = 'Battle';
     battleButton.addEventListener('click', () => {
@@ -550,7 +550,7 @@ Actions:`;
       const canvas = document.getElementById('battlefield');
       startBattle(canvas);
     });
-    
+
     armyDiv.appendChild(battleButton);
     enemyArmies.appendChild(armyDiv);
   }
@@ -561,7 +561,7 @@ function findClosestArmies() {
   if (!playerArmy) return [];
 
   const playerTotalGold = playerArmy.totalGold;
-  
+
   return armies
     .filter(a => a.username !== room.party.client.username) // Exclude player's own army
     .sort((a, b) => {
@@ -620,7 +620,7 @@ Actions:`;
 
     statsText += stats.possibleActions.map(action => {
       if (action.name === 'Walk') return '';
-      
+
       let text = `\n\n${action.name} (${action.chance}% chance)`;
       if (actionDurations[action.name]) text += `\n  Duration: ${actionDurations[action.name]}s`;
       if (action.damage) text += `\n  Damage: ${action.damage}`;
@@ -628,11 +628,11 @@ Actions:`;
       if (action.effect) text += `\n  Effect: ${action.effect}`;
       if (action.chainDamage) text += `\n  Chains to nearby targets`;
       if (action.areaEffect) text += `\n  AOE attack: Hits all enemies in range`;
-      
+
       if (action.name === "Huge Sword") {
         text += `\n  Bonus damage:\n    +50% vs medium units\n    +100% vs big units`;
       }
-      
+
       return text;
     }).filter(text => text).join('');
 
@@ -672,11 +672,11 @@ Actions:`;
   }
 
   const closestArmies = findClosestArmies();
-  
+
   closestArmies.forEach(armyRecord => {
     const armyDiv = document.createElement('div');
     armyDiv.className = 'enemy-army';
-    
+
     const usernameDiv = document.createElement('div');
     usernameDiv.className = 'army-username';
     usernameDiv.textContent = armyRecord.username;
@@ -686,13 +686,13 @@ Actions:`;
     totalGoldDiv.className = 'total-gold';
     totalGoldDiv.textContent = `Total Gold: ${armyRecord.totalGold}`;
     armyDiv.appendChild(totalGoldDiv);
-    
+
     if (armyRecord.army) {
       Object.entries(armyRecord.army).forEach(([unitName, count]) => {
         const unitCount = document.createElement('div');
         unitCount.className = 'unit-count';
         const unitData = getUnitDefinition(unitName);
-        
+
         unitCount.innerHTML = `
           <img src="${getUnitSprite(unitName)}">
           <span>x${count}</span>
@@ -701,11 +701,11 @@ Actions:`;
         const unitImage = unitCount.querySelector('img');
         unitImage.addEventListener('mousemove', (e) => showTooltip(e, unitData));
         unitImage.addEventListener('mouseleave', hideTooltip);
-        
+
         armyDiv.appendChild(unitCount);
       });
     }
-    
+
     const battleButton = document.createElement('button');
     battleButton.textContent = 'Battle';
     battleButton.addEventListener('click', () => {
@@ -724,17 +724,17 @@ Actions:`;
           }
         }
       });
-      
+
       gameState.setAIArmy(enemyUnits);
       onlineBattleSelect.classList.add('hidden');
       battlePhase.classList.remove('hidden');
-      
+
       updatePlayerArmyToolbar('battle');
-      
+
       const canvas = document.getElementById('battlefield');
       startBattle(canvas, armyRecord.username);
     });
-    
+
     armyDiv.appendChild(battleButton);
     enemyArmies.appendChild(armyDiv);
   });
@@ -909,7 +909,7 @@ function updateSocialLists() {
   // Update followers
   const followersContent = document.getElementById('followers-content');
   const followersCount = document.getElementById('followers-count');
-  
+
   followersContent.innerHTML = socialData.followers
     .map(username => `<div class="social-entry">${username}</div>`)
     .join('');
@@ -918,11 +918,113 @@ function updateSocialLists() {
   // Update following
   const followingContent = document.getElementById('following-content');
   const followingCount = document.getElementById('following-count');
-  
-  followingContent.innerHTML = socialData.following
-    .map(username => `<div class="social-entry">${username}</div>`)
-    .join('');
+
+  followingContent.innerHTML = '';
+  socialData.following.forEach(username => {
+    const entryDiv = document.createElement('div');
+    entryDiv.className = 'social-entry';
+
+    const nameSpan = document.createElement('span');
+    nameSpan.textContent = username;
+
+    const unfollowButton = document.createElement('button');
+    unfollowButton.textContent = 'Unfollow';
+    unfollowButton.addEventListener('click', () => {
+      promptUnfollowByCombat(username);
+    });
+
+    entryDiv.appendChild(nameSpan);
+    entryDiv.appendChild(unfollowButton);
+    followingContent.appendChild(entryDiv);
+  });
   followingCount.textContent = socialData.following.length;
+}
+
+function promptUnfollowByCombat(opponentUsername) {
+  // Create a modal or prompt
+  const confirmDiv = document.createElement('div');
+  confirmDiv.className = 'confirm-dialog';
+
+  confirmDiv.innerHTML = `
+    <div class="confirm-content">
+      <p>Demand unfollow by combat</p>
+      <button id="confirm-yes">Yes</button>
+      <button id="confirm-no">No</button>
+    </div>
+  `;
+
+  document.body.appendChild(confirmDiv);
+
+  document.getElementById('confirm-yes').addEventListener('click', () => {
+    // Start battle
+    document.body.removeChild(confirmDiv);
+
+    // Prepare enemy army
+    const enemyArmyRecord = armies.find(a => a.username === opponentUsername);
+    if (!enemyArmyRecord) {
+      alert('Opponent\'s army not found.');
+      return;
+    }
+
+    const enemyUnits = [];
+    Object.entries(enemyArmyRecord.army).forEach(([unitName, count]) => {
+      const unitDefinition = getUnitDefinition(unitName);
+      if (unitDefinition) {
+        for (let i = 0; i < count; i++) {
+          enemyUnits.push({
+            ...unitDefinition,
+            stats: {
+              ...unitDefinition.stats,
+              possibleActions: unitDefinition.stats.possibleActions.map(action => ({...action}))
+            }
+          });
+        }
+      }
+    });
+
+    gameState.setAIArmy(enemyUnits);
+
+    // Hide current UI and show battle phase
+    mainMenu.classList.add('hidden');
+    recruitPhase.classList.add('hidden');
+    enemySelect.classList.add('hidden');
+    onlineBattleSelect.classList.add('hidden');
+    battlePhase.classList.remove('hidden');
+
+    updatePlayerArmyToolbar('battle');
+
+    const canvas = document.getElementById('battlefield');
+    startBattle(canvas, opponentUsername, {
+      onBattleEnd: (battleResult) => {
+        gameState.activeUnits.player = [];
+        gameState.activeUnits.ai = [];
+
+        // If player won, unfollow the target user
+        if (battleResult === 'win') {
+          const index = socialData.following.indexOf(opponentUsername);
+          if (index > -1) {
+            socialData.following.splice(index, 1);
+            room.collection('social').update(socialData.id, {
+              following: socialData.following
+            }).catch(err => {
+              console.error('Error updating following list:', err);
+            });
+          }
+        }
+
+        battlePhase.classList.add('hidden');
+        mainMenu.classList.remove('hidden');
+        updateGoldDisplay();
+        updatePlayerArmyToolbar('main-menu');
+        updateSocialLists();
+      }
+    });
+  });
+
+  document.getElementById('confirm-no').addEventListener('click', () => {
+    // Close the prompt
+    document.body.removeChild(confirmDiv);
+  });
 }
 
 function handleSocialUpdate(result, opponentUsername) {

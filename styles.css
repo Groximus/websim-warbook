@@ -337,6 +337,9 @@ button.back-button:hover {
 }
 
 .social-entry {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
   padding: 5px 0;
   border-bottom: 1px solid #444;
 }
@@ -350,4 +353,44 @@ button.back-button:hover {
   padding: 2px 6px;
   border-radius: 10px;
   font-size: 14px;
+}
+
+/* Styles for confirm dialog */
+.confirm-dialog {
+  position: fixed;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  background: rgba(0, 0, 0, 0.9);
+  padding: 20px;
+  border-radius: 8px;
+  text-align: center;
+  z-index: 1002;
+}
+
+.confirm-dialog .confirm-content {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+.confirm-dialog p {
+  color: #fff;
+  font-size: 24px;
+  margin-bottom: 20px;
+}
+
+.confirm-dialog button {
+  padding: 10px 20px;
+  font-size: 20px;
+  margin: 5px;
+  cursor: pointer;
+  background: #444;
+  color: #fff;
+  border: 1px solid #666;
+  border-radius: 4px;
+}
+
+.confirm-dialog button:hover {
+  background: #555;
 }
