@@ -129,13 +129,14 @@ export class Battle {
     this.timerDisplay = document.createElement('div');
     this.timerDisplay.style.cssText = `
       position: fixed;
-      top: 80px;
+      top: 105px;
       right: 20px;
       font-size: 24px;
-      background: rgba(0, 0, 0, 0.8);
+      background: rgba(212, 163, 115, 0.8);
       padding: 10px 20px;
       border-radius: 8px;
       z-index: 1001;
+      color: #3b2d1f;
     `;
     document.body.appendChild(this.timerDisplay);
 
