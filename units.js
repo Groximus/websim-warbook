@@ -8,8 +8,8 @@ const ABILITIES = {
   bloodFrenzy: { name: "Blood Frenzy", chance: 40, damage: 45, type: "physical" },
   lightningBolt: { name: "Lightning Bolt", chance: 70, damage: 25, type: "magical" },
   chainLightning: { name: "Chain Lightning", chance: 30, damage: 20, type: "magical", chainDamage: true },
-  swiftStrike: { name: "Swift Strike", chance: 60, damage: 20, type: "physical" },
-  naturesFury: { name: "Nature's Fury", chance: 40, damage: 30, type: "magical" },
+  swiftStrike: { name: "Swift Strike", chance: 60, damage: 35, type: "physical" },
+  naturesFury: { name: "Nature's Fury", chance: 40, damage: 50, type: "magical" },
   preciseShot: { name: "Precise Shot", chance: 70, damage: 25, type: "physical" },
   poisonArrow: { name: "Poison Arrow", chance: 30, damage: 15, type: "physical", effect: "poison" },
   thrust: { name: "Thrust", chance: 100, damage: 30, type: "physical" },
@@ -25,7 +25,7 @@ const ABILITIES = {
   hugeSword: { 
     name: "Huge Sword", 
     chance: 100, 
-    damage: 40, 
+    damage: 70, 
     type: "physical",
     sizeMultiplier: {
       medium: 1.5,
@@ -56,15 +56,15 @@ export const UNITS = {
   human: {
     melee: createUnit("Knight", 100, {
       movementSpeed: 40,
-      baseHealth: 150,
-      health: 150,
+      baseHealth: 120,
+      health: 120,
       armor: 40,
       protection: 20,
       range: 50,
       size: "small"
     }, ["walk", "slash", "shieldBash"]),
 
-    ranged: createUnit("Crossbowman", 120, {
+    ranged: createUnit("Crossbowman", 100, {
       movementSpeed: 35,
       baseHealth: 100,
       health: 100,
@@ -75,9 +75,9 @@ export const UNITS = {
     }, ["walk", "shoot"]),
 
     lancer: createUnit("Lancer", 150, {
-      movementSpeed: 80,
-      baseHealth: 140,
-      health: 140,
+      movementSpeed: 65,
+      baseHealth: 160,
+      health: 160,
       armor: 50,
       protection: 15,
       range: 100,
@@ -88,8 +88,8 @@ export const UNITS = {
   orc: {
     melee: createUnit("Berserker", 100, {
       movementSpeed: 45,
-      baseHealth: 140,
-      health: 140,
+      baseHealth: 160,
+      health: 160,
       armor: 30,
       protection: 10,
       range: 50,
@@ -108,21 +108,21 @@ export const UNITS = {
 
     slayer: createUnit("Beast Slayer", 140, {
       movementSpeed: 40,
-      baseHealth: 120,
-      health: 120,
-      armor: 35,
-      protection: 15,
+      baseHealth: 180,
+      health: 180,
+      armor: 15,
+      protection: 25,
       range: 60,
       size: "small"
     }, ["walk", "hugeSword"], 2)
   },
   elf: {
-    melee: createUnit("Bladedancer", 120, {
-      movementSpeed: 50,
+    melee: createUnit("Bladedancer", 100, {
+      movementSpeed: 40,
       baseHealth: 110,
       health: 110,
-      armor: 25,
-      protection: 15,
+      armor: 10,
+      protection: 30,
       range: 50,
       size: "small"
     }, ["walk", "flank", "swiftStrike", "naturesFury"]),
@@ -133,7 +133,7 @@ export const UNITS = {
       health: 100,
       armor: 15,
       protection: 15,
-      range: 300,
+      range: 350,
       size: "small"
     }, ["walk", "preciseShot", "poisonArrow"]),
 
