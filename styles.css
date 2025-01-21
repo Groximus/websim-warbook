@@ -1,22 +1,3 @@
-#splash-screen {
-  position: fixed;
-  top: 0;
-  left: 0;
-  width: 100%;
-  height: 100%;
-  display: flex;
-  justify-content: center;
-  align-items: center;
-  background: #000;
-  z-index: 10000;
-}
-
-#splash-screen img {
-  max-width: 90%;
-  max-height: 90%;
-  object-fit: contain;
-}
-
 .main-title {
   text-align: center;
   font-size: 64px;
@@ -691,4 +672,40 @@ body {
 
 .volume-control span {
   min-width: 45px;
+}
+
+.splash-overlay {
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100vh;
+  background: #000;
+  z-index: 10000;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  pointer-events: none;
+}
+
+.splash-overlay img {
+  max-width: 90%;
+  max-height: 90vh;
+  object-fit: contain;
+  animation: fadeIn 20s forwards;
+}
+
+@keyframes fadeIn {
+  0% {
+    opacity: 0;
+  }
+  5% {
+    opacity: 1;
+  }
+  90% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+  }
 }

@@ -2,26 +2,6 @@ import { GameState } from './gameState.js';
 import { Battle } from './battle.js';
 import { UNITS } from './units.js';
 
-// Handle splash screen
-const splashScreen = document.getElementById('splash-screen');
-
-// Remove splash screen on click or mouse movement
-document.addEventListener('click', removeSplash);
-document.addEventListener('mousemove', removeSplash);
-
-// Remove splash screen after 20 seconds
-setTimeout(removeSplash, 20000);
-
-// Function to remove splash screen
-function removeSplash() {
-  if (splashScreen && splashScreen.parentNode) {
-    splashScreen.parentNode.removeChild(splashScreen);
-    // Remove event listeners
-    document.removeEventListener('click', removeSplash);
-    document.removeEventListener('mousemove', removeSplash);
-  }
-}
-
 const gameState = new GameState();
 let battle = null;
 
