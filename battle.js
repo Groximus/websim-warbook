@@ -234,7 +234,10 @@ export class Battle {
 
   animate(timestamp) {
     if (!this.gameOver) {
-      const deltaTime = (timestamp - this.lastTimestamp) / 1000;
+      let deltaTime = 0;
+      if (this.lastTimestamp) {
+        deltaTime = (timestamp - this.lastTimestamp) / 1000;
+      }
       this.lastTimestamp = timestamp;
 
       // Update timer
