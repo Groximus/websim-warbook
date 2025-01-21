@@ -370,23 +370,25 @@ export class Battle {
   }
 
   executeDirectAction(unit) {
+    if (!unit.currentAction || !unit.currentTarget) return;
+
     const actionEffect = {
       damage: unit.currentAction.damage,
       type: unit.currentAction.type,
       effect: unit.currentAction.effect,
       chainDamage: unit.currentAction.chainDamage
     };
-    
+
     if (actionEffect.chainDamage) {
       this.executeChainAction(unit, actionEffect);
     } else {
       const damage = this.calculateDamage(actionEffect, unit.currentTarget);
       unit.currentTarget.stats.health -= damage;
-      
+
       if (unit.currentAction.effect) {
         this.addEffect(unit.currentTarget, unit.currentAction.effect);
       }
-      
+
       if (unit.currentTarget.stats.health <= 0) {
         this.removeUnit(unit.currentTarget);
         unit.currentTarget = null;
@@ -394,8 +396,42 @@ export class Battle {
     }
   }
 
+  executeChainAction(unit, actionEffect) {
+    const maxChains = 3; // Maximum number of chain targets
+    let targets = [unit.currentTarget];
+    const enemySide = unit.side === 'player' ? 'ai' : 'player';
+    let currentTarget = unit.currentTarget;
+
+    for (let i = 0; i < maxChains; i++) {
+      const enemies = this.gameState.activeUnits[enemySide]
+        .filter(enemy => !targets.includes(enemy))
+        .sort((a, b) => this.getDistance(currentTarget, a) - this.getDistance(currentTarget, b));
+
+      if (enemies.length === 0) break;
+
+      currentTarget = enemies[0];
+      targets.push(currentTarget);
+    }
+
+    for (const target of targets) {
+      const damage = this.calculateDamage(actionEffect, target);
+      target.stats.health -= damage;
+
+      if (unit.currentAction.effect) {
+        this.addEffect(target, unit.currentAction.effect);
+      }
+
+      if (target.stats.health <= 0) {
+        this.removeUnit(target);
+        if (target === unit.currentTarget) {
+          unit.currentTarget = null;
+        }
+      }
+    }
+  }
+
   resolveCollisions(unit) {
-    const UNIT_RADIUS = 20; 
+    const UNIT_RADIUS = 20; // Collision radius for small units
     const MIN_SEPARATION = UNIT_RADIUS * 2;
     
     for (const side of ['player', 'ai']) {
