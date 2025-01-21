@@ -56,9 +56,9 @@ export const UNITS = {
   human: {
     melee: createUnit("Knight", 100, {
       movementSpeed: 40,
-      baseHealth: 120,
-      health: 120,
-      armor: 40,
+      baseHealth: 130,
+      health: 130,
+      armor: 50,
       protection: 20,
       range: 50,
       size: "small"
@@ -66,10 +66,10 @@ export const UNITS = {
 
     ranged: createUnit("Crossbowman", 100, {
       movementSpeed: 35,
-      baseHealth: 100,
-      health: 100,
+      baseHealth: 90,
+      health: 90,
       armor: 20,
-      protection: 10,
+      protection: 0,
       range: 250,
       size: "small"
     }, ["walk", "shoot"]),
@@ -107,42 +107,42 @@ export const UNITS = {
     }, ["walk", "lightningBolt", "chainLightning"]),
 
     slayer: createUnit("Beast Slayer", 140, {
-      movementSpeed: 40,
+      movementSpeed: 45,
       baseHealth: 180,
       health: 180,
-      armor: 15,
-      protection: 25,
-      range: 60,
+      armor: 10,
+      protection: 35,
+      range: 85,
       size: "small"
     }, ["walk", "hugeSword"], 2)
   },
   elf: {
     melee: createUnit("Bladedancer", 100, {
-      movementSpeed: 40,
-      baseHealth: 110,
-      health: 110,
+      movementSpeed: 45,
+      baseHealth: 115,
+      health: 115,
       armor: 10,
-      protection: 30,
-      range: 50,
+      protection: 35,
+      range: 60,
       size: "small"
     }, ["walk", "flank", "swiftStrike", "naturesFury"]),
 
     ranged: createUnit("Ranger", 110, {
       movementSpeed: 40,
-      baseHealth: 100,
-      health: 100,
+      baseHealth: 85,
+      health: 85,
       armor: 15,
-      protection: 15,
+      protection: 20,
       range: 350,
       size: "small"
     }, ["walk", "preciseShot", "poisonArrow"]),
 
     swampMonster: createUnit("Swamp Monster", 150, {
-      movementSpeed: 35,
+      movementSpeed: 40,
       baseHealth: 180,
       health: 180,
       armor: 30,
-      protection: 25,
+      protection: 45,
       range: 80,
       size: "medium"
     }, ["walk", "clawAttack", "tailSwipe"], 2)
