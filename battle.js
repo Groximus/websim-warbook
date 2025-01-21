@@ -206,10 +206,23 @@ export class Battle {
       }
     };
 
+    // Add volume handling
+    this.baseVolume = 1.0;
+    const volumeSlider = document.getElementById('volume-slider');
+    const volumeValue = document.getElementById('volume-value');
+
+    volumeSlider.addEventListener('input', (e) => {
+      this.baseVolume = e.target.value / 100;
+      volumeValue.textContent = `${e.target.value}%`;
+      
+      // Update all audio volumes
+      this.updateAllVolumes();
+    });
+
     // Set all audio volumes
     Object.values(this.unitSounds).forEach(sounds => {
       Object.values(sounds).forEach(audio => {
-        audio.volume = 0.3; // Adjust volume to 30%
+        audio.volume = 0.3 * this.baseVolume; // Adjust volume to 30%
       });
     });
 
@@ -229,6 +242,20 @@ export class Battle {
     // Add visibility change handler
     this.handleVisibilityChange = this.handleVisibilityChange.bind(this);
     document.addEventListener('visibilitychange', this.handleVisibilityChange);
+  }
+
+  updateAllVolumes() {
+    // Update background music volume
+    if (this.backgroundMusic) {
+      this.backgroundMusic.volume = 0.3 * this.baseVolume;
+    }
+
+    // Update all unit sounds
+    Object.values(this.unitSounds).forEach(sounds => {
+      Object.values(sounds).forEach(audio => {
+        audio.volume = 0.3 * this.baseVolume;
+      });
+    });
   }
 
   handleVisibilityChange() {
@@ -251,8 +278,16 @@ export class Battle {
 
   start() {
     // Start playing music when battle begins
+    this.backgroundMusic.volume = 0.3 * this.baseVolume;
     this.backgroundMusic.play().catch(e => {
       console.warn('Could not autoplay battle music:', e);
+    });
+    
+    // Initialize all unit sound volumes
+    Object.values(this.unitSounds).forEach(sounds => {
+      Object.values(sounds).forEach(audio => {
+        audio.volume = 0.3 * this.baseVolume;
+      });
     });
     
     this.gameState.prepareSpawnQueues();
