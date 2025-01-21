@@ -2,7 +2,7 @@ body {
   margin: 0;
   padding: 20px;
   font-family: Arial, sans-serif;
-  background: #1a1a1a;
+  background: #1a1a1a; /* Default background for battle phase */
   color: #fff;
 }
 
@@ -19,6 +19,17 @@ body {
   display: none;
 }
 
+/* Styles for non-battle phases */
+.phase:not(#battle-phase) {
+  background: radial-gradient(circle, #f0e6d2, #d1bfa8);
+  color: #3b2d1f; /* Dark brown */
+}
+
+.phase:not(#battle-phase) h2 {
+  color: #3b2d1f;
+  font-size: 48px;
+}
+
 .menu-buttons {
   display: flex;
   justify-content: center;
@@ -26,45 +37,48 @@ body {
   margin: 20px 0;
 }
 
-button {
+.phase:not(#battle-phase) button {
   padding: 20px 40px;
   font-size: 32px;
   cursor: pointer;
-  background: #333;
-  color: #fff;
-  border: 2px solid #666;
-  border-radius: 4px;
+  background: #d4a373; /* Parchment color */
+  color: #3b2d1f; /* Dark brown */
+  border: 2px solid #8c6b4f;
+  border-radius: 8px;
   transition: all 0.2s;
 }
 
-button:hover {
-  background: #444;
+.phase:not(#battle-phase) button:hover {
+  background: #e0ac69;
   transform: translateY(-2px);
 }
 
-button.back-button {
-  background: #8B0000;
+.phase:not(#battle-phase) button.back-button {
+  background: #8c6b4f;
+  color: #fff;
 }
 
-button.back-button:hover {
-  background: #A00000;
+.phase:not(#battle-phase) button.back-button:hover {
+  background: #a07c5a;
 }
 
-#battlefield {
-  width: 1200px;
-  height: 600px;
-  background: #222;
-  border: 2px solid #444;
-}
-
+/* Adjust recruitment cards */
 .recruitment-card {
   position: relative;
   display: inline-block;
   padding: 20px;
   margin: 20px;
-  border: 1px solid #444;
+  border: 1px solid #8c6b4f;
   border-radius: 4px;
-  background: #333;
+  background: rgba(212, 163, 115, 0.8);
+}
+
+.recruitment-card h3 {
+  color: #3b2d1f;
+}
+
+.recruitment-card p {
+  color: #3b2d1f;
 }
 
 .recruitment-buttons {
@@ -79,130 +93,54 @@ button.back-button:hover {
   font-size: 20px;
 }
 
+.recruitment-buttons span.unit-count {
+  color: #3b2d1f;
+  font-size: 20px;
+}
+
 .recruitment-card img {
   cursor: help;
 }
 
-.resources {
-  font-size: 40px;
-  margin: 40px 0;
-}
-
-#hud-toggle {
-  position: fixed;
-  top: 10px;
-  left: 10px;
-  padding: 10px;
-  font-size: 16px;
-  background: #333;
-  color: #fff;
-  border: 1px solid #666;
-  border-radius: 4px;
-  cursor: pointer;
-  z-index: 1000;
-}
-
-#hud-toggle:hover {
-  background: #444;
-}
-
-.enemy-armies {
-  display: flex;
-  justify-content: space-around;
-  margin: 20px;
-}
-
-.enemy-army {
-  background: #333;
-  border: 2px solid #444;
-  padding: 20px;
-  border-radius: 8px;
-  width: 300px;
-}
-
-.unit-count {
-  display: inline-block;
-  margin: 0 10px;
-  font-size: 20px;
-  color: #fff;
-}
-
-.unit-count img {
-  width: 32px;
-  height: 32px;
-  margin-right: 10px;
-  cursor: help;
-}
-
+/* Adjust army toolbar */
 .army-toolbar {
   position: fixed;
   bottom: 20px;
   left: 50%;
   transform: translateX(-50%);
-  background: rgba(0, 0, 0, 0.8);
+  background: rgba(212, 163, 115, 0.8);
   padding: 10px 20px;
   border-radius: 8px;
   display: flex;
   gap: 20px;
   align-items: center;
-}
-
-#player-army-toolbar-battle {
-  position: fixed;
-  bottom: 20px;
-  left: 50%;
-  transform: translateX(-50%);
-  background: rgba(0, 0, 0, 0.8);
-  padding: 10px 20px;
-  border-radius: 8px;
-  display: flex;
-  gap: 20px;
-  align-items: center;
-  z-index: 1000;  
-}
-
-.army-unit {
-  display: flex;
-  align-items: center;
-  gap: 5px;
-}
-
-.army-unit img {
-  width: 32px;
-  height: 32px;
 }
 
 .army-unit span {
-  color: white;
+  color: #3b2d1f; /* Dark brown */
   font-size: 18px;
 }
 
-.unit-tooltip {
-  position: absolute;
-  background: rgba(0, 0, 0, 0.9);
-  color: white;
-  padding: 15px;
-  border: 1px solid #666;
-  border-radius: 4px;
-  font-size: 14px;
-  z-index: 1000;
-  max-width: 300px;
-  pointer-events: none;
-  white-space: pre-line;
-}
-
+/* Adjust gold displays */
 .global-gold {
   position: fixed;
   top: 20px;
   right: 20px;
   font-size: 24px;
-  background: rgba(0, 0, 0, 0.8);
+  background: rgba(212, 163, 115, 0.8);
   padding: 10px 20px;
   border-radius: 8px;
-  z-index: 1001;  
+  z-index: 1001;
+  color: #3b2d1f;
 }
 
-/* Styles for army list */
+.total-gold {
+  font-size: 18px;
+  color: #3b2d1f;
+  margin-bottom: 5px;
+}
+
+/* Adjust army list */
 .army-list {
   position: fixed;
   top: 100px;
@@ -210,32 +148,28 @@ button.back-button:hover {
   width: 220px;
   max-height: calc(100vh - 140px);
   overflow-y: auto;
-  background: rgba(0, 0, 0, 0.85);
+  background: rgba(212, 163, 115, 0.8);
   padding: 15px;
   border-radius: 8px;
-  z-index: 1000;
+  z-index: 1001;
 }
 
 .army-list h3 {
-  color: #fff;
+  color: #3b2d1f;
   font-size: 22px;
   margin-bottom: 15px;
 }
 
-.army-entry {
-  margin-bottom: 25px;
-}
-
 .army-username {
   font-size: 24px;
-  color: #fff;
+  color: #3b2d1f;
   margin-bottom: 10px;
   text-align: center;
 }
 
 .army-gold {
   font-size: 18px;
-  color: #fff;
+  color: #3b2d1f;
   margin-bottom: 5px;
 }
 
@@ -257,28 +191,13 @@ button.back-button:hover {
 }
 
 .army-unit span {
-  color: white;
+  color: #3b2d1f;
   font-size: 16px;
 }
 
-.total-gold {
-  font-size: 18px;
-  color: #fff;
-  margin-bottom: 5px;
-}
-
-#online-battle-select .enemy-armies {
-  display: flex;
-  justify-content: space-around;
-  margin: 20px;
-}
-
-#online-battle-select .enemy-army {
-  background: #333;
-  border: 2px solid #444;
-  padding: 20px;
-  border-radius: 8px;
-  width: 300px;
+.no-units {
+  color: #3b2d1f;
+  font-size: 16px;
 }
 
 #back-to-menu-button {
@@ -286,17 +205,31 @@ button.back-button:hover {
   font-size: 20px;
   margin-top: 20px;
   cursor: pointer;
-  background: #444;
-  color: #fff;
-  border: 1px solid #666;
+  background: #d4a373;
+  color: #3b2d1f;
+  border: 1px solid #8c6b4f;
   border-radius: 4px;
 }
 
 #back-to-menu-button:hover {
-  background: #555;
+  background: #e0ac69;
 }
 
-/* New styles for followers/following */
+.unit-tooltip {
+  position: absolute;
+  background: rgba(212, 163, 115, 0.95);
+  color: #3b2d1f;
+  padding: 15px;
+  border: 1px solid #8c6b4f;
+  border-radius: 4px;
+  font-size: 14px;
+  z-index: 1000;
+  max-width: 300px;
+  pointer-events: none;
+  white-space: pre-line;
+}
+
+/* Adjust social lists */
 .social-lists {
   position: fixed;
   bottom: 20px;
@@ -307,7 +240,7 @@ button.back-button:hover {
 }
 
 .followers-list, .following-list {
-  background: rgba(0, 0, 0, 0.85);
+  background: rgba(212, 163, 115, 0.85);
   padding: 15px;
   border-radius: 8px;
   min-width: 200px;
@@ -326,6 +259,7 @@ button.back-button:hover {
 .list-header h3 {
   margin: 0;
   font-size: 18px;
+  color: #3b2d1f;
 }
 
 .list-content {
@@ -338,7 +272,8 @@ button.back-button:hover {
 
 .social-entry {
   padding: 5px 0;
-  border-bottom: 1px solid #444;
+  border-bottom: 1px solid #8c6b4f;
+  color: #3b2d1f;
 }
 
 .social-entry:last-child {
@@ -346,10 +281,27 @@ button.back-button:hover {
 }
 
 .count-badge {
-  background: #444;
+  background: #8c6b4f;
   padding: 2px 6px;
   border-radius: 10px;
   font-size: 14px;
+  color: #fff;
+}
+
+/* Unfollow button */
+.unfollow-button {
+  padding: 5px 10px;
+  font-size: 14px;
+  background: #d4a373;
+  color: #3b2d1f;
+  border: 1px solid #8c6b4f;
+  border-radius: 4px;
+  cursor: pointer;
+  margin-left: 10px;
+}
+
+.unfollow-button:hover {
+  background: #e0ac69;
 }
 
 /* Styles for modal prompt */
@@ -367,16 +319,17 @@ button.back-button:hover {
 }
 
 .modal-content {
-  background-color: #333;
+  background-color: rgba(240, 230, 210, 0.95);
   padding: 20px;
   border-radius: 8px;
   text-align: center;
   max-height: 80vh;
   overflow-y: auto;
+  color: #3b2d1f;
 }
 
 .modal-content p {
-  color: #fff;
+  color: #3b2d1f;
   font-size: 20px;
   margin-bottom: 20px;
 }
@@ -385,6 +338,15 @@ button.back-button:hover {
   margin: 0 10px;
   padding: 10px 20px;
   font-size: 16px;
+  background: #d4a373;
+  color: #3b2d1f;
+  border: 1px solid #8c6b4f;
+  border-radius: 4px;
+  cursor: pointer;
+}
+
+.modal-content button:hover {
+  background: #e0ac69;
 }
 
 /* Styles for social feed */
@@ -396,10 +358,17 @@ button.back-button:hover {
   width: 250px;
   max-height: 500px;
   overflow-y: auto;
-  background: rgba(0, 0, 0, 0.85);
+  background: rgba(212, 163, 115, 0.85);
   padding: 15px;
   border-radius: 8px;
   z-index: 1000;
+  color: #3b2d1f;
+}
+
+#social-feed-wrapper h3 {
+  color: #3b2d1f;
+  font-size: 22px;
+  margin-bottom: 10px;
 }
 
 #social-feed-wrapper #post-button {
@@ -407,6 +376,15 @@ button.back-button:hover {
   margin: 0 auto 10px;
   padding: 10px 20px;
   font-size: 16px;
+  background: #d4a373;
+  color: #3b2d1f;
+  border: 1px solid #8c6b4f;
+  border-radius: 4px;
+  cursor: pointer;
+}
+
+#social-feed-wrapper #post-button:hover {
+  background: #e0ac69;
 }
 
 #social-feed {
@@ -414,7 +392,7 @@ button.back-button:hover {
 }
 
 .post-entry {
-  background: #444;
+  background: rgba(255, 255, 255, 0.7);
   padding: 10px;
   margin-bottom: 10px;
   border-radius: 4px;
@@ -423,16 +401,37 @@ button.back-button:hover {
 .post-author {
   font-weight: bold;
   margin-bottom: 5px;
+  color: #3b2d1f;
 }
 
 .post-content {
   font-size: 14px;
+  color: #3b2d1f;
 }
 
 .post-timestamp {
   font-size: 12px;
-  color: #aaa;
+  color: #6e5f4f;
   text-align: right;
+}
+
+/* HUD toggle button */
+#hud-toggle {
+  position: fixed;
+  top: 10px;
+  left: 10px;
+  padding: 10px;
+  font-size: 16px;
+  background: #d4a373;
+  color: #3b2d1f;
+  border: 1px solid #8c6b4f;
+  border-radius: 4px;
+  cursor: pointer;
+  z-index: 1000;
+}
+
+#hud-toggle:hover {
+  background: #e0ac69;
 }
 
 /* Leaderboards button */
@@ -442,16 +441,16 @@ button.back-button:hover {
   right: 20px;
   padding: 10px 20px;
   font-size: 16px;
-  background: #333;
-  color: #fff;
-  border: 1px solid #666;
+  background: #d4a373;
+  color: #3b2d1f;
+  border: 1px solid #8c6b4f;
   border-radius: 4px;
   cursor: pointer;
   z-index: 1000;
 }
 
 #leaderboards-button:hover {
-  background: #444;
+  background: #e0ac69;
 }
 
 /* Leaderboard modal styles */
@@ -459,7 +458,7 @@ button.back-button:hover {
   display: flex;
   align-items: center;
   margin-bottom: 10px;
-  background: #444;
+  background: rgba(255, 255, 255, 0.7);
   padding: 10px;
   border-radius: 4px;
 }
@@ -468,7 +467,7 @@ button.back-button:hover {
   font-size: 24px;
   width: 50px;
   text-align: center;
-  color: #fff;
+  color: #3b2d1f;
 }
 
 .leaderboard-info {
@@ -478,12 +477,12 @@ button.back-button:hover {
 
 .leaderboard-username {
   font-size: 20px;
-  color: #fff;
+  color: #3b2d1f;
 }
 
 .leaderboard-followers {
   font-size: 16px;
-  color: #aaa;
+  color: #3b2d1f;
 }
 
 .leaderboard-entry .army-units {
@@ -505,6 +504,14 @@ button.back-button:hover {
 }
 
 .leaderboard-entry .army-unit span {
-  color: white;
+  color: #3b2d1f;
   font-size: 14px;
+}
+
+/* Battle phase styles remain unchanged */
+#battlefield {
+  width: 1200px;
+  height: 600px;
+  background: #222;
+  border: 2px solid #444;
 }
