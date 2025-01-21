@@ -12,9 +12,9 @@ export class Battle {
     this.actionDurations = {
       "Slash": 2.0,
       "Shield Bash": 2.4,
-      "Shoot": 1.6,
-      "Rage Strike": 1.8,
-      "Blood Frenzy": 3.0,
+      "Shoot": 1.9,
+      "Rage Strike": 2.0,
+      "Blood Frenzy": 2.2,
       "Lightning Bolt": 2.2,
       "Chain Lightning": 2.2,
       "Swift Strike": 1.4,
