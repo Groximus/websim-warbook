@@ -31,6 +31,7 @@ room.collection('army').subscribe((updatedArmies) => {
   }
 });
 
+// Variable to hold current user's social data
 let socialData = null;
 
 // Subscribe to social data collection
@@ -55,6 +56,8 @@ room.collection('social').subscribe((updatedSocial) => {
       socialDataMap[data.username] = data;
       socialData = data;
       updateSocialLists();
+    }).catch(err => {
+      console.error('Error creating social data:', err);
     });
   }
 });
@@ -948,37 +951,46 @@ function updateSocialData(result, opponentUsername, opponentSocialData) {
   if (!socialData || !opponentSocialData) return;
 
   if (result === 'win') {
-    // Add opponent as follower if not already following
+    // User won, opponent becomes follower of user
     if (!socialData.followers.includes(opponentUsername)) {
+      // Update user's followers list
       socialData.followers.push(opponentUsername);
-      
-      // Update opponent's following list
-      if (!opponentSocialData.following.includes(room.party.client.username)) {
-        opponentSocialData.following.push(room.party.client.username);
-      }
+      room.collection('social').update(socialData.id, {
+        followers: socialData.followers
+      }).catch(err => {
+        console.error('Error updating user\'s followers list:', err);
+      });
+    }
+    // Update opponent's following list
+    if (!opponentSocialData.following.includes(room.party.client.username)) {
+      opponentSocialData.following.push(room.party.client.username);
+      room.collection('social').update(opponentSocialData.id, {
+        following: opponentSocialData.following
+      }).catch(err => {
+        console.error('Error updating opponent\'s following list:', err);
+      });
     }
   } else {
-    // Add opponent to following if not already following
+    // User lost, user becomes follower of opponent
     if (!socialData.following.includes(opponentUsername)) {
+      // Update user's following list
       socialData.following.push(opponentUsername);
-      
-      // Update opponent's followers list
-      if (!opponentSocialData.followers.includes(room.party.client.username)) {
-        opponentSocialData.followers.push(room.party.client.username);
-      }
+      room.collection('social').update(socialData.id, {
+        following: socialData.following
+      }).catch(err => {
+        console.error('Error updating user\'s following list:', err);
+      });
+    }
+    // Update opponent's followers list
+    if (!opponentSocialData.followers.includes(room.party.client.username)) {
+      opponentSocialData.followers.push(room.party.client.username);
+      room.collection('social').update(opponentSocialData.id, {
+        followers: opponentSocialData.followers
+      }).catch(err => {
+        console.error('Error updating opponent\'s followers list:', err);
+      });
     }
   }
-
-  // Update database for both users
-  room.collection('social').update(socialData.id, {
-    followers: socialData.followers,
-    following: socialData.following
-  });
-
-  room.collection('social').update(opponentSocialData.id, {
-    followers: opponentSocialData.followers,
-    following: opponentSocialData.following
-  });
 
   // Update UI
   updateSocialLists();
