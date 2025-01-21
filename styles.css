@@ -30,7 +30,6 @@ body {
 
 /* Styles for non-battle phases */
 .phase:not(#battle-phase) {
-  background: radial-gradient(circle, #f0e6d2, #d1bfa8);
   color: #3b2d1f; 
 }
 
