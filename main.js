@@ -613,7 +613,7 @@ Actions:`;
 
     statsText += stats.possibleActions.map(action => {
       if (action.name === 'Walk') return '';
-      
+
       let text = `\n\n${action.name} (${action.chance}% chance)`;
       if (actionDurations[action.name]) text += `\n  Duration: ${actionDurations[action.name]}s`;
       if (action.damage) text += `\n  Damage: ${action.damage}`;
@@ -621,11 +621,11 @@ Actions:`;
       if (action.effect) text += `\n  Effect: ${action.effect}`;
       if (action.chainDamage) text += `\n  Chains to nearby targets`;
       if (action.areaEffect) text += `\n  AOE attack: Hits all enemies in range`;
-      
+
       if (action.name === "Huge Sword") {
         text += `\n  Bonus damage:\n    +50% vs medium units\n    +100% vs big units`;
       }
-      
+
       return text;
     }).filter(text => text).join('');
 
@@ -996,29 +996,38 @@ function startBattleWithUnfollow(targetUsername) {
       gameState.activeUnits.ai = [];
 
       if (battleResult === 'win') {
-        // Remove targetUsername from player's following list
-        const followingIndex = socialData.following.indexOf(targetUsername);
-        if (followingIndex > -1) {
-          socialData.following.splice(followingIndex, 1);
+        // Add targetUsername to player's followers list
+        if (!socialData.followers.includes(targetUsername)) {
+          socialData.followers.push(targetUsername);
           room.collection('social').update(socialData.id, {
-            following: socialData.following,
+            followers: socialData.followers,
           }).catch(err => {
-            console.error('Error updating user\'s following list:', err);
+            console.error('Error updating user\'s followers list:', err);
           });
         }
 
-        // Remove player from target user's followers list
-        const targetSocialData = socialDataMap[targetUsername];
+        // Add player username to target user's following list
+        let targetSocialData = socialDataMap[targetUsername];
         if (targetSocialData) {
-          const followersIndex = targetSocialData.followers.indexOf(room.party.client.username);
-          if (followersIndex > -1) {
-            targetSocialData.followers.splice(followersIndex, 1);
+          if (!targetSocialData.following.includes(room.party.client.username)) {
+            targetSocialData.following.push(room.party.client.username);
             room.collection('social').update(targetSocialData.id, {
-              followers: targetSocialData.followers,
+              following: targetSocialData.following,
             }).catch(err => {
-              console.error('Error updating target user\'s followers list:', err);
+              console.error('Error updating target user\'s following list:', err);
             });
           }
+        } else {
+          // Create social data for target user if it doesn't exist
+          room.collection('social').create({
+            username: targetUsername,
+            followers: [],
+            following: [room.party.client.username]
+          }).then(data => {
+            socialDataMap[data.username] = data;
+          }).catch(err => {
+            console.error('Error creating social data for target user:', err);
+          });
         }
       }
 
@@ -1062,7 +1071,6 @@ function updateSocialData(result, opponentUsername, opponentSocialData) {
   if (result === 'win') {
     // User won, opponent becomes follower of user
     if (!socialData.followers.includes(opponentUsername)) {
-      // Update user's followers list
       socialData.followers.push(opponentUsername);
       room.collection('social').update(socialData.id, {
         followers: socialData.followers,
