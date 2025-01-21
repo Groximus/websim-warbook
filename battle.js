@@ -1109,6 +1109,13 @@ export class Battle {
   }
 
   playDamageSound(unit) {
+    // Only play sound if not in main menu
+    if (unit && this.unitSounds[unit.name] && !document.getElementById('main-menu').classList.contains('hidden')) {
+      this.unitSounds[unit.name].damage.pause();
+      this.unitSounds[unit.name].damage.currentTime = 0;
+      return;
+    }
+    
     if (unit && this.unitSounds[unit.name]) {
       this.unitSounds[unit.name].damage.play().catch(e => console.warn('Could not play damage sound:', e));
     }

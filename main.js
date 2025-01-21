@@ -1361,5 +1361,35 @@ function showLeaderboards() {
 
 setupSocialLists();
 
+// Add observer to monitor main menu visibility
+const observer = new MutationObserver((mutations) => {
+  mutations.forEach((mutation) => {
+    if (mutation.target.id === 'main-menu' && !mutation.target.classList.contains('hidden')) {
+      // Stop background music if playing
+      if (battle && battle.backgroundMusic) {
+        battle.backgroundMusic.pause();
+        battle.backgroundMusic.currentTime = 0;
+      }
+
+      // Stop all unit sounds
+      if (battle) {
+        Object.values(battle.unitSounds).forEach(sounds => {
+          Object.values(sounds).forEach(audio => {
+            audio.pause();
+            audio.currentTime = 0;
+          });
+        });
+      }
+    }
+  });
+});
+
+// Start observing main menu for visibility changes 
+const mainMenuElement = document.getElementById('main-menu');
+observer.observe(mainMenuElement, { 
+  attributes: true, 
+  attributeFilter: ['class']
+});
+
 // Initialize gold display when the game starts
 updateGoldDisplay();
