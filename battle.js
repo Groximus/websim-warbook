@@ -163,8 +163,25 @@ export class Battle {
     options.onBattleEnd = (result) => {
       this.backgroundMusic.pause();
       this.backgroundMusic.currentTime = 0;
+      document.removeEventListener('visibilitychange', this.handleVisibilityChange);
       originalOnBattleEnd(result);
     };
+
+    // Add visibility change handler
+    this.handleVisibilityChange = this.handleVisibilityChange.bind(this);
+    document.addEventListener('visibilitychange', this.handleVisibilityChange);
+
+    this.wasHidden = false;
+  }
+
+  handleVisibilityChange() {
+    if (document.hidden) {
+      // Page is hidden/minimized - store the last timestamp
+      this.wasHidden = true;
+    } else {
+      // Page is visible again - reset the last timestamp
+      this.wasHidden = false;
+    }
   }
 
   setupHUDToggle() {
@@ -233,17 +250,20 @@ export class Battle {
 
   animate(timestamp) {
     if (!this.gameOver) {
+      // Only update deltaTime if page is visible
       let deltaTime = 0;
-      if (this.lastTimestamp) {
+      if (this.lastTimestamp && !this.wasHidden) {
         deltaTime = (timestamp - this.lastTimestamp) / 1000;
       }
       this.lastTimestamp = timestamp;
 
-      this.timer += deltaTime;
-      this.timerDisplay.textContent = `Time: ${Math.floor(this.timer)}s`;
+      if (!document.hidden) {
+        this.timer += deltaTime;
+        this.timerDisplay.textContent = `Time: ${Math.floor(this.timer)}s`;
 
-      this.update(deltaTime);
-      this.render();
+        this.update(deltaTime);
+        this.render();
+      }
 
       requestAnimationFrame((ts) => this.animate(ts));
     }
