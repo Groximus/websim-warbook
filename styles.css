@@ -48,8 +48,8 @@ body {
 }
 
 .phase:not(#battle-phase) button {
-  padding: 20px 40px;
-  font-size: 32px;
+  padding: 0px 10px;
+  font-size: 22px;
   cursor: pointer;
   background: #d4a373; 
   color: #3b2d1f; 
@@ -74,8 +74,8 @@ body {
 
 .menu-buttons button {
   width: 100%;
-  padding: 25px 40px;
-  font-size: 32px;
+  padding: 0px 10px;
+  font-size: 22px;
   cursor: pointer;
   background: #d4a373;
   color: #3b2d1f;
@@ -125,8 +125,8 @@ body {
 }
 
 .recruitment-buttons button {
-  padding: 10px 20px;
-  font-size: 20px;
+  padding: 0px 10px;
+  font-size: 22px;
 }
 
 .recruitment-buttons span.unit-count {
@@ -326,8 +326,8 @@ body {
 
 /* Unfollow button */
 .unfollow-button {
-  padding: 5px 10px;
-  font-size: 14px;
+  padding: 0px 10px;
+  font-size: 22px;
   background: #d4a373;
   color: #3b2d1f;
   border: 1px solid #8c6b4f;
@@ -372,8 +372,8 @@ body {
 
 .modal-content button {
   margin: 0 10px;
-  padding: 10px 20px;
-  font-size: 16px;
+  padding: 0px 10px;
+  font-size: 22px;
   background: #d4a373;
   color: #3b2d1f;
   border: 1px solid #8c6b4f;
@@ -410,8 +410,8 @@ body {
 #social-feed-wrapper #post-button {
   display: block;
   margin: 0 auto 10px;
-  padding: 10px 20px;
-  font-size: 16px;
+  padding: 0px 10px;
+  font-size: 22px;
   background: #d4a373;
   color: #3b2d1f;
   border: 1px solid #8c6b4f;
@@ -456,8 +456,8 @@ body {
   position: fixed;
   top: 10px;
   left: 10px;
-  padding: 10px;
-  font-size: 16px;
+  padding: 0px 10px;
+  font-size: 22px;
   background: #d4a373;
   color: #3b2d1f;
   border: 1px solid #8c6b4f;
@@ -475,8 +475,8 @@ body {
   position: fixed;
   bottom: 20px;
   right: 20px;
-  padding: 10px 20px;
-  font-size: 16px;
+  padding: 0px 10px;
+  font-size: 22px;
   background: #d4a373;
   color: #3b2d1f;
   border: 1px solid #8c6b4f;
@@ -581,8 +581,8 @@ body {
 /* Battle button in enemy selection */
 .enemy-army button {
   margin-top: 15px;
-  padding: 10px 20px;
-  font-size: 18px;
+  padding: 0px 10px;
+  font-size: 22px;
   cursor: pointer;
   background: #d4a373;
   color: #3b2d1f;
