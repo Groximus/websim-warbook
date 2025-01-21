@@ -66,9 +66,11 @@ const createUnit = (name, cost, stats, abilities, passives = [], level = 1) => (
     ...stats,
     possibleActions: abilities.map(ability => ({ ...ABILITIES[ability] }))
   },
+  // Modify the passives initialization to create a new instance for each unit
   passives: passives.map(passive => ({ 
     ...PASSIVES[passive],
-    currentCharges: PASSIVES[passive].charges // Initialize charges
+    currentCharges: PASSIVES[passive].charges,
+    id: Math.random().toString(36).substr(2, 9) // Add unique ID for each passive instance
   }))
 });
 

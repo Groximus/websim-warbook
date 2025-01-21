@@ -275,7 +275,7 @@ export class Battle {
       this.lastActionCheck[unit] = 0;
     }
 
-    // Handle Lancer's charge mechanic
+    // Handle unit-specific mechanics
     if (unit.name === "Lancer" && unit.currentTarget) {
       const dist = this.getDistance(unit, unit.currentTarget);
       
@@ -422,37 +422,30 @@ export class Battle {
     const previousHealth = unit.stats.health;
     unit.stats.health -= amount;
     
-    // Trigger onDamage passives
-    this.handlePassives(unit, "onDamage", { 
-      damage: amount, 
-      previousHealth: previousHealth 
-    });
+    // Each unit's passives are now handled individually
+    if (unit.passives) {
+      unit.passives.forEach(passive => {
+        if (passive.trigger === "onDamage" && passive.currentCharges > 0) {
+          switch (passive.effect) {
+            case "teleportToFarthestEnemy":
+              this.handleTeleportToFarthestEnemy(unit, passive);
+              break;
+            // Add more passive effect handlers here as needed
+          }
+        }
+      });
+    }
     
     if (unit.stats.health <= 0) {
       this.removeUnit(unit);
     }
   }
 
-  handlePassives(unit, trigger, data = {}) {
-    if (!unit.passives) return;
-    
-    unit.passives.forEach(passive => {
-      if (passive.trigger === trigger && passive.currentCharges > 0) {
-        switch (passive.effect) {
-          case "teleportToFarthestEnemy":
-            this.handleTeleportToFarthestEnemy(unit, passive);
-            break;
-          // Add more passive effect handlers here
-        }
-      }
-    });
-  }
-
   handleTeleportToFarthestEnemy(unit, passive) {
     const enemySide = unit.side === 'player' ? 'ai' : 'player';
     const enemies = this.gameState.activeUnits[enemySide];
     
-    if (enemies.length === 0) return;
+    if (enemies.length === 0 || passive.currentCharges <= 0) return;
     
     // Find the farthest enemy
     let farthestEnemy = null;
@@ -466,7 +459,7 @@ export class Battle {
       }
     });
     
-    if (farthestEnemy && passive.currentCharges > 0) {
+    if (farthestEnemy) {
       // Teleport behind the farthest enemy
       const angle = Math.atan2(farthestEnemy.y - unit.y, farthestEnemy.x - unit.x);
       unit.x = farthestEnemy.x - Math.cos(angle) * 60;  // 60 pixels behind enemy
@@ -475,131 +468,9 @@ export class Battle {
       // Keep unit in bounds
       this.keepUnitInBounds(unit);
       
-      // Decrease charges
+      // Decrease this specific passive instance's charges
       passive.currentCharges--;
     }
-  }
-
-  resolveCollisions(unit) {
-    const UNIT_RADIUS = 20; 
-    const MIN_SEPARATION = UNIT_RADIUS * 2;
-    
-    // Check collisions with all other units
-    for (const side of ['player', 'ai']) {
-      for (const otherUnit of this.gameState.activeUnits[side]) {
-        if (unit === otherUnit) continue; // Skip self
-
-        const dx = unit.x - otherUnit.x;
-        const dy = unit.y - otherUnit.y;
-        const distance = Math.sqrt(dx * dx + dy * dy);
-
-        // If units are overlapping
-        if (distance < MIN_SEPARATION) {
-          // Calculate the overlap amount
-          const overlap = MIN_SEPARATION - distance;
-
-          if (distance === 0) {
-            // If units are exactly on top of each other, push in random direction
-            const angle = Math.random() * Math.PI * 2;
-            unit.x += Math.cos(angle) * (overlap / 2);
-            unit.y += Math.sin(angle) * (overlap / 2);
-          } else {
-            // Push units apart based on the overlap
-            const pushX = (dx / distance) * (overlap / 2);
-            const pushY = (dy / distance) * (overlap / 2);
-
-            // Move both units apart (the current unit and the collided unit)
-            unit.x += pushX;
-            unit.y += pushY;
-            otherUnit.x -= pushX;
-            otherUnit.y -= pushY;
-          }
-
-          // Keep units within canvas bounds
-          this.keepUnitInBounds(unit);
-          this.keepUnitInBounds(otherUnit);
-        }
-      }
-    }
-  }
-
-  keepUnitInBounds(unit) {
-    const radius = this.getUnitRadius(unit);
-    unit.x = Math.max(radius, Math.min(this.canvas.width - radius, unit.x));
-    unit.y = Math.max(radius, Math.min(this.canvas.height - radius, unit.y));
-  }
-
-  moveTowardsTarget(unit, deltaTime) {
-    const dx = unit.currentTarget.x - unit.x;
-    const dy = unit.currentTarget.y - unit.y;
-    const distance = Math.sqrt(dx * dx + dy * dy);
-    
-    if (distance > 0) {
-      const speed = unit.stats.movementSpeed * deltaTime;
-      const newX = unit.x + (dx / distance) * speed;
-      const newY = unit.y + (dy / distance) * speed;
-
-      // Update position
-      unit.x = newX;
-      unit.y = newY;
-
-      // Keep unit in bounds
-      this.keepUnitInBounds(unit);
-    }
-  }
-
-  selectNewAction(unit) {
-    const dist = this.getDistance(unit, unit.currentTarget);
-    
-    // Early return if out of range
-    if (dist > unit.stats.range) {
-      unit.currentAction = { 
-        name: unit.name === "Lancer" ? "Charge" : "Walk" 
-      };
-      return;
-    }
-
-    // Handle Lancer's special case
-    if (unit.name === "Lancer") {
-      unit.currentAction = {
-        name: "Thrust",
-        duration: this.actionDurations["Thrust"],
-        progress: 0,
-        damage: unit.stats.possibleActions.find(a => a.name === "Thrust").damage * 
-                (1 + unit.stats.chargeBonus / 100),
-        type: "physical"
-      };
-      unit.stats.chargeBonus = 0;
-      return;
-    }
-
-    // Select random action based on chances
-    const roll = Math.random() * 100;
-    let chanceSum = 0;
-
-    const combatActions = unit.stats.possibleActions.filter(a => a.name !== "Walk");
-    
-    for (const action of combatActions) {
-      chanceSum += action.chance;
-      if (roll <= chanceSum) {
-        unit.currentAction = {
-          ...action,
-          duration: this.actionDurations[action.name] || 2.0,
-          progress: 0
-        };
-
-        // Handle area effects
-        if (action.areaEffect) {
-          const enemySide = unit.side === 'player' ? 'ai' : 'player';
-          unit.currentAction.areaTargets = this.gameState.activeUnits[enemySide]
-            .filter(enemy => this.getDistance(unit, enemy) <= unit.stats.range);
-        }
-        return;
-      }
-    }
-
-    // Default to walk if no action selected
-    unit.currentAction = { name: "Walk" };
   }
 
   updateEffects(unit, deltaTime) {
@@ -703,6 +574,128 @@ export class Battle {
       default: // "small"
         return baseRadius;
     }
+  }
+
+  moveTowardsTarget(unit, deltaTime) {
+    const dx = unit.currentTarget.x - unit.x;
+    const dy = unit.currentTarget.y - unit.y;
+    const distance = Math.sqrt(dx * dx + dy * dy);
+    
+    if (distance > 0) {
+      const speed = unit.stats.movementSpeed * deltaTime;
+      const newX = unit.x + (dx / distance) * speed;
+      const newY = unit.y + (dy / distance) * speed;
+
+      // Update position
+      unit.x = newX;
+      unit.y = newY;
+
+      // Keep unit in bounds
+      this.keepUnitInBounds(unit);
+    }
+  }
+
+  resolveCollisions(unit) {
+    const UNIT_RADIUS = 20; 
+    const MIN_SEPARATION = UNIT_RADIUS * 2;
+    
+    // Check collisions with all other units
+    for (const side of ['player', 'ai']) {
+      for (const otherUnit of this.gameState.activeUnits[side]) {
+        if (unit === otherUnit) continue; // Skip self
+
+        const dx = unit.x - otherUnit.x;
+        const dy = unit.y - otherUnit.y;
+        const distance = Math.sqrt(dx * dx + dy * dy);
+
+        // If units are overlapping
+        if (distance < MIN_SEPARATION) {
+          // Calculate the overlap amount
+          const overlap = MIN_SEPARATION - distance;
+
+          if (distance === 0) {
+            // If units are exactly on top of each other, push in random direction
+            const angle = Math.random() * Math.PI * 2;
+            unit.x += Math.cos(angle) * (overlap / 2);
+            unit.y += Math.sin(angle) * (overlap / 2);
+          } else {
+            // Push units apart based on the overlap
+            const pushX = (dx / distance) * (overlap / 2);
+            const pushY = (dy / distance) * (overlap / 2);
+
+            // Move both units apart (the current unit and the collided unit)
+            unit.x += pushX;
+            unit.y += pushY;
+            otherUnit.x -= pushX;
+            otherUnit.y -= pushY;
+          }
+
+          // Keep units within canvas bounds
+          this.keepUnitInBounds(unit);
+          this.keepUnitInBounds(otherUnit);
+        }
+      }
+    }
+  }
+
+  keepUnitInBounds(unit) {
+    const radius = this.getUnitRadius(unit);
+    unit.x = Math.max(radius, Math.min(this.canvas.width - radius, unit.x));
+    unit.y = Math.max(radius, Math.min(this.canvas.height - radius, unit.y));
+  }
+
+  selectNewAction(unit) {
+    const dist = this.getDistance(unit, unit.currentTarget);
+    
+    // Early return if out of range
+    if (dist > unit.stats.range) {
+      unit.currentAction = { 
+        name: unit.name === "Lancer" ? "Charge" : "Walk" 
+      };
+      return;
+    }
+
+    // Handle Lancer's special case
+    if (unit.name === "Lancer") {
+      unit.currentAction = {
+        name: "Thrust",
+        duration: this.actionDurations["Thrust"],
+        progress: 0,
+        damage: unit.stats.possibleActions.find(a => a.name === "Thrust").damage * 
+                (1 + unit.stats.chargeBonus / 100),
+        type: "physical"
+      };
+      unit.stats.chargeBonus = 0;
+      return;
+    }
+
+    // Select random action based on chances
+    const roll = Math.random() * 100;
+    let chanceSum = 0;
+
+    const combatActions = unit.stats.possibleActions.filter(a => a.name !== "Walk");
+    
+    for (const action of combatActions) {
+      chanceSum += action.chance;
+      if (roll <= chanceSum) {
+        unit.currentAction = {
+          ...action,
+          duration: this.actionDurations[action.name] || 2.0,
+          progress: 0
+        };
+
+        // Handle area effects
+        if (action.areaEffect) {
+          const enemySide = unit.side === 'player' ? 'ai' : 'player';
+          unit.currentAction.areaTargets = this.gameState.activeUnits[enemySide]
+            .filter(enemy => this.getDistance(unit, enemy) <= unit.stats.range);
+        }
+        return;
+      }
+    }
+
+    // Default to walk if no action selected
+    unit.currentAction = { name: "Walk" };
   }
 
   getCurrentSprite(unit) {
