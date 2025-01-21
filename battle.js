@@ -373,12 +373,13 @@ export class Battle {
     if (actionEffect.chainDamage) {
       this.executeChainAction(unit, actionEffect);
     } else {
-      const damage = this.calculateDamage(actionEffect, unit.currentTarget);
-      this.unitTakesDamage(unit.currentTarget, damage, unit);
+      const target = unit.currentTarget; // Store current target
 
-      if (unit.currentAction.effect) {
-        this.addEffect(unit.currentTarget, unit.currentAction.effect);
+      if (actionEffect.effect) {
+        this.addEffect(target, unit.currentAction.effect);
       }
+      const damage = this.calculateDamage(actionEffect, target);
+      this.unitTakesDamage(target, damage, unit);
     }
   }
 
@@ -820,7 +821,7 @@ export class Battle {
     }
   }
 
-  drawActionEffect(unit) {
+  drawActionEffect(unit, progress) {
     if (!unit.currentAction || !unit.currentTarget) return;
 
     const timeToComplete = unit.currentAction.duration - unit.currentAction.progress;
