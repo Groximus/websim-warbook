@@ -368,8 +368,10 @@ function calculateTotalGold(army) {
 }
 
 function startBattle(canvas, opponentUsername = null, options = {}) {
+  const isOnlineBattle = opponentUsername !== null;
   battle = new Battle(canvas, gameState, {
     opponentUsername,
+    isOnlineBattle,
     onBattleEnd: options.onBattleEnd || function(battleResult) {
       // Add gold based on battle result and type
       const isOnlineBattle = !!opponentUsername;
@@ -613,7 +615,7 @@ Actions:`;
 
     statsText += stats.possibleActions.map(action => {
       if (action.name === 'Walk') return '';
-      
+
       let text = `\n\n${action.name} (${action.chance}% chance)`;
       if (actionDurations[action.name]) text += `\n  Duration: ${actionDurations[action.name]}s`;
       if (action.damage) text += `\n  Damage: ${action.damage}`;
@@ -621,11 +623,11 @@ Actions:`;
       if (action.effect) text += `\n  Effect: ${action.effect}`;
       if (action.chainDamage) text += `\n  Chains to nearby targets`;
       if (action.areaEffect) text += `\n  AOE attack: Hits all enemies in range`;
-      
+
       if (action.name === "Huge Sword") {
         text += `\n  Bonus damage:\n    +50% vs medium units\n    +100% vs big units`;
       }
-      
+
       return text;
     }).filter(text => text).join('');
 

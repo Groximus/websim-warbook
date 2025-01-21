@@ -8,6 +8,9 @@ export class Battle {
     // Add the onBattleEnd callback function
     this.onBattleEnd = options.onBattleEnd || function() {};
 
+    // Add the isOnlineBattle flag
+    this.isOnlineBattle = options.isOnlineBattle || false;
+
     // Set canvas size
     this.canvas.width = 1200;
     this.canvas.height = 600;
@@ -991,15 +994,15 @@ export class Battle {
   }
 
   showResult() {
-    // Determine type of battle and gold reward
-    const isOnlineBattle = document.getElementById('online-battle-select').classList.contains('hidden') === false;
+    // Determine gold reward
     const goldReward = this.battleResult === 'win' 
-      ? (isOnlineBattle ? 20 : 10) 
-      : (isOnlineBattle ? 10 : 5);
-    
+      ? (this.isOnlineBattle ? 20 : 10) 
+      : (this.isOnlineBattle ? 10 : 5);
+
     // Add gold to player
     this.gameState.playerGold += goldReward;
 
+    // Update result display
     this.resultDisplay.innerHTML = `
       <h2>${this.battleResult === 'win' ? 'Victory!' : 'Defeat!'}</h2>
       <p>You earned ${goldReward} gold!</p>
