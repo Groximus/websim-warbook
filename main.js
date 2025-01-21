@@ -780,67 +780,73 @@ function updateArmyList() {
   const armyListDiv = document.getElementById('army-list');
   if (!armyListDiv) return;
 
-  armyListDiv.innerHTML = '<h3>Saved Armies</h3>';
+  armyListDiv.innerHTML = '<h3>Saved Army</h3>';
 
-  armies.forEach(army => {
-    const armyDiv = document.createElement('div');
-    armyDiv.className = 'army-entry';
+  const ownArmy = armies.find(a => a.username === room.party.client.username);
 
-    const usernameDiv = document.createElement('div');
-    usernameDiv.className = 'army-username';
-    usernameDiv.textContent = army.username;
+  if (!ownArmy) {
+    // Display a message if no army is saved
+    armyListDiv.innerHTML += '<p>No saved army found.</p>';
+    return;
+  }
 
-    const goldDiv = document.createElement('div');
-    goldDiv.className = 'army-gold';
-    goldDiv.textContent = `Gold: ${army.gold}`;
+  const army = ownArmy;
 
-    const totalGoldDiv = document.createElement('div');
-    totalGoldDiv.className = 'total-gold';
-    const totalGold = army.totalGold || calculateTotalGold(army);
-    totalGoldDiv.textContent = `Total Gold: ${totalGold}`;
+  const armyDiv = document.createElement('div');
+  armyDiv.className = 'army-entry';
 
-    const armyUnitsDiv = document.createElement('div');
-    armyUnitsDiv.className = 'army-units';
+  const usernameDiv = document.createElement('div');
+  usernameDiv.className = 'army-username';
+  usernameDiv.textContent = army.username;
 
-    if (army.army && Object.keys(army.army).length > 0) {
-      Object.entries(army.army).forEach(([unitName, count]) => {
-        const unitDiv = document.createElement('div');
-        unitDiv.className = 'army-unit';
+  const goldDiv = document.createElement('div');
+  goldDiv.className = 'army-gold';
+  goldDiv.textContent = `Gold: ${army.gold}`;
 
-        const img = document.createElement('img');
-        img.src = getUnitSprite(unitName);
+  const totalGoldDiv = document.createElement('div');
+  totalGoldDiv.className = 'total-gold';
+  const totalGold = army.totalGold || calculateTotalGold(army);
+  totalGoldDiv.textContent = `Total Gold: ${totalGold}`;
 
-        const countSpan = document.createElement('span');
-        countSpan.textContent = `x${count}`;
+  const armyUnitsDiv = document.createElement('div');
+  armyUnitsDiv.className = 'army-units';
 
-        unitDiv.appendChild(img);
-        unitDiv.appendChild(countSpan);
-        armyUnitsDiv.appendChild(unitDiv);
-      });
-    } else {
-      const noUnitsDiv = document.createElement('div');
-      noUnitsDiv.className = 'no-units';
-      noUnitsDiv.textContent = 'No units saved';
-      armyUnitsDiv.appendChild(noUnitsDiv);
-    }
+  if (army.army && Object.keys(army.army).length > 0) {
+    Object.entries(army.army).forEach(([unitName, count]) => {
+      const unitDiv = document.createElement('div');
+      unitDiv.className = 'army-unit';
 
-    armyDiv.appendChild(usernameDiv);
-    armyDiv.appendChild(goldDiv);
-    armyDiv.appendChild(totalGoldDiv);
-    armyDiv.appendChild(armyUnitsDiv);
+      const img = document.createElement('img');
+      img.src = getUnitSprite(unitName);
 
-    if (army.username === room.party.client.username) {
-      const loadButton = document.createElement('button');
-      loadButton.textContent = 'Load';
-      loadButton.addEventListener('click', () => {
-        loadArmy(army);
-      });
+      const countSpan = document.createElement('span');
+      countSpan.textContent = `x${count}`;
 
-      armyDiv.appendChild(loadButton);
-    }
+      unitDiv.appendChild(img);
+      unitDiv.appendChild(countSpan);
+      armyUnitsDiv.appendChild(unitDiv);
+    });
+  } else {
+    const noUnitsDiv = document.createElement('div');
+    noUnitsDiv.className = 'no-units';
+    noUnitsDiv.textContent = 'No units saved';
+    armyUnitsDiv.appendChild(noUnitsDiv);
+  }
 
-    armyListDiv.appendChild(armyDiv);
+  armyDiv.appendChild(usernameDiv);
+  armyDiv.appendChild(goldDiv);
+  armyDiv.appendChild(totalGoldDiv);
+  armyDiv.appendChild(armyUnitsDiv);
+
+  const loadButton = document.createElement('button');
+  loadButton.textContent = 'Load';
+  loadButton.addEventListener('click', () => {
+    loadArmy(army);
   });
+
+  armyDiv.appendChild(loadButton);
+
+  armyListDiv.appendChild(armyDiv);
 }
 
 function loadArmy(army) {
