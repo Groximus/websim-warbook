@@ -206,21 +206,22 @@ export class Battle {
       }
     };
 
-    this.baseVolume = baseVolume; // Use global baseVolume
+    this.baseVolume = window.baseVolume || 1.0;
 
-    // Set all audio volumes initially
+    // Setup volume-adjusted sounds
     Object.values(this.unitSounds).forEach(sounds => {
       Object.values(sounds).forEach(audio => {
         audio.volume = 0.3 * this.baseVolume;
       });
     });
 
+    // Add volume getter/setter that uses the global baseVolume
     Object.defineProperty(this, 'baseVolume', {
       get: function() {
-        return baseVolume; // Use global baseVolume
+        return window.baseVolume;
       },
       set: function(value) {
-        baseVolume = value; // Update global baseVolume
+        window.baseVolume = value;
         this.updateAllVolumes();
       }
     });

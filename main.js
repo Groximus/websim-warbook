@@ -16,7 +16,7 @@ let socialData = null;
 let posts = [];
 
 // Global volume handling
-let baseVolume = 1.0;
+let baseVolume = 1.0; // Default volume multiplier
 const volumeSlider = document.getElementById('volume-slider');
 const volumeValue = document.getElementById('volume-value');
 
