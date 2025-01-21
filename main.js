@@ -96,7 +96,9 @@ document.getElementById('back-to-menu').addEventListener('click', () => {
 });
 
 // Save Army button in recruitment phase
-document.getElementById('save-army-button').addEventListener('click', saveArmy);
+document.getElementById('save-army-button').addEventListener('click', () => {
+  saveArmy();
+});
 
 function updatePlayerArmyToolbar(phase = 'recruit') {
   const toolbarId = {
@@ -104,7 +106,7 @@ function updatePlayerArmyToolbar(phase = 'recruit') {
     'enemy': 'player-army-toolbar-enemy-phase',
     'main-menu': 'player-army-toolbar-main-menu',
     'battle': 'player-army-toolbar-battle',
-    'online': 'player-army-toolbar-online-phase'
+    'online': 'player-army-toolbar-online-phase',
   }[phase];
   
   const toolbar = document.getElementById(toolbarId);
@@ -146,7 +148,7 @@ function getUnitSprite(unitName) {
     'Shaman': 'orcshaman.webp',
     'Lancer': 'Lancer.webp',
     'Swamp Monster': 'swampmonster.webp',
-    'Beast Slayer': 'beastslayer.webp'
+    'Beast Slayer': 'beastslayer.webp',
   };
   return spriteMap[unitName];
 }
@@ -215,7 +217,7 @@ function updateRecruitmentDisplay() {
       "Thrust": 2.0,
       "Claw Attack": 2.0,
       "Tail Swipe": 2.4,
-      "Huge Sword": 2.0
+      "Huge Sword": 2.0,
     };
 
     let statsText = `${unit.name}
@@ -369,6 +371,16 @@ function startBattle(canvas, opponentUsername = null, options = {}) {
   battle = new Battle(canvas, gameState, {
     opponentUsername,
     onBattleEnd: options.onBattleEnd || function(battleResult) {
+      // Add gold based on battle result and type
+      const isOnlineBattle = !!opponentUsername;
+      let goldReward;
+      if (battleResult === 'win') {
+        goldReward = isOnlineBattle ? 20 : 10;
+      } else {
+        goldReward = isOnlineBattle ? 10 : 5;
+      }
+      gameState.playerGold += goldReward;
+
       gameState.activeUnits.player = [];
       gameState.activeUnits.ai = [];
 
@@ -376,6 +388,9 @@ function startBattle(canvas, opponentUsername = null, options = {}) {
       if (opponentUsername) {
         handleSocialUpdate(battleResult, opponentUsername);
       }
+
+      // Update player's army in the database
+      saveArmy(false);
 
       battlePhase.classList.add('hidden');
       mainMenu.classList.remove('hidden');
@@ -419,7 +434,7 @@ function setupEnemySelection() {
       "Thrust": 2.0,
       "Claw Attack": 2.0,
       "Tail Swipe": 2.4,
-      "Huge Sword": 2.0
+      "Huge Sword": 2.0,
     };
 
     let statsText = `${unit.name}
@@ -582,7 +597,7 @@ function setupOnlineBattleSelection() {
       "Thrust": 2.0,
       "Claw Attack": 2.0,
       "Tail Swipe": 2.4,
-      "Huge Sword": 2.0
+      "Huge Sword": 2.0,
     };
 
     let statsText = `${unit.name}
@@ -718,7 +733,7 @@ Actions:`;
   });
 }
 
-function saveArmy() {
+function saveArmy(showAlert = true) {
   const armyComposition = {};
   gameState.playerUnits.forEach(unit => {
     armyComposition[unit.name] = (armyComposition[unit.name] || 0) + 1;
@@ -739,24 +754,24 @@ function saveArmy() {
     room.collection('army').update(ownArmy.id, {
       gold: gameState.playerGold,
       army: armyComposition,
-      totalGold: totalGold
+      totalGold: totalGold,
     }).then(() => {
-      alert('Army updated successfully!');
+      if (showAlert) alert('Army updated successfully!');
     }).catch((error) => {
       console.error('Error updating army:', error);
-      alert('Failed to update army.');
+      if (showAlert) alert('Failed to update army.');
     });
   } else {
     room.collection('army').create({
       username: room.party.client.username,
       gold: gameState.playerGold,
       army: armyComposition,
-      totalGold: totalGold
+      totalGold: totalGold,
     }).then(() => {
-      alert('Army saved successfully!');
+      if (showAlert) alert('Army saved successfully!');
     }).catch((error) => {
       console.error('Error saving army:', error);
-      alert('Failed to save army.');
+      if (showAlert) alert('Failed to save army.');
     });
   }
 }
@@ -986,9 +1001,9 @@ function startBattleWithUnfollow(targetUsername) {
         if (followingIndex > -1) {
           socialData.following.splice(followingIndex, 1);
           room.collection('social').update(socialData.id, {
-            following: socialData.following
+            following: socialData.following,
           }).catch(err => {
-            console.error('Error updating user's following list:', err);
+            console.error('Error updating user\'s following list:', err);
           });
         }
 
@@ -999,9 +1014,9 @@ function startBattleWithUnfollow(targetUsername) {
           if (followersIndex > -1) {
             targetSocialData.followers.splice(followersIndex, 1);
             room.collection('social').update(targetSocialData.id, {
-              followers: targetSocialData.followers
+              followers: targetSocialData.followers,
             }).catch(err => {
-              console.error('Error updating target user's followers list:', err);
+              console.error('Error updating target user\'s followers list:', err);
             });
           }
         }
@@ -1015,7 +1030,7 @@ function startBattleWithUnfollow(targetUsername) {
       mainMenu.classList.remove('hidden');
       updateGoldDisplay();
       updatePlayerArmyToolbar('main-menu');
-    }
+    },
   });
 }
 
@@ -1050,7 +1065,7 @@ function updateSocialData(result, opponentUsername, opponentSocialData) {
       // Update user's followers list
       socialData.followers.push(opponentUsername);
       room.collection('social').update(socialData.id, {
-        followers: socialData.followers
+        followers: socialData.followers,
       }).catch(err => {
         console.error('Error updating user\'s followers list:', err);
       });
@@ -1059,7 +1074,7 @@ function updateSocialData(result, opponentUsername, opponentSocialData) {
     if (!opponentSocialData.following.includes(room.party.client.username)) {
       opponentSocialData.following.push(room.party.client.username);
       room.collection('social').update(opponentSocialData.id, {
-        following: opponentSocialData.following
+        following: opponentSocialData.following,
       }).catch(err => {
         console.error('Error updating opponent\'s following list:', err);
       });
@@ -1070,7 +1085,7 @@ function updateSocialData(result, opponentUsername, opponentSocialData) {
       // Update user's following list
       socialData.following.push(opponentUsername);
       room.collection('social').update(socialData.id, {
-        following: socialData.following
+        following: socialData.following,
       }).catch(err => {
         console.error('Error updating user\'s following list:', err);
       });
@@ -1079,7 +1094,7 @@ function updateSocialData(result, opponentUsername, opponentSocialData) {
     if (!opponentSocialData.followers.includes(room.party.client.username)) {
       opponentSocialData.followers.push(room.party.client.username);
       room.collection('social').update(opponentSocialData.id, {
-        followers: opponentSocialData.followers
+        followers: opponentSocialData.followers,
       }).catch(err => {
         console.error('Error updating opponent\'s followers list:', err);
       });
