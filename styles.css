@@ -96,12 +96,12 @@ body {
   text-decoration: none;
 }
 
-/* Adjust recruitment cards */
+/* Updated recruitment card styles */
 .recruitment-card {
   position: relative;
   display: inline-block;
-  padding: 20px;
-  margin: 20px;
+  padding: 12px; 
+  margin: 12px; 
   border: 1px solid #8c6b4f;
   border-radius: 4px;
   background: rgba(212, 163, 115, 0.8);
@@ -109,17 +109,19 @@ body {
 
 .recruitment-card h3 {
   color: #3b2d1f;
+  margin: 0 0 8px 0; 
 }
 
 .recruitment-card p {
   color: #3b2d1f;
+  margin: 8px 0; 
 }
 
 .recruitment-buttons {
   display: flex;
-  gap: 10px;
+  gap: 8px; 
   justify-content: center;
-  margin-top: 10px;
+  margin-top: 8px; 
 }
 
 .recruitment-buttons button {
@@ -601,4 +603,22 @@ body {
   height: 600px;
   background: #222;
   border: 2px solid #444;
+}
+
+/* Add glowing effect to Save Army button */
+#save-army-button {
+  animation: glowing 2s ease-in-out infinite;
+  position: relative;
+}
+
+@keyframes glowing {
+  0% {
+    box-shadow: 0 0 5px #ffd700, 0 0 10px #ffd700, 0 0 15px #ffed4a;
+  }
+  50% {
+    box-shadow: 0 0 10px #ffd700, 0 0 20px #ffd700, 0 0 30px #ffed4a;
+  }
+  100% {
+    box-shadow: 0 0 5px #ffd700, 0 0 10px #ffd700, 0 0 15px #ffed4a;
+  }
 }
