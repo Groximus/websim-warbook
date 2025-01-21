@@ -83,18 +83,21 @@ const onlineBattleSelect = document.getElementById('online-battle-select');
 document.getElementById('battle-button').addEventListener('click', () => {
   mainMenu.classList.add('hidden');
   enemySelect.classList.remove('hidden');
+  document.querySelector('.main-title').classList.remove('hidden'); // Show title
   setupEnemySelection();
 });
 
 document.getElementById('army-builder-button').addEventListener('click', () => {
   mainMenu.classList.add('hidden');
   recruitPhase.classList.remove('hidden');
+  document.querySelector('.main-title').classList.remove('hidden'); // Show title
   setupRecruitmentPhase();
 });
 
 document.getElementById('online-battle-button').addEventListener('click', () => {
   mainMenu.classList.add('hidden');
   onlineBattleSelect.classList.remove('hidden');
+  document.querySelector('.main-title').classList.remove('hidden'); // Show title
   setupOnlineBattleSelection();
 });
 
@@ -381,6 +384,7 @@ function calculateTotalGold(army) {
 }
 
 function startBattle(canvas, opponentUsername = null, options = {}) {
+  document.querySelector('.main-title').classList.add('hidden'); // Hide title during battle
   const isOnlineBattle = opponentUsername !== null;
   battle = new Battle(canvas, gameState, {
     opponentUsername,
@@ -409,6 +413,7 @@ function startBattle(canvas, opponentUsername = null, options = {}) {
 
       battlePhase.classList.add('hidden');
       mainMenu.classList.remove('hidden');
+      document.querySelector('.main-title').classList.remove('hidden'); // Show title again
 
       updateGoldDisplay();
       updatePlayerArmyToolbar('main-menu');
