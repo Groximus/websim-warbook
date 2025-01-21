@@ -206,12 +206,13 @@ export class Battle {
       }
     };
 
-    this.baseVolume = window.baseVolume || 1.0;
+    this.baseVolume = window.baseVolume ?? 1.0;
 
-    // Setup volume-adjusted sounds
+    // Setup initial volumes for all sounds
     Object.values(this.unitSounds).forEach(sounds => {
       Object.values(sounds).forEach(audio => {
-        audio.volume = 0.3 * this.baseVolume;
+        // Ensure volume is always a finite number between 0 and 1
+        audio.volume = Math.min(1, Math.max(0, 0.3 * this.baseVolume));
       });
     });
 
@@ -245,15 +246,18 @@ export class Battle {
   }
 
   updateAllVolumes() {
+    // Ensure volume is always a finite number between 0 and 1
+    const safeVolume = Math.min(1, Math.max(0, 0.3 * this.baseVolume));
+    
     // Update background music volume if it exists
     if (this.backgroundMusic) {
-      this.backgroundMusic.volume = 0.3 * this.baseVolume;
+      this.backgroundMusic.volume = safeVolume;
     }
 
     // Update all unit sounds
     Object.values(this.unitSounds).forEach(sounds => {
       Object.values(sounds).forEach(audio => {
-        audio.volume = 0.3 * this.baseVolume;
+        audio.volume = safeVolume; 
       });
     });
   }
@@ -277,16 +281,18 @@ export class Battle {
   }
 
   start() {
-    // Start playing music when battle begins
-    this.backgroundMusic.volume = 0.3 * this.baseVolume;
+    // Ensure volume is a finite number between 0 and 1 
+    const safeVolume = Math.min(1, Math.max(0, 0.3 * this.baseVolume));
+    this.backgroundMusic.volume = safeVolume;
+    
     this.backgroundMusic.play().catch(e => {
       console.warn('Could not autoplay battle music:', e);
     });
     
-    // Initialize all unit sound volumes
+    // Initialize all unit sound volumes with safe values
     Object.values(this.unitSounds).forEach(sounds => {
       Object.values(sounds).forEach(audio => {
-        audio.volume = 0.3 * this.baseVolume;
+        audio.volume = safeVolume;
       });
     });
     

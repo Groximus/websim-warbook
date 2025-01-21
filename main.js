@@ -16,12 +16,13 @@ let socialData = null;
 let posts = [];
 
 // Global volume handling
-let baseVolume = 1.0; // Default volume multiplier
+window.baseVolume = 1.0; // Initialize global volume
 const volumeSlider = document.getElementById('volume-slider');
 const volumeValue = document.getElementById('volume-value');
 
 volumeSlider.addEventListener('input', (e) => {
-  baseVolume = e.target.value / 100;
+  // Ensure volume is always a finite number 
+  window.baseVolume = Math.min(2, Math.max(0, e.target.value / 100));
   volumeValue.textContent = `${e.target.value}%`;
   
   // Update battle sound volumes if battle exists
