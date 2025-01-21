@@ -1,10 +1,10 @@
 .main-title {
   text-align: center;
   font-size: 64px;
-  color: #3b2d1f;
+  color: #402a13;
   margin-bottom: 40px;
   text-shadow: 2px 2px 4px rgba(0, 0, 0, 0.2);
-  margin-top: 10px;
+  margin-top: 5px;
 }
 
 body {
@@ -202,7 +202,7 @@ body {
   position: fixed;
   top: 100px;
   right: 20px;
-  width: 220px;
+  width: 185px;
   max-height: calc(100vh - 140px);
   overflow-y: auto;
   background: rgba(212, 163, 115, 0.8);
@@ -213,12 +213,12 @@ body {
 
 .army-list h3 {
   color: #3b2d1f;
-  font-size: 22px;
+  font-size: 18px;
   margin-bottom: 15px;
 }
 
 .army-username {
-  font-size: 24px;
+  font-size: 18px;
   color: #3b2d1f;
   margin-bottom: 10px;
   text-align: center;
@@ -315,7 +315,8 @@ body {
 
 .list-header h3 {
   margin: 0;
-  font-size: 18px;
+  font-size: 16px;
+  font-weight: 300;
   color: #3b2d1f;
 }
 
@@ -409,14 +410,14 @@ body {
 /* Styles for social feed */
 #social-feed-wrapper {
   position: fixed;
-  top: 30%;
+  top: 18%;
   left: 0;
   transform: translateY(-30%);
-  width: 250px;
+  width: 240px;
   max-height: 500px;
   overflow-y: auto;
   background: rgba(212, 163, 115, 0.85);
-  padding: 15px;
+  padding: 0px 5px;
   border-radius: 8px;
   z-index: 1000;
   color: #3b2d1f;
@@ -424,15 +425,15 @@ body {
 
 #social-feed-wrapper h3 {
   color: #3b2d1f;
-  font-size: 22px;
+  font-size: 18px;
   margin-bottom: 10px;
 }
 
 #social-feed-wrapper #post-button {
   display: block;
   margin: 0 auto 10px;
-  padding: 10px 10px;
-  font-size: 22px;
+  padding: 4px 18px;
+  font-size: 16px;
   background: #d4a373;
   color: #3b2d1f;
   border: 1px solid #8c6b4f;
@@ -497,11 +498,11 @@ body {
   bottom: 20px;
   right: 20px;
   padding: 10px 10px;
-  font-size: 22px;
+  font-size: 18px;
   background: #d4a373;
   color: #3b2d1f;
   border: 1px solid #8c6b4f;
-  border-radius: 4px;
+  border-radius: 8px;
   cursor: pointer;
   z-index: 1000;
 }
