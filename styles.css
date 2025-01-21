@@ -371,6 +371,8 @@ button.back-button:hover {
   padding: 20px;
   border-radius: 8px;
   text-align: center;
+  max-height: 80vh;
+  overflow-y: auto;
 }
 
 .modal-content p {
@@ -431,4 +433,78 @@ button.back-button:hover {
   font-size: 12px;
   color: #aaa;
   text-align: right;
+}
+
+/* Leaderboards button */
+#leaderboards-button {
+  position: fixed;
+  bottom: 20px;
+  right: 20px;
+  padding: 10px 20px;
+  font-size: 16px;
+  background: #333;
+  color: #fff;
+  border: 1px solid #666;
+  border-radius: 4px;
+  cursor: pointer;
+  z-index: 1000;
+}
+
+#leaderboards-button:hover {
+  background: #444;
+}
+
+/* Leaderboard modal styles */
+.leaderboard-entry {
+  display: flex;
+  align-items: center;
+  margin-bottom: 10px;
+  background: #444;
+  padding: 10px;
+  border-radius: 4px;
+}
+
+.leaderboard-rank {
+  font-size: 24px;
+  width: 50px;
+  text-align: center;
+  color: #fff;
+}
+
+.leaderboard-info {
+  flex-grow: 1;
+  margin-left: 10px;
+}
+
+.leaderboard-username {
+  font-size: 20px;
+  color: #fff;
+}
+
+.leaderboard-followers {
+  font-size: 16px;
+  color: #aaa;
+}
+
+.leaderboard-entry .army-units {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+  margin-left: 10px;
+}
+
+.leaderboard-entry .army-unit {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.leaderboard-entry .army-unit img {
+  width: 32px;
+  height: 32px;
+}
+
+.leaderboard-entry .army-unit span {
+  color: white;
+  font-size: 14px;
 }

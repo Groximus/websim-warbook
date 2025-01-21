@@ -8,24 +8,19 @@ let battle = null;
 // Initialize WebsimSocket connection
 const room = new WebsimSocket();
 
-// Array to hold armies from the database
+// Arrays to hold data from the database
 const armies = [];
-
-// Map to store social data by username
+let allSocialData = []; // Store all social data
 const socialDataMap = {};
-
-// Variable to hold current user's social data
 let socialData = null;
-
-// Variable to hold all posts
 let posts = [];
 
-// Subscribe to the 'army' collection to get updates and auto-load user's army
+// Subscribe to the 'army' collection
 room.collection('army').subscribe((updatedArmies) => {
   armies.length = 0;
   armies.push(...updatedArmies);
   updateArmyList();
-  
+
   // Check if this is the first load (armies array was empty before)
   if (armies.length > 0) {
     // Find the user's army
@@ -45,6 +40,9 @@ room.collection('social').subscribe((updatedSocial) => {
   updatedSocial.forEach((sd) => {
     socialDataMap[sd.username] = sd;
   });
+
+  allSocialData = updatedSocial.slice(); // Store all social data
+
   // Get the current user's social data
   socialData = socialDataMap[room.party.client.username];
   if (socialData) {
@@ -111,6 +109,9 @@ document.getElementById('back-to-menu').addEventListener('click', () => {
 document.getElementById('save-army-button').addEventListener('click', () => {
   saveArmy();
 });
+
+// Add event listener for the leaderboards button
+document.getElementById('leaderboards-button').addEventListener('click', showLeaderboards);
 
 function updatePlayerArmyToolbar(phase = 'recruit') {
   const toolbarId = {
@@ -1246,6 +1247,89 @@ function createPost(content) {
   }).catch((error) => {
     console.error('Error creating post:', error);
     alert('Failed to create post.');
+  });
+}
+
+function showLeaderboards() {
+  // Prepare the leaderboard data
+  const leaderboardData = allSocialData.map(user => {
+    const armyData = armies.find(a => a.username === user.username);
+    return {
+      username: user.username,
+      followersCount: user.followers.length,
+      army: armyData
+    };
+  });
+
+  // Sort by followers count descending
+  leaderboardData.sort((a, b) => b.followersCount - a.followersCount);
+
+  // Take top 100
+  const top100 = leaderboardData.slice(0, 100);
+
+  // Create modal div
+  const modal = document.createElement('div');
+  modal.className = 'modal';
+  modal.innerHTML = `
+    <div class="modal-content">
+      <h2>Leaderboard</h2>
+      <div id="leaderboard-list">
+        <!-- Leaderboard entries will go here -->
+      </div>
+      <button id="close-leaderboard-button">Close</button>
+    </div>
+  `;
+  document.body.appendChild(modal);
+
+  // Fill the leaderboard list
+  const leaderboardList = modal.querySelector('#leaderboard-list');
+  leaderboardList.innerHTML = '';
+
+  top100.forEach((user, index) => {
+    // Create a div for each entry
+    const entry = document.createElement('div');
+    entry.className = 'leaderboard-entry';
+
+    let armyHTML = '';
+    if (user.army && user.army.army) {
+      const armyUnitsDiv = document.createElement('div');
+      armyUnitsDiv.className = 'army-units';
+
+      Object.entries(user.army.army).forEach(([unitName, count]) => {
+        const unitDiv = document.createElement('div');
+        unitDiv.className = 'army-unit';
+
+        const img = document.createElement('img');
+        img.src = getUnitSprite(unitName);
+
+        const countSpan = document.createElement('span');
+        countSpan.textContent = `x${count}`;
+
+        unitDiv.appendChild(img);
+        unitDiv.appendChild(countSpan);
+        armyUnitsDiv.appendChild(unitDiv);
+      });
+
+      armyHTML = armyUnitsDiv.outerHTML;
+    } else {
+      armyHTML = '<p>No saved army</p>';
+    }
+
+    entry.innerHTML = `
+      <div class="leaderboard-rank">${index + 1}</div>
+      <div class="leaderboard-info">
+        <div class="leaderboard-username">${user.username}</div>
+        <div class="leaderboard-followers">Followers: ${user.followersCount}</div>
+      </div>
+      ${armyHTML}
+    `;
+
+    leaderboardList.appendChild(entry);
+  });
+
+  // Close button event listener
+  modal.querySelector('#close-leaderboard-button').addEventListener('click', () => {
+    document.body.removeChild(modal);
   });
 }
 
