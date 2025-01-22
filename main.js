@@ -1349,9 +1349,19 @@ function updateSocialFeed() {
   const socialFeed = document.getElementById('social-feed');
   if (!socialFeed || !socialData) return;
 
-  // Filter posts to include only from users we are following and ourselves
+  // Collect our own posts' ids
+  const ourPostIds = posts
+    .filter(post => post.author === room.party.client.username)
+    .map(post => post.id);
+
+  // Filter posts to include:
+  // - Posts authored by ourselves or people we follow
+  // - Replies to our posts, regardless of the author
   const relevantUsernames = [room.party.client.username, ...socialData.following];
-  const filteredPosts = posts.filter(post => relevantUsernames.includes(post.author));
+  const filteredPosts = posts.filter(post =>
+    relevantUsernames.includes(post.author) ||
+    (post.parent_id && ourPostIds.includes(post.parent_id))
+  );
 
   // Build a mapping from post id to post
   const postsById = {};
