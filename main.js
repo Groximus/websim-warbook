@@ -1118,6 +1118,13 @@ function updateSocialLists() {
     .join('');
   followingCount.textContent = socialData.following.length;
 
+  // Update following count badge color
+  if (socialData.following.length > 0) {
+    followingCount.style.backgroundColor = '#cd6358';  // Red background
+  } else {
+    followingCount.style.backgroundColor = '#8c6b4f';  // Default background
+  }
+
   // Add event listeners to unfollow buttons
   const unfollowButtons = followingContent.querySelectorAll('.unfollow-button');
   unfollowButtons.forEach(button => {
