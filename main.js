@@ -379,18 +379,27 @@ function setupRecruitmentPhase() {
 
 function generateAIArmy() {
   const army = [];
-  let gold = 1100;
+  // Calculate player's total gold (current gold + value of units)
+  let playerTotalGold = gameState.playerGold;
+  gameState.playerUnits.forEach(unit => {
+    playerTotalGold += unit.cost;
+  });
+  
+  // Give AI total gold equal to player's total + 100
+  let gold = playerTotalGold + 100;
   
   const allUnits = Object.values(UNITS).flatMap(faction => Object.values(faction));
   
-  while (gold >= 100) {
-    const randomUnit = allUnits[Math.floor(Math.random() * allUnits.length)];
-    if (gold >= randomUnit.cost) {
-      army.push(randomUnit);
-      gold -= randomUnit.cost;
-    } else {
-      break;
-    }
+  // Keep trying to add units until we can't afford any more
+  while (gold >= 100) {  // 100 is the minimum unit cost
+    // Filter units that we can still afford
+    const affordableUnits = allUnits.filter(unit => unit.cost <= gold);
+    if (affordableUnits.length === 0) break;
+    
+    // Pick a random affordable unit
+    const randomUnit = affordableUnits[Math.floor(Math.random() * affordableUnits.length)];
+    army.push(randomUnit);
+    gold -= randomUnit.cost;
   }
   
   return army;
