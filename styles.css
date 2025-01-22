@@ -488,6 +488,54 @@ body {
   text-align: right;
 }
 
+/* Styles for reply button */
+.reply-button {
+  margin-top: 5px;
+  padding: 5px 10px;
+  font-size: 14px;
+  background: #d4a373;
+  color: #3b2d1f;
+  border: 1px solid #8c6b4f;
+  border-radius: 4px;
+  cursor: pointer;
+}
+
+.reply-button:hover {
+  background: #e0ac69;
+}
+
+/* Styles for replies */
+.post-replies {
+  margin-left: 20px;
+  margin-top: 10px;
+  border-left: 2px solid #8c6b4f;
+  padding-left: 10px;
+}
+
+.reply-entry {
+  background: rgba(255, 255, 255, 0.6);
+  padding: 8px;
+  margin-bottom: 5px;
+  border-radius: 4px;
+}
+
+.reply-entry .post-author {
+  font-weight: bold;
+  margin-bottom: 3px;
+  color: #3b2d1f;
+}
+
+.reply-entry .post-content {
+  font-size: 13px;
+  color: #3b2d1f;
+}
+
+.reply-entry .post-timestamp {
+  font-size: 11px;
+  color: #6e5f4f;
+  text-align: right;
+}
+
 /* HUD toggle button */
 #hud-toggle {
   position: fixed;

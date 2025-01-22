@@ -1353,34 +1353,131 @@ function updateSocialFeed() {
   const relevantUsernames = [room.party.client.username, ...socialData.following];
   const filteredPosts = posts.filter(post => relevantUsernames.includes(post.author));
 
-  // Sort posts by created_at descending
-  filteredPosts.sort((a, b) => new Date(b.created_at) - new Date(a.created_at));
+  // Build a mapping from post id to post
+  const postsById = {};
+  filteredPosts.forEach(post => {
+    postsById[post.id] = post;
+  });
+
+  // Group replies by parent_id
+  const repliesByParentId = {};
+  filteredPosts.forEach(post => {
+    if (post.parent_id) {
+      if (!repliesByParentId[post.parent_id]) {
+        repliesByParentId[post.parent_id] = [];
+      }
+      repliesByParentId[post.parent_id].push(post);
+    }
+  });
+
+  // Get top-level posts (parent_id == null)
+  const topLevelPosts = filteredPosts.filter(post => !post.parent_id);
+
+  // Sort top-level posts by created_at descending
+  topLevelPosts.sort((a, b) => new Date(b.created_at) - new Date(a.created_at));
 
   // Clear existing feed
   socialFeed.innerHTML = '';
 
-  // Display posts
-  filteredPosts.forEach(post => {
-    const postEntry = document.createElement('div');
-    postEntry.className = 'post-entry';
+  // Display posts and their replies
+  topLevelPosts.forEach(post => {
+    const postEntry = createPostEntry(post);
 
-    const postAuthor = document.createElement('div');
-    postAuthor.className = 'post-author';
-    postAuthor.textContent = post.author;
-
-    const postContent = document.createElement('div');
-    postContent.className = 'post-content';
-    postContent.textContent = post.content;
-
-    const postTimestamp = document.createElement('div');
-    postTimestamp.className = 'post-timestamp';
-    postTimestamp.textContent = new Date(post.created_at).toLocaleString();
-
-    postEntry.appendChild(postAuthor);
-    postEntry.appendChild(postContent);
-    postEntry.appendChild(postTimestamp);
+    // Append replies, if any
+    const replies = repliesByParentId[post.id];
+    if (replies) {
+      replies.sort((a, b) => new Date(a.created_at) - new Date(b.created_at)); // Sort replies ascending
+      const repliesContainer = document.createElement('div');
+      repliesContainer.className = 'post-replies';
+      replies.forEach(reply => {
+        const replyEntry = createPostEntry(reply, true);
+        repliesContainer.appendChild(replyEntry);
+      });
+      postEntry.appendChild(repliesContainer);
+    }
 
     socialFeed.appendChild(postEntry);
+  });
+}
+
+// New helper function to create post entries
+function createPostEntry(post, isReply = false) {
+  const postEntry = document.createElement('div');
+  postEntry.className = isReply ? 'post-entry reply-entry' : 'post-entry';
+
+  const postAuthor = document.createElement('div');
+  postAuthor.className = 'post-author';
+  postAuthor.textContent = post.author;
+
+  const postContent = document.createElement('div');
+  postContent.className = 'post-content';
+  postContent.textContent = post.content;
+
+  const postTimestamp = document.createElement('div');
+  postTimestamp.className = 'post-timestamp';
+  postTimestamp.textContent = new Date(post.created_at).toLocaleString();
+
+  postEntry.appendChild(postAuthor);
+  postEntry.appendChild(postContent);
+  postEntry.appendChild(postTimestamp);
+
+  // If the post is not by the current user and is not a reply, add a Reply button
+  if (!isReply && post.author !== room.party.client.username) {
+    const replyButton = document.createElement('button');
+    replyButton.className = 'reply-button';
+    replyButton.textContent = 'Reply';
+    replyButton.addEventListener('click', () => {
+      showReplyModal(post.id, post.author);
+    });
+    postEntry.appendChild(replyButton);
+  }
+
+  return postEntry;
+}
+
+// Function to show reply modal
+function showReplyModal(parentId, parentAuthor) {
+  // Create modal element
+  const modal = document.createElement('div');
+  modal.className = 'modal';
+  modal.innerHTML = `
+    <div class="modal-content">
+      <p>Replying to ${parentAuthor}</p>
+      <textarea id="reply-textarea" placeholder="Enter your reply..." rows="5" cols="30"></textarea>
+      <br>
+      <button id="submit-reply-button">Reply</button>
+      <button id="cancel-reply-button">Cancel</button>
+    </div>
+  `;
+  document.body.appendChild(modal);
+
+  // Event listeners for buttons
+  modal.querySelector('#submit-reply-button').addEventListener('click', () => {
+    const content = modal.querySelector('#reply-textarea').value.trim();
+    if (content.length === 0) {
+      alert("Reply cannot be empty.");
+      return;
+    }
+    createPost(content, parentId);
+    document.body.removeChild(modal);
+  });
+
+  modal.querySelector('#cancel-reply-button').addEventListener('click', () => {
+    document.body.removeChild(modal);
+  });
+}
+
+function createPost(content, parentId = null) {
+  room.collection('post').create({
+    content: content,
+    author: room.party.client.username,
+    created_at: new Date().toISOString(),
+    parent_id: parentId,
+  }).then(() => {
+    // Post created successfully
+  }).catch((error) => {
+    console.error('Error creating post:', error);
+    alert('Failed to create post.');
   });
 }
 
@@ -1416,19 +1513,6 @@ function showPostModal() {
 
   modal.querySelector('#cancel-post-button').addEventListener('click', () => {
     document.body.removeChild(modal);
-  });
-}
-
-function createPost(content) {
-  room.collection('post').create({
-    content: content,
-    author: room.party.client.username,
-    created_at: new Date().toISOString(),
-  }).then(() => {
-    // Post created successfully
-  }).catch((error) => {
-    console.error('Error creating post:', error);
-    alert('Failed to create post.');
   });
 }
 
