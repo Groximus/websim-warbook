@@ -410,17 +410,17 @@ body {
 /* Styles for social feed */
 #social-feed-wrapper {
   position: fixed;
-  top: 18%;
+  top: 100px; 
   left: 0;
-  transform: translateY(-30%);
   width: 240px;
-  max-height: 500px;
+  max-height: calc(100vh - 120px); 
   overflow-y: auto;
   background: rgba(212, 163, 115, 0.85);
   padding: 0px 5px;
   border-radius: 8px;
   z-index: 1000;
   color: #3b2d1f;
+  transform: none; 
 }
 
 #social-feed-wrapper h3 {
