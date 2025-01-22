@@ -555,11 +555,17 @@ body {
   background: #e0ac69;
 }
 
-/* Leaderboards button */
-#leaderboards-button {
+/* Buttons at bottom right */
+#bottom-right-buttons {
   position: fixed;
   bottom: 20px;
   right: 20px;
+  display: flex;
+  gap: 10px;
+  z-index: 1000;
+}
+
+#bottom-right-buttons button {
   padding: 10px 10px;
   font-size: 18px;
   background: #d4a373;
@@ -567,66 +573,60 @@ body {
   border: 1px solid #8c6b4f;
   border-radius: 8px;
   cursor: pointer;
-  z-index: 1000;
 }
 
-#leaderboards-button:hover {
+#bottom-right-buttons button:hover {
   background: #e0ac69;
 }
 
-/* Leaderboard modal styles */
-.leaderboard-entry {
+/* Notifications Container */
+#notifications-container {
+  position: fixed;
+  bottom: 80px;
+  right: 20px;
   display: flex;
-  align-items: center;
-  margin-bottom: 10px;
-  background: rgba(255, 255, 255, 0.7);
-  padding: 10px;
-  border-radius: 4px;
+  flex-direction: column-reverse;
+  gap: 10px;
+  z-index: 1000;
 }
 
-.leaderboard-rank {
-  font-size: 24px;
-  width: 50px;
-  text-align: center;
+.notification {
+  background: rgba(50, 50, 50, 0.8);
+  color: #fff;
+  padding: 10px 15px;
+  border-radius: 5px;
+  animation: slideIn 0.5s, slideOut 0.5s 9.5s;
+}
+
+@keyframes slideIn {
+  from { opacity: 0; transform: translateY(100%); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+@keyframes slideOut {
+  from { opacity: 1; transform: translateY(0); }
+  to { opacity: 0; transform: translateY(100%); }
+}
+
+.notification-entry {
+  display: flex;
+  justify-content: space-between;
+  padding: 5px 0;
+  border-bottom: 1px solid #8c6b4f;
   color: #3b2d1f;
 }
 
-.leaderboard-info {
-  flex-grow: 1;
-  margin-left: 10px;
+.notification-entry:last-child {
+  border-bottom: none;
 }
 
-.leaderboard-username {
-  font-size: 20px;
-  color: #3b2d1f;
-}
-
-.leaderboard-followers {
+.notification-message {
   font-size: 16px;
-  color: #3b2d1f;
 }
 
-.leaderboard-entry .army-units {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 5px;
-  margin-left: 10px;
-}
-
-.leaderboard-entry .army-unit {
-  display: flex;
-  align-items: center;
-  gap: 5px;
-}
-
-.leaderboard-entry .army-unit img {
-  width: 32px;
-  height: 32px;
-}
-
-.leaderboard-entry .army-unit span {
-  color: #3b2d1f;
-  font-size: 14px;
+.notification-timestamp {
+  font-size: 12px;
+  color: #6e5f4f;
 }
 
 /* Enemy armies layout */
@@ -869,10 +869,17 @@ body {
     display: block;
   }
 
-  #leaderboards-button {
+  #bottom-right-buttons {
     position: static;
+    flex-direction: column;
+    align-items: center;
     margin: 10px auto;
-    display: block;
+  }
+
+  #bottom-right-buttons button {
+    font-size: 16px;
+    padding: 8px 16px;
+    margin-bottom: 10px;
   }
 
   .army-toolbar {
