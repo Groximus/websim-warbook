@@ -155,6 +155,9 @@ export class Battle {
     `;
     document.body.appendChild(this.resultDisplay);
 
+    // Initialize paused state
+    this.isPaused = false;
+
     // Add sound effects handling
     this.unitSounds = {
       Knight: {
@@ -234,8 +237,13 @@ export class Battle {
     options.onBattleEnd = (result) => {
       this.backgroundMusic.pause();
       this.backgroundMusic.currentTime = 0;
+      document.removeEventListener('visibilitychange', this.handleVisibilityChange);
       originalOnBattleEnd(result);
     };
+
+    // Add visibility change handler
+    this.handleVisibilityChange = this.handleVisibilityChange.bind(this);
+    document.addEventListener('visibilitychange', this.handleVisibilityChange);
   }
 
   updateAllVolumes() {
@@ -253,6 +261,18 @@ export class Battle {
         audio.volume = safeVolume; 
       });
     });
+  }
+
+  handleVisibilityChange() {
+    if (document.hidden) {
+      // Page is hidden/minimized - set flag to pause game updates
+      this.isPaused = true;
+    } else {
+      // Page is visible again - resume game updates
+      this.isPaused = false;
+      // Reset lastTimestamp to prevent big deltaTime
+      this.lastTimestamp = null;
+    }
   }
 
   setupHUDToggle() {
@@ -331,17 +351,23 @@ export class Battle {
 
   animate(timestamp) {
     if (!this.gameOver) {
-      let deltaTime = 0;
-      if (this.lastTimestamp) {
-        deltaTime = (timestamp - this.lastTimestamp) / 1000;
+      if (!this.isPaused) {
+        // Only update deltaTime if game is not paused
+        let deltaTime = 0;
+        if (this.lastTimestamp) {
+          deltaTime = (timestamp - this.lastTimestamp) / 1000;
+        }
+        this.lastTimestamp = timestamp;
+
+        this.timer += deltaTime;
+        this.timerDisplay.textContent = `Time: ${Math.floor(this.timer)}s`;
+
+        this.update(deltaTime);
+        this.render();
+      } else {
+        // When game is paused, reset lastTimestamp to prevent big deltaTime
+        this.lastTimestamp = null;
       }
-      this.lastTimestamp = timestamp;
-
-      this.timer += deltaTime;
-      this.timerDisplay.textContent = `Time: ${Math.floor(this.timer)}s`;
-
-      this.update(deltaTime);
-      this.render();
 
       requestAnimationFrame((ts) => this.animate(ts));
     }
