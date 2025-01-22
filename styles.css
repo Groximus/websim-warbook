@@ -105,6 +105,15 @@ body {
   text-decoration: none;
 }
 
+.menu-buttons button.clear-army {
+  background: #cd6358;
+  color: #fff;
+}
+
+.menu-buttons button.clear-army:hover {
+  background: #d97267;
+}
+
 /* Updated recruitment card styles */
 .recruitment-card {
   position: relative;

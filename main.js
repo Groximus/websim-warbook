@@ -129,24 +129,11 @@ document.getElementById('save-army-button').addEventListener('click', () => {
   saveArmy();
 });
 
+// Clear Army button in recruitment phase
+document.getElementById('clear-army-button').addEventListener('click', clearArmy);
+
 // Add event listener for the leaderboards button
 document.getElementById('leaderboards-button').addEventListener('click', showLeaderboards);
-
-// Add event listener for clear army button
-document.getElementById('clear-army-button').addEventListener('click', () => {
-  // Return gold from all units
-  gameState.playerUnits.forEach(unit => {
-    gameState.playerGold += unit.cost;
-  });
-  
-  // Clear army
-  gameState.playerUnits = [];
-  
-  // Update displays
-  updateGoldDisplay();
-  updateRecruitmentDisplay();
-  updatePlayerArmyToolbar('recruit');
-});
 
 function updatePlayerArmyToolbar(phase = 'recruit') {
   const toolbarId = {
@@ -391,6 +378,25 @@ Actions:`;
 
 function setupRecruitmentPhase() {
   updateRecruitmentDisplay();
+}
+
+function clearArmy() {
+  // Calculate total gold to refund
+  let refundGold = 0;
+  gameState.playerUnits.forEach(unit => {
+    refundGold += unit.cost;
+  });
+  
+  // Add gold back to player
+  gameState.playerGold += refundGold;
+  
+  // Clear all units
+  gameState.playerUnits = [];
+  
+  // Update displays
+  updateRecruitmentDisplay();
+  updatePlayerArmyToolbar('recruit');
+  updateGoldDisplay();
 }
 
 function generateAIArmy() {
