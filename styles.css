@@ -306,13 +306,16 @@ body {
 }
 
 .followers-list, .following-list {
-  background: rgba(212, 163, 115, 0.85);
   padding: 7px;
   border-radius: 8px;
   min-width: 200px;
   max-height: 300px;
   overflow-y: auto;
 }
+
+.following-list {background-color: #cd6358}
+
+.followers-list {background-color: #aad56c }
 
 .list-header {
   display: flex;
