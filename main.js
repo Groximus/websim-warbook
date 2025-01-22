@@ -36,8 +36,23 @@ let lastFollowersCount = 0;
 let lastFollowingCount = 0;
 let lastFollowers = [];
 let lastFollowing = [];
+let notificationsEnabled = false;
+
+// Add delay before enabling notifications
+setTimeout(() => {
+  notificationsEnabled = true;
+  // Initialize tracking variables after delay
+  if (socialData) {
+    lastFollowersCount = socialData.followers.length;
+    lastFollowers = [...socialData.followers];
+    lastFollowingCount = socialData.following.length;
+    lastFollowing = [...socialData.following]; 
+  }
+}, 30000);
 
 function addNotification(message) {
+  if (!notificationsEnabled) return; // Skip if notifications aren't enabled yet
+
   // Add to notification history
   notificationHistory.unshift({ 
     message,
