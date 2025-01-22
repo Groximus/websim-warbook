@@ -244,9 +244,6 @@ export class Battle {
     // Add visibility change handler
     this.handleVisibilityChange = this.handleVisibilityChange.bind(this);
     document.addEventListener('visibilitychange', this.handleVisibilityChange);
-
-    // Notification function
-    this.showNotification = options.showNotification || function() {};
   }
 
   updateAllVolumes() {

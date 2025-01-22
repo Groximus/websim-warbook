@@ -14,7 +14,6 @@ let allSocialData = []; // Store all social data
 const socialDataMap = {};
 let socialData = null;
 let posts = [];
-const notifications = []; // Store last 30 notifications
 
 // Global volume handling
 window.baseVolume = 1.0; // Initialize global volume
@@ -30,6 +29,100 @@ volumeSlider.addEventListener('input', (e) => {
   if (battle) {
     battle.updateAllVolumes();
   }
+});
+
+let notificationHistory = [];
+let lastFollowersCount = 0;
+let lastFollowingCount = 0;
+let lastFollowers = [];
+let lastFollowing = [];
+
+function addNotification(message) {
+  // Add to notification history
+  notificationHistory.unshift({ 
+    message,
+    timestamp: new Date().toLocaleString()
+  });
+  
+  // Keep only last 30 notifications
+  if (notificationHistory.length > 30) {
+    notificationHistory.pop();
+  }
+
+  // Update notification history panel if visible
+  updateNotificationHistory();
+
+  // Create notification element
+  const notification = document.createElement('div');
+  notification.className = 'notification';
+  notification.textContent = message;
+
+  // Add to container
+  const container = document.querySelector('.notification-container');
+  container.appendChild(notification);
+
+  // Remove after animation completes (10 seconds)
+  setTimeout(() => {
+    notification.remove();
+  }, 10000);
+}
+
+function updateNotificationHistory() {
+  const historyPanel = document.querySelector('.notification-history');
+  historyPanel.innerHTML = notificationHistory
+    .map(n => `
+      <div class="notification-history-entry">
+        <div>${n.message}</div>
+        <small>${n.timestamp}</small>
+      </div>
+    `)
+    .join('');
+}
+
+function checkForSocialChanges() {
+  if (!socialData) return;
+
+  // Check for followers count change
+  if (socialData.followers.length !== lastFollowersCount) {
+    // Find new followers
+    const newFollowers = socialData.followers.filter(f => !lastFollowers.includes(f));
+    // Find lost followers
+    const lostFollowers = lastFollowers.filter(f => !socialData.followers.includes(f));
+
+    newFollowers.forEach(follower => {
+      addNotification(`${follower} started following you!`);
+    });
+
+    lostFollowers.forEach(follower => {
+      addNotification(`${follower} stopped following you.`);
+    });
+
+    lastFollowersCount = socialData.followers.length;
+    lastFollowers = [...socialData.followers];
+  }
+
+  // Check for following count change
+  if (socialData.following.length !== lastFollowingCount) {
+    // Find new following
+    const newFollowing = socialData.following.filter(f => !lastFollowing.includes(f));
+    // Find unfollowed
+    const unfollowed = lastFollowing.filter(f => !socialData.following.includes(f));
+
+    newFollowing.forEach(following => {
+      addNotification(`You started following ${following}!`);
+    });
+
+    unfollowed.forEach(following => {
+      addNotification(`You unfollowed ${following}.`);
+    });
+
+    lastFollowingCount = socialData.following.length;
+    lastFollowing = [...socialData.following];
+  }
+}
+
+document.getElementById('notifications-button').addEventListener('click', () => {
+  document.querySelector('.notification-history').classList.toggle('expanded');
 });
 
 // Subscribe to the 'army' collection
@@ -80,6 +173,8 @@ room.collection('social').subscribe((updatedSocial) => {
       console.error('Error creating social data:', err);
     });
   }
+
+  checkForSocialChanges();
 });
 
 // Subscribe to 'post' collection
@@ -135,11 +230,6 @@ document.getElementById('clear-army-button').addEventListener('click', clearArmy
 
 // Add event listener for the leaderboards button
 document.getElementById('leaderboards-button').addEventListener('click', showLeaderboards);
-
-// Add event listener for the notifications button
-document.getElementById('notifications-button').addEventListener('click', () => {
-  showNotificationsList();
-});
 
 function updatePlayerArmyToolbar(phase = 'recruit') {
   const toolbarId = {
@@ -452,7 +542,6 @@ function startBattle(canvas, opponentUsername = null, options = {}) {
   battle = new Battle(canvas, gameState, {
     opponentUsername,
     isOnlineBattle,
-    showNotification, // Pass the notification function
     onBattleEnd: options.onBattleEnd || function(battleResult) {
       // Gold rewards are now handled in Battle.showResult()
       gameState.activeUnits.player = [];
@@ -1258,12 +1347,6 @@ function startBattleWithUnfollow(targetUsername) {
             console.error('Error creating target user\'s social data:', err);
           });
         }
-
-        // Notify user that they have unfollowed the target user
-        showNotification(`You have unfollowed ${targetUsername}`);
-      } else {
-        // Battle lost; user is still following the target user
-        showNotification(`You are still following ${targetUsername}`);
       }
 
       // Update social lists
@@ -1283,7 +1366,6 @@ function handleSocialUpdate(result, opponentUsername) {
 
   let opponentSocialData = socialDataMap[opponentUsername];
   if (!opponentSocialData) {
-    // If opponent's social data doesn't exist, create it
     room.collection('social').create({
       username: opponentUsername,
       followers: [],
@@ -1291,11 +1373,25 @@ function handleSocialUpdate(result, opponentUsername) {
     }).then(data => {
       socialDataMap[data.username] = data;
       updateSocialData(result, opponentUsername, opponentSocialData);
+      
+      // Add notification for battle result
+      if (result === 'win') {
+        addNotification(`${opponentUsername} became your follower after losing the battle!`);
+      } else {
+        addNotification(`You became a follower of ${opponentUsername} after losing the battle.`);
+      }
     }).catch(err => {
       console.error('Error creating opponent social data:', err);
     });
   } else {
     updateSocialData(result, opponentUsername, opponentSocialData);
+    
+    // Add notification for battle result
+    if (result === 'win') {
+      addNotification(`${opponentUsername} became your follower after losing the battle!`);
+    } else {
+      addNotification(`You became a follower of ${opponentUsername} after losing the battle.`);
+    }
   }
 }
 
@@ -1327,9 +1423,6 @@ function updateSocialData(result, opponentUsername, opponentSocialData) {
     }).catch(err => {
       console.error('Error updating opponent\'s social data:', err);
     });
-
-    // Notify user that they gained a follower
-    showNotification(`You gained a follower: ${opponentUsername}`);
   } else {
     // User lost, user becomes follower of opponent
     if (!socialData.following.includes(opponentUsername)) {
@@ -1355,9 +1448,6 @@ function updateSocialData(result, opponentUsername, opponentSocialData) {
     }).catch(err => {
       console.error('Error updating opponent\'s social data:', err);
     });
-
-    // Notify user that they are now following the opponent
-    showNotification(`You are now following ${opponentUsername}`);
   }
 
   // Update UI
@@ -1633,67 +1723,6 @@ function showLeaderboards() {
       document.body.removeChild(modal);
     }
   });
-}
-
-function showNotificationsList() {
-  // Create modal div
-  const modal = document.createElement('div');
-  modal.className = 'modal';
-  let notificationsHTML = '';
-  notifications.forEach(notification => {
-    notificationsHTML += `
-      <div class="notification-entry">
-        <span class="notification-message">${notification.message}</span>
-        <span class="notification-timestamp">${notification.timestamp.toLocaleString()}</span>
-      </div>
-    `;
-  });
-  modal.innerHTML = `
-    <div class="modal-content">
-      <h2>Notifications</h2>
-      <div id="notifications-list">
-        ${notificationsHTML}
-      </div>
-      <button id="close-notifications-button">Close</button>
-    </div>
-  `;
-  document.body.appendChild(modal);
-
-  // Close button event listener
-  modal.querySelector('#close-notifications-button').addEventListener('click', () => {
-    document.body.removeChild(modal);
-  });
-
-  // Add click handler to close when clicking outside modal content
-  modal.addEventListener('click', (e) => {
-    if (e.target === modal) {
-      document.body.removeChild(modal);
-    }
-  });
-}
-
-function showNotification(message) {
-  // Create notification div
-  const notification = document.createElement('div');
-  notification.className = 'notification';
-  notification.innerHTML = message;
-
-  // Append to notifications container
-  const notificationsContainer = document.getElementById('notifications-container');
-  notificationsContainer.appendChild(notification);
-
-  // Remove after 10 seconds
-  setTimeout(() => {
-    notificationsContainer.removeChild(notification);
-  }, 10000);
-
-  // Add to notifications array
-  notifications.unshift({ message, timestamp: new Date() });
-
-  // Keep only last 30 notifications
-  if (notifications.length > 30) {
-    notifications.pop();
-  }
 }
 
 setupSocialLists();
