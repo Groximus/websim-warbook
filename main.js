@@ -640,7 +640,7 @@ Actions:`;
   }
 }
 
-function findClosestArmies() {
+function findClosestArmies(prioritizeNonFollowers = true) {
   const playerArmy = armies.find(a => a.username === room.party.client.username);
   if (!playerArmy || !socialData) return [];
 
@@ -667,6 +667,11 @@ function findClosestArmies() {
   const sortedNonFollowers = nonFollowerArmies.sort(sortByGoldDiff);
   const sortedFollowers = followerArmies.sort(sortByGoldDiff);
 
+  if (!prioritizeNonFollowers) {
+    // Combine and sort all armies by gold difference if not prioritizing
+    return [...sortedNonFollowers, ...sortedFollowers].sort(sortByGoldDiff).slice(0, 3);
+  }
+
   // Prioritize non-followers, then fill remaining slots with followers if needed
   const result = [...sortedNonFollowers];
   if (result.length < 3) {
@@ -683,6 +688,132 @@ function setupOnlineBattleSelection() {
   enemyArmies.innerHTML = '';
   updatePlayerArmyToolbar('online');
   let tooltip = null;
+
+  // Add toggle for prioritizing non-followers
+  const toggleDiv = document.createElement('div');
+  toggleDiv.style.cssText = `
+    text-align: center;
+    margin: 10px 0;
+  `;
+  
+  const toggleLabel = document.createElement('label');
+  toggleLabel.style.cssText = `
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+    padding: 10px;
+    background: rgba(212, 163, 115, 0.8);
+    border-radius: 8px;
+    cursor: pointer;
+  `;
+  
+  const toggleCheckbox = document.createElement('input');
+  toggleCheckbox.type = 'checkbox';
+  toggleCheckbox.checked = true;
+  
+  const toggleText = document.createElement('span');
+  toggleText.textContent = 'Prioritize Non-Followers';
+  toggleText.style.color = '#3b2d1f';
+  
+  toggleLabel.appendChild(toggleCheckbox);
+  toggleLabel.appendChild(toggleText);
+  toggleDiv.appendChild(toggleLabel);
+  enemyArmies.parentElement.insertBefore(toggleDiv, enemyArmies);
+
+  // Add event listener to update the list when toggle changes
+  toggleCheckbox.addEventListener('change', () => {
+    enemyArmies.innerHTML = ''; // Clear current list
+    const closestArmies = findClosestArmies(toggleCheckbox.checked);
+    displayArmies(closestArmies);
+  });
+
+  // Initial display of armies
+  const closestArmies = findClosestArmies(true);
+  displayArmies(closestArmies);
+
+  // Rest of the existing tooltip functions...
+  // [Keep all the existing tooltip-related code here]
+
+  function displayArmies(armyList) {
+    armyList.forEach(armyRecord => {
+      const armyDiv = document.createElement('div');
+      armyDiv.className = 'enemy-army';
+      
+      const usernameDiv = document.createElement('div');
+      usernameDiv.className = 'army-username';
+      usernameDiv.textContent = armyRecord.username;
+      armyDiv.appendChild(usernameDiv);
+
+      const totalGoldDiv = document.createElement('div');
+      totalGoldDiv.className = 'total-gold';
+      totalGoldDiv.textContent = `Total Gold: ${armyRecord.totalGold}`;
+      armyDiv.appendChild(totalGoldDiv);
+      
+      if (armyRecord.army) {
+        Object.entries(armyRecord.army).forEach(([unitName, count]) => {
+          const unitCount = document.createElement('div');
+          unitCount.className = 'unit-count';
+          const unitData = getUnitDefinition(unitName);
+          
+          unitCount.innerHTML = `
+            <img src="${getUnitSprite(unitName)}">
+            <span>x${count}</span>
+          `;
+
+          const unitImage = unitCount.querySelector('img');
+          unitImage.addEventListener('mousemove', (e) => showTooltip(e, unitData));
+          unitImage.addEventListener('mouseleave', hideTooltip);
+          
+          armyDiv.appendChild(unitCount);
+        });
+      }
+      
+      const battleButton = document.createElement('button');
+      battleButton.textContent = 'Battle';
+      battleButton.addEventListener('click', () => {
+        const enemyUnits = [];
+        Object.entries(armyRecord.army).forEach(([unitName, count]) => {
+          const unitDefinition = getUnitDefinition(unitName);
+          if (unitDefinition) {
+            for (let i = 0; i < count; i++) {
+              enemyUnits.push({
+                ...unitDefinition,
+                stats: {
+                  ...unitDefinition.stats,
+                  possibleActions: unitDefinition.stats.possibleActions.map(action => ({...action}))
+                }
+              });
+            }
+          }
+        });
+        
+        gameState.setAIArmy(enemyUnits);
+        onlineBattleSelect.classList.add('hidden');
+        battlePhase.classList.remove('hidden');
+        
+        updatePlayerArmyToolbar('battle');
+        
+        const canvas = document.getElementById('battlefield');
+        startBattle(canvas, armyRecord.username);
+      });
+      
+      armyDiv.appendChild(battleButton);
+      enemyArmies.appendChild(armyDiv);
+    });
+
+    // Check if back button already exists before creating a new one
+    const existingBackButton = onlineBattleSelect.querySelector('.back-button.centered');
+    if (!existingBackButton) {
+      const backButton = document.createElement('button');
+      backButton.className = 'back-button centered';
+      backButton.textContent = 'Back to Menu';
+      backButton.addEventListener('click', () => {
+        onlineBattleSelect.classList.add('hidden');
+        mainMenu.classList.remove('hidden');
+      });
+      enemyArmies.insertAdjacentElement('afterend', backButton);
+    }
+  }
 
   function createTooltip() {
     if (!tooltip) {
@@ -785,87 +916,6 @@ Actions:`;
     if (tooltip) {
       tooltip.style.display = 'none';
     }
-  }
-
-  const closestArmies = findClosestArmies();
-  
-  closestArmies.forEach(armyRecord => {
-    const armyDiv = document.createElement('div');
-    armyDiv.className = 'enemy-army';
-    
-    const usernameDiv = document.createElement('div');
-    usernameDiv.className = 'army-username';
-    usernameDiv.textContent = armyRecord.username;
-    armyDiv.appendChild(usernameDiv);
-
-    const totalGoldDiv = document.createElement('div');
-    totalGoldDiv.className = 'total-gold';
-    totalGoldDiv.textContent = `Total Gold: ${armyRecord.totalGold}`;
-    armyDiv.appendChild(totalGoldDiv);
-    
-    if (armyRecord.army) {
-      Object.entries(armyRecord.army).forEach(([unitName, count]) => {
-        const unitCount = document.createElement('div');
-        unitCount.className = 'unit-count';
-        const unitData = getUnitDefinition(unitName);
-        
-        unitCount.innerHTML = `
-          <img src="${getUnitSprite(unitName)}">
-          <span>x${count}</span>
-        `;
-
-        const unitImage = unitCount.querySelector('img');
-        unitImage.addEventListener('mousemove', (e) => showTooltip(e, unitData));
-        unitImage.addEventListener('mouseleave', hideTooltip);
-        
-        armyDiv.appendChild(unitCount);
-      });
-    }
-    
-    const battleButton = document.createElement('button');
-    battleButton.textContent = 'Battle';
-    battleButton.addEventListener('click', () => {
-      const enemyUnits = [];
-      Object.entries(armyRecord.army).forEach(([unitName, count]) => {
-        const unitDefinition = getUnitDefinition(unitName);
-        if (unitDefinition) {
-          for (let i = 0; i < count; i++) {
-            enemyUnits.push({
-              ...unitDefinition,
-              stats: {
-                ...unitDefinition.stats,
-                possibleActions: unitDefinition.stats.possibleActions.map(action => ({...action}))
-              }
-            });
-          }
-        }
-      });
-      
-      gameState.setAIArmy(enemyUnits);
-      onlineBattleSelect.classList.add('hidden');
-      battlePhase.classList.remove('hidden');
-      
-      updatePlayerArmyToolbar('battle');
-      
-      const canvas = document.getElementById('battlefield');
-      startBattle(canvas, armyRecord.username);
-    });
-    
-    armyDiv.appendChild(battleButton);
-    enemyArmies.appendChild(armyDiv);
-  });
-
-  // Check if back button already exists before creating a new one
-  const existingBackButton = onlineBattleSelect.querySelector('.back-button.centered');
-  if (!existingBackButton) {
-    const backButton = document.createElement('button');
-    backButton.className = 'back-button centered';
-    backButton.textContent = 'Back to Menu';
-    backButton.addEventListener('click', () => {
-      onlineBattleSelect.classList.add('hidden');
-      mainMenu.classList.remove('hidden');
-    });
-    enemyArmies.insertAdjacentElement('afterend', backButton);
   }
 }
 
