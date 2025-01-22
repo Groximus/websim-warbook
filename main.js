@@ -626,15 +626,18 @@ Actions:`;
     enemyArmies.appendChild(armyDiv);
   }
 
-  // Add back button after enemy armies
-  const backButton = document.createElement('button');
-  backButton.className = 'back-button centered';
-  backButton.textContent = 'Back to Menu';
-  backButton.addEventListener('click', () => {
-    enemySelect.classList.add('hidden');
-    mainMenu.classList.remove('hidden');
-  });
-  enemyArmies.insertAdjacentElement('afterend', backButton);
+  // Check if back button already exists before creating a new one
+  const existingBackButton = enemySelect.querySelector('.back-button.centered');
+  if (!existingBackButton) {
+    const backButton = document.createElement('button');
+    backButton.className = 'back-button centered';
+    backButton.textContent = 'Back to Menu';
+    backButton.addEventListener('click', () => {
+      enemySelect.classList.add('hidden');
+      mainMenu.classList.remove('hidden');
+    });
+    enemyArmies.insertAdjacentElement('afterend', backButton);
+  }
 }
 
 function findClosestArmies() {
@@ -830,15 +833,18 @@ Actions:`;
     enemyArmies.appendChild(armyDiv);
   });
 
-  // Add back button after enemy armies
-  const backButton = document.createElement('button');
-  backButton.className = 'back-button centered';
-  backButton.textContent = 'Back to Menu';
-  backButton.addEventListener('click', () => {
-    onlineBattleSelect.classList.add('hidden');
-    mainMenu.classList.remove('hidden');
-  });
-  enemyArmies.insertAdjacentElement('afterend', backButton);
+  // Check if back button already exists before creating a new one
+  const existingBackButton = onlineBattleSelect.querySelector('.back-button.centered');
+  if (!existingBackButton) {
+    const backButton = document.createElement('button');
+    backButton.className = 'back-button centered';
+    backButton.textContent = 'Back to Menu';
+    backButton.addEventListener('click', () => {
+      onlineBattleSelect.classList.add('hidden');
+      mainMenu.classList.remove('hidden');
+    });
+    enemyArmies.insertAdjacentElement('afterend', backButton);
+  }
 }
 
 function saveArmy(showAlert = true) {
