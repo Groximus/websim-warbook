@@ -444,7 +444,7 @@ export class Battle {
 
   getDurationForAction(unit, actionName) {
     const action = unit.stats.possibleActions.find(a => a.name === actionName);
-    return action.duration || 2.0;
+    return action.duration;
   }
 
   executeAction(unit) {
@@ -660,12 +660,12 @@ export class Battle {
     }
 
     if (unit.name === "Lancer") {
+      const thrustAction = unit.stats.possibleActions.find(a => a.name === "Thrust");
       unit.currentAction = {
         name: "Thrust",
-        duration: this.getDurationForAction(unit, "Thrust"),
+        duration: thrustAction.duration,
         progress: 0,
-        damage: unit.stats.possibleActions.find(a => a.name === "Thrust").damage * 
-                (1 + unit.stats.chargeBonus / 100),
+        damage: thrustAction.damage * (1 + unit.stats.chargeBonus / 100),
         type: "physical"
       };
       unit.stats.chargeBonus = 0;
@@ -673,11 +673,12 @@ export class Battle {
     }
 
     if (unit.name === "Bladedancer" && unit.actionCharges && unit.actionCharges['Flank'] > 0) {
+      const flankAction = unit.stats.possibleActions.find(a => a.name === 'Flank');
       unit.currentAction = {
-        ...unit.stats.possibleActions.find(a => a.name === 'Flank'),
-        duration: unit.stats.possibleActions.find(a => a.name === 'Flank').duration || 0.2,
+        ...flankAction,
+        duration: flankAction.duration,
         progress: 0,
-        soundPlayed: false // Add this flag to track if sound has been played
+        soundPlayed: false
       };
       unit.actionCharges['Flank'] -=1;
       return;
@@ -696,7 +697,7 @@ export class Battle {
       if (roll <= chanceSum) {
         unit.currentAction = {
           ...action,
-          duration: action.duration || 2.0,
+          duration: action.duration,
           progress: 0,
           soundPlayed: false
         };
