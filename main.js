@@ -603,6 +603,16 @@ Actions:`;
     armyDiv.appendChild(battleButton);
     enemyArmies.appendChild(armyDiv);
   }
+
+  // Add back button after enemy armies
+  const backButton = document.createElement('button');
+  backButton.className = 'back-button centered';
+  backButton.textContent = 'Back to Menu';
+  backButton.addEventListener('click', () => {
+    enemySelect.classList.add('hidden');
+    mainMenu.classList.remove('hidden');
+  });
+  enemyArmies.insertAdjacentElement('afterend', backButton);
 }
 
 function findClosestArmies() {
@@ -797,6 +807,16 @@ Actions:`;
     armyDiv.appendChild(battleButton);
     enemyArmies.appendChild(armyDiv);
   });
+
+  // Add back button after enemy armies
+  const backButton = document.createElement('button');
+  backButton.className = 'back-button centered';
+  backButton.textContent = 'Back to Menu';
+  backButton.addEventListener('click', () => {
+    onlineBattleSelect.classList.add('hidden');
+    mainMenu.classList.remove('hidden');
+  });
+  enemyArmies.insertAdjacentElement('afterend', backButton);
 }
 
 function saveArmy(showAlert = true) {
@@ -1381,6 +1401,13 @@ function showLeaderboards() {
   // Close button event listener
   modal.querySelector('#close-leaderboard-button').addEventListener('click', () => {
     document.body.removeChild(modal);
+  });
+
+  // Add click handler to close when clicking outside modal content
+  modal.addEventListener('click', (e) => {
+    if (e.target === modal) {
+      document.body.removeChild(modal);
+    }
   });
 }
 

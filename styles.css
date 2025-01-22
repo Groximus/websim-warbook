@@ -374,6 +374,7 @@ body {
   align-items: center;
   justify-content: center;
   z-index: 10000;
+  cursor: pointer;
 }
 
 .modal-content {
@@ -384,6 +385,7 @@ body {
   max-height: 80vh;
   overflow-y: auto;
   color: #3b2d1f;
+  cursor: default;
 }
 
 .modal-content p {
@@ -868,5 +870,33 @@ body {
 
   .volume-control input[type="range"] {
     width: 80px;
+  }
+}
+
+/* Add styles for centered back button */
+.back-button.centered {
+  display: block;
+  margin: 20px auto;
+  padding: 10px 20px;
+  font-size: 22px;
+  background: #8c6b4f;
+  color: #fff;
+  border: 2px solid #3b2d1f;
+  border-radius: 8px;
+  cursor: pointer;
+  transition: all 0.2s;
+}
+
+.back-button.centered:hover {
+  background: #a07c5a;
+  transform: translateY(-2px);
+}
+
+/* Mobile adjustments for back button */
+@media screen and (max-width: 768px) {
+  .back-button.centered {
+    font-size: 18px;
+    padding: 8px 16px;
+    margin: 15px auto;
   }
 }
