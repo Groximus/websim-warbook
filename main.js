@@ -689,43 +689,47 @@ function setupOnlineBattleSelection() {
   updatePlayerArmyToolbar('online');
   let tooltip = null;
 
-  // Add toggle for prioritizing non-followers
-  const toggleDiv = document.createElement('div');
-  toggleDiv.style.cssText = `
-    text-align: center;
-    margin: 10px 0;
-  `;
-  
-  const toggleLabel = document.createElement('label');
-  toggleLabel.style.cssText = `
-    display: inline-flex;
-    align-items: center;
-    gap: 10px;
-    padding: 10px;
-    background: rgba(212, 163, 115, 0.8);
-    border-radius: 8px;
-    cursor: pointer;
-  `;
-  
-  const toggleCheckbox = document.createElement('input');
-  toggleCheckbox.type = 'checkbox';
-  toggleCheckbox.checked = true;
-  
-  const toggleText = document.createElement('span');
-  toggleText.textContent = 'Prioritize Non-Followers';
-  toggleText.style.color = '#3b2d1f';
-  
-  toggleLabel.appendChild(toggleCheckbox);
-  toggleLabel.appendChild(toggleText);
-  toggleDiv.appendChild(toggleLabel);
-  enemyArmies.parentElement.insertBefore(toggleDiv, enemyArmies);
+  // Check if toggle already exists
+  if (!document.getElementById('prioritize-toggle-checkbox')) {
+    // Add toggle for prioritizing non-followers
+    const toggleDiv = document.createElement('div');
+    toggleDiv.style.cssText = `
+      text-align: center;
+      margin: 10px 0;
+    `;
+    
+    const toggleLabel = document.createElement('label');
+    toggleLabel.style.cssText = `
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      padding: 10px;
+      background: rgba(212, 163, 115, 0.8);
+      border-radius: 8px;
+      cursor: pointer;
+    `;
+    
+    const toggleCheckbox = document.createElement('input');
+    toggleCheckbox.type = 'checkbox';
+    toggleCheckbox.checked = true;
+    toggleCheckbox.id = 'prioritize-toggle-checkbox';
+    
+    const toggleText = document.createElement('span');
+    toggleText.textContent = 'Prioritize Non-Followers';
+    toggleText.style.color = '#3b2d1f';
+    
+    toggleLabel.appendChild(toggleCheckbox);
+    toggleLabel.appendChild(toggleText);
+    toggleDiv.appendChild(toggleLabel);
+    enemyArmies.parentElement.insertBefore(toggleDiv, enemyArmies);
 
-  // Add event listener to update the list when toggle changes
-  toggleCheckbox.addEventListener('change', () => {
-    enemyArmies.innerHTML = ''; // Clear current list
-    const closestArmies = findClosestArmies(toggleCheckbox.checked);
-    displayArmies(closestArmies);
-  });
+    // Add event listener to update the list when toggle changes
+    toggleCheckbox.addEventListener('change', () => {
+      enemyArmies.innerHTML = ''; // Clear current list
+      const closestArmies = findClosestArmies(toggleCheckbox.checked);
+      displayArmies(closestArmies);
+    });
+  }
 
   // Initial display of armies
   const closestArmies = findClosestArmies(true);
