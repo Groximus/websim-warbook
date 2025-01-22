@@ -642,18 +642,40 @@ Actions:`;
 
 function findClosestArmies() {
   const playerArmy = armies.find(a => a.username === room.party.client.username);
-  if (!playerArmy) return [];
+  if (!playerArmy || !socialData) return [];
 
   const playerTotalGold = playerArmy.totalGold;
   
-  return armies
-    .filter(a => a.username !== room.party.client.username) // Exclude player's own army
-    .sort((a, b) => {
-      const diffA = Math.abs(a.totalGold - playerTotalGold);
-      const diffB = Math.abs(b.totalGold - playerTotalGold);
-      return diffA - diffB;
-    })
-    .slice(0, 3); // Get top 3 closest armies
+  // First, split armies into followers and non-followers
+  const nonFollowerArmies = armies.filter(a => 
+    a.username !== room.party.client.username && 
+    !socialData.followers.includes(a.username)
+  );
+
+  const followerArmies = armies.filter(a => 
+    a.username !== room.party.client.username && 
+    socialData.followers.includes(a.username)
+  );
+
+  // Sort each group by gold difference
+  const sortByGoldDiff = (a, b) => {
+    const diffA = Math.abs(a.totalGold - playerTotalGold);
+    const diffB = Math.abs(b.totalGold - playerTotalGold);
+    return diffA - diffB;
+  };
+
+  const sortedNonFollowers = nonFollowerArmies.sort(sortByGoldDiff);
+  const sortedFollowers = followerArmies.sort(sortByGoldDiff);
+
+  // Prioritize non-followers, then fill remaining slots with followers if needed
+  const result = [...sortedNonFollowers];
+  if (result.length < 3) {
+    result.push(...sortedFollowers.slice(0, 3 - result.length));
+  } else {
+    result.length = 3;
+  }
+
+  return result;
 }
 
 function setupOnlineBattleSelection() {
