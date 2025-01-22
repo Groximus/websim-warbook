@@ -167,6 +167,12 @@ body {
   background: #cd6358 !important;
 }
 
+/* Add glowing effect for minus button */
+.recruitment-buttons .minus-button.glowing {
+  animation: glowing 2s ease-in-out infinite;
+  position: relative;
+}
+
 /* Adjust army toolbar */
 .army-toolbar {
   border: 2px solid #3b2d1f;

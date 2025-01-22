@@ -458,7 +458,7 @@ Actions:`;
       <img src="${getUnitSprite(unit.name)}" width="64" height="64">
       <p>Cost: ${unit.cost} gold</p>
       <div class="recruitment-buttons">
-        <button class="minus-button" ${currentCount === 0 ? 'disabled' : ''}>-</button>
+        <button class="minus-button ${unit.name === 'Knight' && currentCount === 10 ? 'glowing' : ''}" ${currentCount === 0 ? 'disabled' : ''}>-</button>
         <span class="unit-count">${currentCount}</span>
         <button class="plus-button" ${gameState.playerGold < unit.cost ? 'disabled' : ''}>+</button>
       </div>
@@ -468,18 +468,24 @@ Actions:`;
     unitImage.addEventListener('mousemove', (e) => showTooltip(e, unit));
     unitImage.addEventListener('mouseleave', hideTooltip);
 
-    card.querySelector('.plus-button').addEventListener('click', () => {
-      if (gameState.recruitUnit(unit)) {
-        updateRecruitmentDisplay();
-        updatePlayerArmyToolbar('recruit');
-      }
-    });
-
-    card.querySelector('.minus-button').addEventListener('click', () => {
+    const minusButton = card.querySelector('.minus-button');
+    minusButton.addEventListener('click', () => {
       const unitIndex = gameState.playerUnits.findIndex(u => u.name === unit.name);
       if (unitIndex !== -1) {
         gameState.playerUnits.splice(unitIndex, 1);
         gameState.playerGold += unit.cost;
+        updateRecruitmentDisplay();
+        updatePlayerArmyToolbar('recruit');
+
+        // Remove glowing class after click if this is a Knight
+        if (unit.name === 'Knight') {
+          minusButton.classList.remove('glowing');
+        }
+      }
+    });
+
+    card.querySelector('.plus-button').addEventListener('click', () => {
+      if (gameState.recruitUnit(unit)) {
         updateRecruitmentDisplay();
         updatePlayerArmyToolbar('recruit');
       }
