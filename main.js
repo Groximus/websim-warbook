@@ -132,6 +132,22 @@ document.getElementById('save-army-button').addEventListener('click', () => {
 // Add event listener for the leaderboards button
 document.getElementById('leaderboards-button').addEventListener('click', showLeaderboards);
 
+// Add event listener for clear army button
+document.getElementById('clear-army-button').addEventListener('click', () => {
+  // Return gold from all units
+  gameState.playerUnits.forEach(unit => {
+    gameState.playerGold += unit.cost;
+  });
+  
+  // Clear army
+  gameState.playerUnits = [];
+  
+  // Update displays
+  updateGoldDisplay();
+  updateRecruitmentDisplay();
+  updatePlayerArmyToolbar('recruit');
+});
+
 function updatePlayerArmyToolbar(phase = 'recruit') {
   const toolbarId = {
     'recruit': 'player-army-toolbar',
