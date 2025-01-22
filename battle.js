@@ -17,7 +17,7 @@ export class Battle {
       "Blood Frenzy": 2.2,
       "Lightning Bolt": 2.2,
       "Chain Lightning": 2.2,
-      "Swift Strike": 1.4,
+      "Swift Strike": 1.3,
       "Nature's Fury": 1.8,
       "Precise Shot": 1.8,
       "Poison Arrow": 1.1,
