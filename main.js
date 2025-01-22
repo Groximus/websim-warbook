@@ -1408,10 +1408,10 @@ function handleSocialUpdate(result, opponentUsername) {
       socialDataMap[data.username] = data;
       updateSocialData(result, opponentUsername, opponentSocialData);
       
-      // Add notification for battle result
-      if (result === 'win') {
+      // Add notification for battle result - only if not already following/followed
+      if (result === 'win' && !socialData.followers.includes(opponentUsername)) {
         addNotification(`${opponentUsername} became your follower after losing the battle!`);
-      } else {
+      } else if (!socialData.following.includes(opponentUsername)) {
         addNotification(`You became a follower of ${opponentUsername} after losing the battle.`);
       }
     }).catch(err => {
@@ -1420,10 +1420,10 @@ function handleSocialUpdate(result, opponentUsername) {
   } else {
     updateSocialData(result, opponentUsername, opponentSocialData);
     
-    // Add notification for battle result
-    if (result === 'win') {
+    // Add notification for battle result - only if not already following/followed
+    if (result === 'win' && !socialData.followers.includes(opponentUsername)) {
       addNotification(`${opponentUsername} became your follower after losing the battle!`);
-    } else {
+    } else if (!socialData.following.includes(opponentUsername)) {
       addNotification(`You became a follower of ${opponentUsername} after losing the battle.`);
     }
   }
