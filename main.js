@@ -1120,7 +1120,7 @@ function updateSocialLists() {
 
   // Update following count badge color
   if (socialData.following.length > 0) {
-    followingCount.style.backgroundColor = '#cd6358';  // Red background
+    followingCount.style.backgroundColor = 'red';  // Red background
   } else {
     followingCount.style.backgroundColor = '#8c6b4f';  // Default background
   }
