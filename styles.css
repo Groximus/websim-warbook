@@ -1096,3 +1096,21 @@ body {
     display: block;
   }
 }
+
+/* Add glow animation for gold changes */
+@keyframes goldFlash {
+  0% {
+    background: rgba(212, 163, 115, 0.8);
+  }
+  50% {
+    background: rgba(255, 215, 0, 0.8); /* Gold color */
+    box-shadow: 0 0 10px rgba(255, 215, 0, 0.5);
+  }
+  100% {
+    background: rgba(212, 163, 115, 0.8);
+  }
+}
+
+.global-gold.flash {
+  animation: goldFlash 0.5s ease-in-out;
+}
