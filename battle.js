@@ -9,25 +9,6 @@ export class Battle {
     this.canvas.width = 1200;
     this.canvas.height = 600;
 
-    this.actionDurations = {
-      "Slash": 2.0,
-      "Shield Bash": 2.4,
-      "Shoot": 1.9,
-      "Rage Strike": 2.0,
-      "Blood Frenzy": 2.2,
-      "Lightning Bolt": 2.2,
-      "Chain Lightning": 2.2,
-      "Swift Strike": 1.3,
-      "Nature's Fury": 1.8,
-      "Precise Shot": 1.8,
-      "Poison Arrow": 1.1,
-      "Thrust": 2.0,
-      "Claw Attack": 2.0,
-      "Tail Swipe": 2.4,
-      "Huge Sword": 2.0,
-      "Flank": 0.2
-    };
-
     this.effectDurations = {
       "stun": 2.0,
       "poison": 3.0
@@ -420,7 +401,7 @@ export class Battle {
         if (unit.currentAction?.name === "Charge") {
           unit.currentAction = {
             name: "Thrust",
-            duration: this.actionDurations["Thrust"],
+            duration: this.getDurationForAction(unit, "Thrust"),
             progress: 0,
             damage: unit.stats.possibleActions.find(a => a.name === "Thrust").damage * 
                     (1 + unit.stats.chargeBonus / 100),
@@ -459,6 +440,11 @@ export class Battle {
     }
 
     this.resolveCollisions(unit);
+  }
+
+  getDurationForAction(unit, actionName) {
+    const action = unit.stats.possibleActions.find(a => a.name === actionName);
+    return action.duration || 2.0;
   }
 
   executeAction(unit) {
@@ -676,7 +662,7 @@ export class Battle {
     if (unit.name === "Lancer") {
       unit.currentAction = {
         name: "Thrust",
-        duration: this.actionDurations["Thrust"],
+        duration: this.getDurationForAction(unit, "Thrust"),
         progress: 0,
         damage: unit.stats.possibleActions.find(a => a.name === "Thrust").damage * 
                 (1 + unit.stats.chargeBonus / 100),
@@ -689,7 +675,7 @@ export class Battle {
     if (unit.name === "Bladedancer" && unit.actionCharges && unit.actionCharges['Flank'] > 0) {
       unit.currentAction = {
         ...unit.stats.possibleActions.find(a => a.name === 'Flank'),
-        duration: this.actionDurations['Flank'] || 0.2,
+        duration: unit.stats.possibleActions.find(a => a.name === 'Flank').duration || 0.2,
         progress: 0,
         soundPlayed: false // Add this flag to track if sound has been played
       };
@@ -710,13 +696,13 @@ export class Battle {
       if (roll <= chanceSum) {
         unit.currentAction = {
           ...action,
-          duration: this.actionDurations[action.name] || 2.0,
+          duration: action.duration || 2.0,
           progress: 0,
-          soundPlayed: false // Add this flag to track if sound has been played
+          soundPlayed: false
         };
         
         if (unit.actionCharges && unit.actionCharges[action.name] !== undefined) {
-          unit.actionCharges[action.name] -=1;
+          unit.actionCharges[action.name] -= 1;
         }
         if (action.areaEffect) {
           const enemySide = unit.side === 'player' ? 'ai' : 'player';

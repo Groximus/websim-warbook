@@ -1,26 +1,27 @@
 const ABILITIES = {
   walk: { name: "Walk", chance: 100 },
   charge: { name: "Charge", chance: 100 },
-  slash: { name: "Slash", chance: 70, damage: 25, type: "physical" },
-  shieldBash: { name: "Shield Bash", chance: 30, damage: 15, type: "physical", effect: "stun" },
-  shoot: { name: "Shoot", chance: 100, damage: 30, type: "physical" },
-  rageStrike: { name: "Rage Strike", chance: 60, damage: 35, type: "physical" },
-  bloodFrenzy: { name: "Blood Frenzy", chance: 40, damage: 45, type: "physical" },
-  lightningBolt: { name: "Lightning Bolt", chance: 65, damage: 35, type: "magical" },
-  chainLightning: { name: "Chain Lightning", chance: 35, damage: 25, type: "magical", chainDamage: true },
-  swiftStrike: { name: "Swift Strike", chance: 60, damage: 35, type: "physical" },
-  naturesFury: { name: "Nature's Fury", chance: 40, damage: 50, type: "magical" },
-  preciseShot: { name: "Precise Shot", chance: 70, damage: 25, type: "physical" },
-  poisonArrow: { name: "Poison Arrow", chance: 30, damage: 15, type: "physical", effect: "poison" },
-  thrust: { name: "Thrust", chance: 100, damage: 35, type: "physical" },
-  clawAttack: { name: "Claw Attack", chance: 60, damage: 35, type: "physical" },
+  slash: { name: "Slash", chance: 70, damage: 25, type: "physical", duration: 2.0 },
+  shieldBash: { name: "Shield Bash", chance: 30, damage: 15, type: "physical", effect: "stun", duration: 2.4 },
+  shoot: { name: "Shoot", chance: 100, damage: 30, type: "physical", duration: 1.9 },
+  rageStrike: { name: "Rage Strike", chance: 60, damage: 35, type: "physical", duration: 2.0 },
+  bloodFrenzy: { name: "Blood Frenzy", chance: 40, damage: 45, type: "physical", duration: 2.2 },
+  lightningBolt: { name: "Lightning Bolt", chance: 65, damage: 35, type: "magical", duration: 2.2 },
+  chainLightning: { name: "Chain Lightning", chance: 35, damage: 25, type: "magical", chainDamage: true, duration: 2.2 },
+  swiftStrike: { name: "Swift Strike", chance: 60, damage: 35, type: "physical", duration: 1.3 },
+  naturesFury: { name: "Nature's Fury", chance: 40, damage: 50, type: "magical", duration: 1.7 },
+  preciseShot: { name: "Precise Shot", chance: 70, damage: 25, type: "physical", duration: 1.8 },
+  poisonArrow: { name: "Poison Arrow", chance: 30, damage: 15, type: "physical", effect: "poison", duration: 1.1 },
+  thrust: { name: "Thrust", chance: 100, damage: 35, type: "physical", duration: 2.0 },
+  clawAttack: { name: "Claw Attack", chance: 60, damage: 35, type: "physical", duration: 2.0 },
   tailSwipe: { 
     name: "Tail Swipe", 
     chance: 40, 
     damage: 25, 
     type: "physical", 
     areaEffect: true,
-    areaRange: 30  
+    areaRange: 30,
+    duration: 2.4
   },
   hugeSword: { 
     name: "Huge Sword", 
@@ -30,7 +31,8 @@ const ABILITIES = {
     sizeMultiplier: {
       medium: 1.5,
       big: 2.0
-    }
+    },
+    duration: 2.0
   },
   flank: { 
     name: "Flank", 

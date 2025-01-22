@@ -361,24 +361,6 @@ function updateRecruitmentDisplay() {
 
   function getUnitStatsText(unit) {
     const stats = unit.stats;
-    const actionDurations = {
-      "Slash": 2.0,
-      "Shield Bash": 2.4,
-      "Shoot": 1.9,
-      "Rage Strike": 2.0,
-      "Blood Frenzy": 2.2,
-      "Lightning Bolt": 2.2,
-      "Chain Lightning": 2.2,
-      "Swift Strike": 1.3,
-      "Nature's Fury": 1.7,
-      "Precise Shot": 1.8,
-      "Poison Arrow": 1.1,
-      "Thrust": 2.0,
-      "Claw Attack": 2.0,
-      "Tail Swipe": 2.4,
-      "Huge Sword": 2.0,
-      "Flank": 0.2
-    };
 
     let statsText = `${unit.name}
 Level: ${unit.level}
@@ -395,7 +377,7 @@ Actions:`;
       if (action.name === 'Walk') return '';
 
       let text = `\n\n${action.name} (${action.chance}% chance)`;
-      if (actionDurations[action.name]) text += `\n  Duration: ${actionDurations[action.name]}s`;
+      if (action.duration) text += `\n  Duration: ${action.duration}s`;
       if (action.damage) text += `\n  Damage: ${action.damage}`;
       if (action.type) text += `\n  Type: ${action.type}`;
       if (action.effect) text += `\n  Effect: ${action.effect}`;
@@ -617,24 +599,6 @@ function setupEnemySelection() {
 
   function getUnitStatsText(unit) {
     const stats = unit.stats;
-    const actionDurations = {
-      "Slash": 2.0,
-      "Shield Bash": 2.4,
-      "Shoot": 1.9,
-      "Rage Strike": 2.0,
-      "Blood Frenzy": 2.2,
-      "Lightning Bolt": 2.2,
-      "Chain Lightning": 2.2,
-      "Swift Strike": 1.3,
-      "Nature's Fury": 1.7,
-      "Precise Shot": 1.8,
-      "Poison Arrow": 1.1,
-      "Thrust": 2.0,
-      "Claw Attack": 2.0,
-      "Tail Swipe": 2.4,
-      "Huge Sword": 2.0,
-      "Flank": 0.2
-    };
 
     let statsText = `${unit.name}
 Level: ${unit.level}
@@ -651,7 +615,7 @@ Actions:`;
       if (action.name === 'Walk') return '';
 
       let text = `\n\n${action.name} (${action.chance}% chance)`;
-      if (actionDurations[action.name]) text += `\n  Duration: ${actionDurations[action.name]}s`;
+      if (action.duration) text += `\n  Duration: ${action.duration}s`;
       if (action.damage) text += `\n  Damage: ${action.damage}`;
       if (action.type) text += `\n  Type: ${action.type}`;
       if (action.effect) text += `\n  Effect: ${action.effect}`;
@@ -960,24 +924,6 @@ function setupOnlineBattleSelection() {
 
   function getUnitStatsText(unit) {
     const stats = unit.stats;
-    const actionDurations = {
-      "Slash": 2.0,
-      "Shield Bash": 2.4,
-      "Shoot": 1.9,
-      "Rage Strike": 2.0,
-      "Blood Frenzy": 2.2,
-      "Lightning Bolt": 2.2,
-      "Chain Lightning": 2.2,
-      "Swift Strike": 1.3,
-      "Nature's Fury": 1.7,
-      "Precise Shot": 1.8,
-      "Poison Arrow": 1.1,
-      "Thrust": 2.0,
-      "Claw Attack": 2.0,
-      "Tail Swipe": 2.4,
-      "Huge Sword": 2.0,
-      "Flank": 0.2
-    };
 
     let statsText = `${unit.name}
 Level: ${unit.level}
@@ -994,7 +940,7 @@ Actions:`;
       if (action.name === 'Walk') return '';
 
       let text = `\n\n${action.name} (${action.chance}% chance)`;
-      if (actionDurations[action.name]) text += `\n  Duration: ${actionDurations[action.name]}s`;
+      if (action.duration) text += `\n  Duration: ${action.duration}s`;
       if (action.damage) text += `\n  Damage: ${action.damage}`;
       if (action.type) text += `\n  Type: ${action.type}`;
       if (action.effect) text += `\n  Effect: ${action.effect}`;
