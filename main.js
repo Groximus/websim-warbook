@@ -314,23 +314,18 @@ function getUnitDefinition(unitName) {
 
 function updateGoldDisplay() {
   const goldDisplay = document.getElementById('global-gold-display');
-  const goldContainer = document.querySelector('.global-gold');
-  
   if (goldDisplay) {
-    const oldValue = parseInt(goldDisplay.textContent);
-    const newValue = gameState.playerGold;
+    const currentGold = goldDisplay.textContent;
+    const newGold = gameState.playerGold.toString();
     
-    if (oldValue !== newValue) {
-      goldDisplay.textContent = newValue;
-      
-      // Remove existing animation class
-      goldContainer.classList.remove('flash');
-      
-      // Trigger reflow to restart animation
-      void goldContainer.offsetWidth;
-      
+    if (currentGold !== newGold) {
+      goldDisplay.textContent = newGold;
+      // Remove animation class if it exists
+      goldDisplay.classList.remove('gold-value-changed');
+      // Trigger reflow
+      void goldDisplay.offsetWidth;
       // Add animation class
-      goldContainer.classList.add('flash');
+      goldDisplay.classList.add('gold-value-changed');
     }
   }
 
@@ -343,6 +338,172 @@ function updateGoldDisplay() {
     const totalGold = gameState.playerGold + unitCost;
     totalGoldDisplay.textContent = totalGold;
   }
+}
+
+function updateRecruitmentDisplay() {
+  const recruitmentOptions = document.getElementById('recruitment-options');
+
+  if (!recruitmentOptions) {
+    console.error('Required elements not found');
+    return;
+  }
+
+  let tooltip = null;
+
+  function createTooltip() {
+    if (!tooltip) {
+      tooltip = document.createElement('div');
+      tooltip.className = 'unit-tooltip';
+      document.body.appendChild(tooltip);
+    }
+    return tooltip;
+  }
+
+  function getUnitStatsText(unit) {
+    const stats = unit.stats;
+    const actionDurations = {
+      "Slash": 2.0,
+      "Shield Bash": 2.4,
+      "Shoot": 1.9,
+      "Rage Strike": 2.0,
+      "Blood Frenzy": 2.2,
+      "Lightning Bolt": 2.2,
+      "Chain Lightning": 2.2,
+      "Swift Strike": 1.3,
+      "Nature's Fury": 1.7,
+      "Precise Shot": 1.8,
+      "Poison Arrow": 1.1,
+      "Thrust": 2.0,
+      "Claw Attack": 2.0,
+      "Tail Swipe": 2.4,
+      "Huge Sword": 2.0,
+      "Flank": 0.2
+    };
+
+    let statsText = `${unit.name}
+Level: ${unit.level}
+Size: ${stats.size}
+Movement Speed: ${stats.movementSpeed}
+Health: ${stats.baseHealth}
+Armor: ${stats.armor}
+Magic Protection: ${stats.protection}
+Attack Range: ${stats.range}
+
+Actions:`;
+
+    statsText += stats.possibleActions.map(action => {
+      if (action.name === 'Walk') return '';
+
+      let text = `\n\n${action.name} (${action.chance}% chance)`;
+      if (actionDurations[action.name]) text += `\n  Duration: ${actionDurations[action.name]}s`;
+      if (action.damage) text += `\n  Damage: ${action.damage}`;
+      if (action.type) text += `\n  Type: ${action.type}`;
+      if (action.effect) text += `\n  Effect: ${action.effect}`;
+      if (action.chainDamage) text += `\n  Chains to nearby targets`;
+      if (action.areaEffect) text += `\n  AOE attack: Hits all enemies in range`;
+
+      if (action.name === "Huge Sword") {
+        text += `\n  Bonus damage:\n    +50% vs medium units\n    +100% vs big units`;
+      }
+
+      if (unit.name === 'Lancer' && action.name === 'Charge') {
+        text += `\n  Movement increases next attack damage up to 200%`;
+      }
+
+      if (unit.name === 'Bladedancer' && action.name === 'Flank') {
+        text += `\n  Teleports to the farthest enemy`;
+        text += `\n  Charges: ${unit.actionCharges ? unit.actionCharges['Flank'] || 0 : 0}`;
+      }
+
+      return text;
+    }).filter(text => text).join('');
+
+    return statsText;
+  }
+
+  function showTooltip(event, unit) {
+    const tooltip = createTooltip();
+    tooltip.textContent = getUnitStatsText(unit);
+
+    const viewportWidth = window.innerWidth;
+    const viewportHeight = window.innerHeight;
+    const tooltipRect = tooltip.getBoundingClientRect();
+
+    let left = event.pageX + 10;
+    let top = event.pageY + 10;
+
+    if (left + tooltipRect.width > viewportWidth) {
+      left = event.pageX - tooltipRect.width - 10;
+    }
+    if (top + tooltipRect.height > viewportHeight) {
+      top = event.pageY - tooltipRect.height - 10;
+    }
+
+    left = Math.max(10, left);
+    top = Math.max(10, top);
+
+    tooltip.style.left = `${left}px`;
+    tooltip.style.top = `${top}px`;
+    tooltip.style.display = 'block';
+  }
+
+  function hideTooltip() {
+    if (tooltip) {
+      tooltip.style.display = 'none';
+    }
+  }
+
+  updateGoldDisplay();
+  recruitmentOptions.innerHTML = '';
+
+  const availableUnits = Object.values(UNITS)
+    .flatMap(faction => Object.values(faction));
+
+  availableUnits.forEach(unit => {
+    const currentCount = gameState.playerUnits.filter(u => u.name === unit.name).length;
+
+    const card = document.createElement('div');
+    card.className = 'recruitment-card';
+    card.innerHTML = `
+      <h3>${unit.name}</h3>
+      <img src="${getUnitSprite(unit.name)}" width="64" height="64">
+      <p>Cost: ${unit.cost} gold</p>
+      <div class="recruitment-buttons">
+        <button class="minus-button ${unit.name === 'Knight' && currentCount === 10 ? 'glowing' : ''}" ${currentCount === 0 ? 'disabled' : ''}>-</button>
+        <span class="unit-count">${currentCount}</span>
+        <button class="plus-button" ${gameState.playerGold < unit.cost ? 'disabled' : ''}>+</button>
+      </div>
+    `;
+
+    const unitImage = card.querySelector('img');
+    unitImage.addEventListener('mousemove', (e) => showTooltip(e, unit));
+    unitImage.addEventListener('mouseleave', hideTooltip);
+
+    const minusButton = card.querySelector('.minus-button');
+    minusButton.addEventListener('click', () => {
+      const unitIndex = gameState.playerUnits.findIndex(u => u.name === unit.name);
+      if (unitIndex !== -1) {
+        gameState.playerUnits.splice(unitIndex, 1);
+        gameState.playerGold += unit.cost;
+        updateRecruitmentDisplay();
+        updatePlayerArmyToolbar('recruit');
+
+        // Remove glowing class after click if this is a Knight
+        if (unit.name === 'Knight') {
+          minusButton.classList.remove('glowing');
+        }
+      }
+    });
+
+    card.querySelector('.plus-button').addEventListener('click', () => {
+      if (gameState.recruitUnit(unit)) {
+        updateRecruitmentDisplay();
+        updatePlayerArmyToolbar('recruit');
+      }
+    });
+
+    recruitmentOptions.appendChild(card);
+  });
 }
 
 function setupRecruitmentPhase() {
@@ -609,6 +770,49 @@ Actions:`;
   }
 }
 
+function findClosestArmies(prioritizeNonFollowers = true) {
+  const playerArmy = armies.find(a => a.username === room.party.client.username);
+  if (!playerArmy || !socialData) return [];
+
+  const playerTotalGold = playerArmy.totalGold;
+  
+  // First, split armies into followers and non-followers
+  const nonFollowerArmies = armies.filter(a => 
+    a.username !== room.party.client.username && 
+    !socialData.followers.includes(a.username)
+  );
+
+  const followerArmies = armies.filter(a => 
+    a.username !== room.party.client.username && 
+    socialData.followers.includes(a.username)
+  );
+
+  // Sort each group by gold difference
+  const sortByGoldDiff = (a, b) => {
+    const diffA = Math.abs(a.totalGold - playerTotalGold);
+    const diffB = Math.abs(b.totalGold - playerTotalGold);
+    return diffA - diffB;
+  };
+
+  const sortedNonFollowers = nonFollowerArmies.sort(sortByGoldDiff);
+  const sortedFollowers = followerArmies.sort(sortByGoldDiff);
+
+  if (!prioritizeNonFollowers) {
+    // Combine and sort all armies by gold difference if not prioritizing
+    return [...sortedNonFollowers, ...sortedFollowers].sort(sortByGoldDiff).slice(0, 3);
+  }
+
+  // Prioritize non-followers, then fill remaining slots with followers if needed
+  const result = [...sortedNonFollowers];
+  if (result.length < 3) {
+    result.push(...sortedFollowers.slice(0, 3 - result.length));
+  } else {
+    result.length = 3;
+  }
+
+  return result;
+}
+
 function setupOnlineBattleSelection() {
   const enemyArmies = document.querySelector('#online-battle-select .enemy-armies');
   enemyArmies.innerHTML = '';
@@ -847,49 +1051,6 @@ Actions:`;
       tooltip.style.display = 'none';
     }
   }
-}
-
-function findClosestArmies(prioritizeNonFollowers = true) {
-  const playerArmy = armies.find(a => a.username === room.party.client.username);
-  if (!playerArmy || !socialData) return [];
-
-  const playerTotalGold = playerArmy.totalGold;
-  
-  // First, split armies into followers and non-followers
-  const nonFollowerArmies = armies.filter(a => 
-    a.username !== room.party.client.username && 
-    !socialData.followers.includes(a.username)
-  );
-
-  const followerArmies = armies.filter(a => 
-    a.username !== room.party.client.username && 
-    socialData.followers.includes(a.username)
-  );
-
-  // Sort each group by gold difference
-  const sortByGoldDiff = (a, b) => {
-    const diffA = Math.abs(a.totalGold - playerTotalGold);
-    const diffB = Math.abs(b.totalGold - playerTotalGold);
-    return diffA - diffB;
-  };
-
-  const sortedNonFollowers = nonFollowerArmies.sort(sortByGoldDiff);
-  const sortedFollowers = followerArmies.sort(sortByGoldDiff);
-
-  if (!prioritizeNonFollowers) {
-    // Combine and sort all armies by gold difference if not prioritizing
-    return [...sortedNonFollowers, ...sortedFollowers].sort(sortByGoldDiff).slice(0, 3);
-  }
-
-  // Prioritize non-followers, then fill remaining slots with followers if needed
-  const result = [...sortedNonFollowers];
-  if (result.length < 3) {
-    result.push(...sortedFollowers.slice(0, 3 - result.length));
-  } else {
-    result.length = 3;
-  }
-
-  return result;
 }
 
 function saveArmy(showAlert = true) {

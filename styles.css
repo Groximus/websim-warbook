@@ -1097,20 +1097,19 @@ body {
   }
 }
 
-/* Add glow animation for gold changes */
-@keyframes goldFlash {
+/* Add new gold glow effect animation */
+@keyframes goldGlow {
   0% {
-    background: rgba(212, 163, 115, 0.8);
+    text-shadow: none;
   }
   50% {
-    background: rgba(255, 215, 0, 0.8); /* Gold color */
-    box-shadow: 0 0 10px rgba(255, 215, 0, 0.5);
+    text-shadow: 0 0 10px #ffd700, 0 0 20px #ffd700, 0 0 30px #ffed4a;
   }
   100% {
-    background: rgba(212, 163, 115, 0.8);
+    text-shadow: none;
   }
 }
 
-.global-gold.flash {
-  animation: goldFlash 0.5s ease-in-out;
+.gold-value-changed {
+  animation: goldGlow 1s ease-out;
 }
