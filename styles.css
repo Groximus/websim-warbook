@@ -309,7 +309,7 @@ body {
   padding: 7px;
   border-radius: 8px;
   min-width: 200px;
-  max-height: 300px;
+  max-height: 25vh;
   overflow-y: auto;
 }
 
@@ -428,7 +428,7 @@ body {
   top: 100px; 
   left: 0;
   width: 240px;
-  max-height: calc(100vh - 120px); 
+  max-height: calc(70vh - 120px); 
   overflow-y: auto;
   background: rgba(212, 163, 115, 0.85);
   padding: 0px 5px;
