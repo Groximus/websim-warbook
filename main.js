@@ -215,6 +215,8 @@ document.getElementById('battle-button').addEventListener('click', () => {
 });
 
 document.getElementById('army-builder-button').addEventListener('click', () => {
+  const button = document.getElementById('army-builder-button');
+  button.style.animation = 'none'; // Remove glow effect on click
   mainMenu.classList.add('hidden');
   recruitPhase.classList.remove('hidden');
   document.querySelector('.main-title').classList.remove('hidden'); // Show title
