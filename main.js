@@ -37,14 +37,19 @@ room.collection('army').subscribe((updatedArmies) => {
   armies.push(...updatedArmies);
   updateArmyList();
 
-  // Check if this is the first load (armies array was empty before)
-  if (armies.length > 0) {
-    // Find the user's army
-    const userArmy = armies.find(a => a.username === room.party.client.username);
-    if (userArmy) {
-      // Load the user's army
-      loadArmy(userArmy);
-    }
+  // Ensure only one entry per username
+  const uniqueArmies = {};
+  armies.forEach(army => {
+    uniqueArmies[army.username] = army;
+  });
+  armies.length = 0;
+  armies.push(...Object.values(uniqueArmies));
+
+  // Find the user's army
+  const userArmy = armies.find(a => a.username === room.party.client.username);
+  if (userArmy) {
+    // Load the user's army
+    loadArmy(userArmy);
   }
 });
 
@@ -52,12 +57,12 @@ room.collection('army').subscribe((updatedArmies) => {
 room.collection('social').subscribe((updatedSocial) => {
   // Reset the social data map
   Object.keys(socialDataMap).forEach(key => delete socialDataMap[key]);
-  // Populate the social data map
+  // Populate the social data map, ensuring one entry per username
   updatedSocial.forEach((sd) => {
     socialDataMap[sd.username] = sd;
   });
 
-  allSocialData = updatedSocial.slice(); // Store all social data
+  allSocialData = Object.values(socialDataMap); // Store all social data
 
   // Get the current user's social data
   socialData = socialDataMap[room.party.client.username];
@@ -805,9 +810,15 @@ function saveArmy(showAlert = true) {
   }
   const totalGold = gameState.playerGold + unitCost;
 
-  const ownArmy = armies.find(a => a.username === room.party.client.username);
+  // Find all armies for the current username
+  const ownArmies = armies.filter(a => a.username === room.party.client.username);
 
-  if (ownArmy) {
+  if (ownArmies.length > 0) {
+    // If multiple entries exist, delete duplicates and keep only one
+    const ownArmy = ownArmies[0];
+    ownArmies.slice(1).forEach(army => {
+      room.collection('army').delete(army.id).catch(err => console.error('Error deleting duplicate army:', err));
+    });
     room.collection('army').update(ownArmy.id, {
       gold: gameState.playerGold,
       army: armyComposition,
@@ -1137,7 +1148,7 @@ function handleSocialUpdate(result, opponentUsername) {
       following: []
     }).then(data => {
       socialDataMap[data.username] = data;
-      updateSocialData(result, opponentUsername, opponentSocialData);
+      updateSocialData(result, opponentUsername, data);
     }).catch(err => {
       console.error('Error creating opponent social data:', err);
     });
