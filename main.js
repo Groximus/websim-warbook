@@ -8,8 +8,7 @@ let battle = null;
 // Initialize WebsimSocket connection
 const room = new WebsimSocket();
 
-// Arrays to hold data from the database
-const armies = [];
+// Data structures to hold data from the database
 let allSocialData = []; // Store all social data
 const socialDataMap = {};
 let socialData = null;
@@ -31,28 +30,6 @@ volumeSlider.addEventListener('input', (e) => {
   }
 });
 
-// Subscribe to the 'army' collection
-room.collection('army').subscribe((updatedArmies) => {
-  armies.length = 0;
-  armies.push(...updatedArmies);
-  updateArmyList();
-
-  // Ensure only one entry per username
-  const uniqueArmies = {};
-  armies.forEach(army => {
-    uniqueArmies[army.username] = army;
-  });
-  armies.length = 0;
-  armies.push(...Object.values(uniqueArmies));
-
-  // Find the user's army
-  const userArmy = armies.find(a => a.username === room.party.client.username);
-  if (userArmy) {
-    // Load the user's army
-    loadArmy(userArmy);
-  }
-});
-
 // Subscribe to social data collection
 room.collection('social').subscribe((updatedSocial) => {
   // Reset the social data map
@@ -69,12 +46,18 @@ room.collection('social').subscribe((updatedSocial) => {
   if (socialData) {
     updateSocialLists();
     updateSocialFeed(); // Update social feed when social data is available
+    // Load the user's army
+    loadArmy(socialData);
+    updateArmyList();
   } else {
     // Create initial social data if none exists
     room.collection('social').create({
       username: room.party.client.username,
       followers: [],
-      following: []
+      following: [],
+      gold: gameState.playerGold,
+      army: {},
+      totalGold: gameState.playerGold,
     }).then(data => {
       socialDataMap[data.username] = data;
       socialData = data;
@@ -411,7 +394,7 @@ function calculateTotalGold(army) {
       }
     }
   }
-  return unitCost + army.gold;
+  return unitCost + (army.gold || 0);
 }
 
 function startBattle(canvas, opponentUsername = null, options = {}) {
@@ -602,13 +585,13 @@ Actions:`;
 }
 
 function findClosestArmies() {
-  const playerArmy = armies.find(a => a.username === room.party.client.username);
+  const playerArmy = socialDataMap[room.party.client.username];
   if (!playerArmy) return [];
 
   const playerTotalGold = playerArmy.totalGold;
   
-  return armies
-    .filter(a => a.username !== room.party.client.username) // Exclude player's own army
+  return Object.values(socialDataMap)
+    .filter(a => a.username !== room.party.client.username && a.army) // Exclude player's own army and entries without army
     .sort((a, b) => {
       const diffA = Math.abs(a.totalGold - playerTotalGold);
       const diffB = Math.abs(b.totalGold - playerTotalGold);
@@ -810,32 +793,35 @@ function saveArmy(showAlert = true) {
   }
   const totalGold = gameState.playerGold + unitCost;
 
-  // Find all armies for the current username
-  const ownArmies = armies.filter(a => a.username === room.party.client.username);
+  // Update the social data entry
+  if (socialData) {
+    const updatedData = {
+      ...socialData,
+      gold: gameState.playerGold,
+      army: armyComposition,
+      totalGold: totalGold,
+    };
 
-  if (ownArmies.length > 0) {
-    // If multiple entries exist, delete duplicates and keep only one
-    const ownArmy = ownArmies[0];
-    ownArmies.slice(1).forEach(army => {
-      room.collection('army').delete(army.id).catch(err => console.error('Error deleting duplicate army:', err));
-    });
-    room.collection('army').update(ownArmy.id, {
-      gold: gameState.playerGold,
-      army: armyComposition,
-      totalGold: totalGold,
-    }).then(() => {
-      if (showAlert) alert('Army updated successfully!');
-    }).catch((error) => {
-      console.error('Error updating army:', error);
-      if (showAlert) alert('Failed to update army.');
-    });
+    room.collection('social').update(socialData.id, updatedData)
+      .then(() => {
+        if (showAlert) alert('Army updated successfully!');
+      })
+      .catch((error) => {
+        console.error('Error updating army in social data:', error);
+        if (showAlert) alert('Failed to update army.');
+      });
   } else {
-    room.collection('army').create({
+    // Create a new social data entry
+    room.collection('social').create({
       username: room.party.client.username,
+      followers: [],
+      following: [],
       gold: gameState.playerGold,
       army: armyComposition,
       totalGold: totalGold,
-    }).then(() => {
+    }).then(data => {
+      socialDataMap[data.username] = data;
+      socialData = data;
       if (showAlert) alert('Army saved successfully!');
     }).catch((error) => {
       console.error('Error saving army:', error);
@@ -850,9 +836,9 @@ function updateArmyList() {
 
   armyListDiv.innerHTML = '<h3>Saved Army</h3>';
 
-  const ownArmy = armies.find(a => a.username === room.party.client.username);
+  const ownArmy = socialData;
 
-  if (!ownArmy) {
+  if (!ownArmy || !ownArmy.army) {
     // Display a message if no army is saved
     armyListDiv.innerHTML += '<p>No saved army found.</p>';
     return;
@@ -920,17 +906,8 @@ function updateArmyList() {
 function loadArmy(army) {
   gameState.playerUnits = [];
 
-  for (const [unitName, count] of Object.entries(army.army)) {
-    let unitDefinition = null;
-    for (const faction of Object.values(UNITS)) {
-      for (const unit of Object.values(faction)) {
-        if (unit.name === unitName) {
-          unitDefinition = unit;
-          break;
-        }
-      }
-      if (unitDefinition) break;
-    }
+  for (const [unitName, count] of Object.entries(army.army || {})) {
+    let unitDefinition = getUnitDefinition(unitName);
     if (!unitDefinition) {
       console.error(`Unit definition not found for unit name: ${unitName}`);
       continue;
@@ -1031,8 +1008,8 @@ function showUnfollowPrompt(targetUsername) {
 }
 
 function startBattleWithUnfollow(targetUsername) {
-  const enemyArmy = armies.find(a => a.username === targetUsername);
-  if (!enemyArmy) {
+  const enemyArmy = socialDataMap[targetUsername];
+  if (!enemyArmy || !enemyArmy.army) {
     alert('Could not find the army of the target user.');
     return;
   }
@@ -1085,6 +1062,7 @@ function startBattleWithUnfollow(targetUsername) {
 
         // Update player's social data
         room.collection('social').update(socialData.id, {
+          ...socialData,
           following: socialData.following,
           followers: socialData.followers,
         }).catch(err => {
@@ -1105,6 +1083,7 @@ function startBattleWithUnfollow(targetUsername) {
           }
 
           room.collection('social').update(targetSocialData.id, {
+            ...targetSocialData,
             followers: targetSocialData.followers,
             following: targetSocialData.following,
           }).catch(err => {
@@ -1115,7 +1094,10 @@ function startBattleWithUnfollow(targetUsername) {
           room.collection('social').create({
             username: targetUsername,
             followers: [],
-            following: [room.party.client.username]
+            following: [room.party.client.username],
+            gold: 1000,
+            army: {},
+            totalGold: 1000,
           }).then(data => {
             socialDataMap[data.username] = data;
           }).catch(err => {
@@ -1123,7 +1105,6 @@ function startBattleWithUnfollow(targetUsername) {
           });
         }
       }
-
       // Update social lists
       updateSocialLists();
 
@@ -1145,7 +1126,10 @@ function handleSocialUpdate(result, opponentUsername) {
     room.collection('social').create({
       username: opponentUsername,
       followers: [],
-      following: []
+      following: [],
+      gold: 1000,
+      army: {},
+      totalGold: 1000,
     }).then(data => {
       socialDataMap[data.username] = data;
       updateSocialData(result, opponentUsername, data);
@@ -1174,6 +1158,7 @@ function updateSocialData(result, opponentUsername, opponentSocialData) {
 
     // Update player's social data
     room.collection('social').update(socialData.id, {
+      ...socialData,
       followers: socialData.followers,
     }).catch(err => {
       console.error('Error updating user\'s social data:', err);
@@ -1181,6 +1166,7 @@ function updateSocialData(result, opponentUsername, opponentSocialData) {
 
     // Update opponent's social data
     room.collection('social').update(opponentSocialData.id, {
+      ...opponentSocialData,
       following: opponentSocialData.following,
     }).catch(err => {
       console.error('Error updating opponent\'s social data:', err);
@@ -1199,6 +1185,7 @@ function updateSocialData(result, opponentUsername, opponentSocialData) {
 
     // Update player's social data
     room.collection('social').update(socialData.id, {
+      ...socialData,
       following: socialData.following,
     }).catch(err => {
       console.error('Error updating user\'s social data:', err);
@@ -1206,6 +1193,7 @@ function updateSocialData(result, opponentUsername, opponentSocialData) {
 
     // Update opponent's social data
     room.collection('social').update(opponentSocialData.id, {
+      ...opponentSocialData,
       followers: opponentSocialData.followers,
     }).catch(err => {
       console.error('Error updating opponent\'s social data:', err);
@@ -1306,11 +1294,10 @@ function createPost(content) {
 function showLeaderboards() {
   // Prepare the leaderboard data
   const leaderboardData = allSocialData.map(user => {
-    const armyData = armies.find(a => a.username === user.username);
     return {
       username: user.username,
       followersCount: user.followers.length,
-      army: armyData
+      army: user
     };
   });
 
