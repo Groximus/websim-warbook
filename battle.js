@@ -155,8 +155,6 @@ export class Battle {
     `;
     document.body.appendChild(this.resultDisplay);
 
-    this.wasHidden = false;
-
     // Add sound effects handling
     this.unitSounds = {
       Knight: {
@@ -236,13 +234,8 @@ export class Battle {
     options.onBattleEnd = (result) => {
       this.backgroundMusic.pause();
       this.backgroundMusic.currentTime = 0;
-      document.removeEventListener('visibilitychange', this.handleVisibilityChange);
       originalOnBattleEnd(result);
     };
-
-    // Add visibility change handler
-    this.handleVisibilityChange = this.handleVisibilityChange.bind(this);
-    document.addEventListener('visibilitychange', this.handleVisibilityChange);
   }
 
   updateAllVolumes() {
@@ -260,16 +253,6 @@ export class Battle {
         audio.volume = safeVolume; 
       });
     });
-  }
-
-  handleVisibilityChange() {
-    if (document.hidden) {
-      // Page is hidden/minimized - store the last timestamp
-      this.wasHidden = true;
-    } else {
-      // Page is visible again - reset the last timestamp
-      this.wasHidden = false;
-    }
   }
 
   setupHUDToggle() {
@@ -300,15 +283,6 @@ export class Battle {
     this.scheduleSpawns();
     this.animate();
     this.checkResultInterval = setInterval(() => this.checkGameResult(), 1000);
-
-    // Handle battle end cleanup for music
-    const originalOnBattleEnd = this.onBattleEnd;
-    this.onBattleEnd = (result) => {
-      this.backgroundMusic.pause();
-      this.backgroundMusic.currentTime = 0;
-      document.removeEventListener('visibilitychange', this.handleVisibilityChange);
-      originalOnBattleEnd(result);
-    };
   }
 
   scheduleSpawns() {
@@ -357,20 +331,17 @@ export class Battle {
 
   animate(timestamp) {
     if (!this.gameOver) {
-      // Only update deltaTime if page is visible
       let deltaTime = 0;
-      if (this.lastTimestamp && !this.wasHidden) {
+      if (this.lastTimestamp) {
         deltaTime = (timestamp - this.lastTimestamp) / 1000;
       }
       this.lastTimestamp = timestamp;
 
-      if (!document.hidden) {
-        this.timer += deltaTime;
-        this.timerDisplay.textContent = `Time: ${Math.floor(this.timer)}s`;
+      this.timer += deltaTime;
+      this.timerDisplay.textContent = `Time: ${Math.floor(this.timer)}s`;
 
-        this.update(deltaTime);
-        this.render();
-      }
+      this.update(deltaTime);
+      this.render();
 
       requestAnimationFrame((ts) => this.animate(ts));
     }
@@ -1179,7 +1150,6 @@ export class Battle {
 
     document.getElementById('back-to-menu-button').addEventListener('click', () => {
       this.resultDisplay.style.display = 'none';
-      document.removeEventListener('visibilitychange', this.handleVisibilityChange);
       this.onBattleEnd(this.battleResult);
       this.timerDisplay.remove();
       this.resultDisplay.remove();
