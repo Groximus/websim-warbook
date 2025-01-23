@@ -205,7 +205,7 @@ const recruitPhase = document.getElementById('recruit-phase');
 const enemySelect = document.getElementById('enemy-select');
 const battlePhase = document.getElementById('battle-phase');
 const onlineBattleSelect = document.getElementById('online-battle-select');
-const followersSelect = document.getElementById('followers-battle-select');
+const followersBattleSelect = document.getElementById('followers-battle-select');
 
 // Main menu buttons
 document.getElementById('battle-button').addEventListener('click', () => {
@@ -233,7 +233,7 @@ document.getElementById('online-battle-button').addEventListener('click', () => 
 
 document.getElementById('followers-battle-button').addEventListener('click', () => {
   mainMenu.classList.add('hidden');
-  followersSelect.classList.remove('hidden');
+  followersBattleSelect.classList.remove('hidden');
   document.querySelector('.main-title').classList.remove('hidden');
   setupFollowersBattleSelection();
 });
@@ -901,30 +901,7 @@ function setupOnlineBattleSelection() {
         updatePlayerArmyToolbar('battle');
         
         const canvas = document.getElementById('battlefield');
-        startBattle(canvas, armyRecord.username, {
-          onBattleEnd: (battleResult) => {
-            gameState.spawnQueue.player = [];
-            gameState.spawnQueue.ai = [];
-            
-            gameState.activeUnits.player = [];
-            gameState.activeUnits.ai = [];
-
-            // Handle social updates for online battles
-            if (armyRecord.username) {
-              handleSocialUpdate(battleResult, armyRecord.username);
-            }
-
-            // Update player's army in the database
-            saveArmy(false);
-
-            battlePhase.classList.add('hidden');
-            mainMenu.classList.remove('hidden');
-            document.querySelector('.main-title').classList.remove('hidden'); // Show title again
-
-            updateGoldDisplay();
-            updatePlayerArmyToolbar('main-menu');
-          }
-        });
+        startBattle(canvas, armyRecord.username);
       });
       
       armyDiv.appendChild(battleButton);
@@ -1303,9 +1280,6 @@ function startBattleWithUnfollow(targetUsername) {
   const canvas = document.getElementById('battlefield');
   startBattle(canvas, targetUsername, {
     onBattleEnd: (battleResult) => {
-      gameState.spawnQueue.player = [];
-      gameState.spawnQueue.ai = [];
-      
       gameState.activeUnits.player = [];
       gameState.activeUnits.ai = [];
 
@@ -1640,4 +1614,298 @@ function showPostModal() {
 
   // Event listeners for buttons
   modal.querySelector('#submit-post-button').addEventListener('click', () => {
-    const content = modal.querySelector('#
+    const content = modal.querySelector('#post-textarea').value.trim();
+    if (content.length === 0) {
+      alert("Post cannot be empty.");
+      return;
+    }
+    createPost(content);
+    document.body.removeChild(modal);
+  });
+
+  modal.querySelector('#cancel-post-button').addEventListener('click', () => {
+    document.body.removeChild(modal);
+  });
+}
+
+function showLeaderboards() {
+  // Prepare the leaderboard data
+  const leaderboardData = allSocialData.map(user => {
+    const armyData = armies.find(a => a.username === user.username);
+    return {
+      username: user.username,
+      followersCount: user.followers.length,
+      army: armyData
+    };
+  });
+
+  // Sort by followers count descending
+  leaderboardData.sort((a, b) => b.followersCount - a.followersCount);
+
+  // Take top 100
+  const top100 = leaderboardData.slice(0, 100);
+
+  // Create modal div
+  const modal = document.createElement('div');
+  modal.className = 'modal';
+  modal.innerHTML = `
+    <div class="modal-content">
+      <h2>Leaderboard</h2>
+      <div id="leaderboard-list">
+        <!-- Leaderboard entries will go here -->
+      </div>
+      <button id="close-leaderboard-button">Close</button>
+    </div>
+  `;
+  document.body.appendChild(modal);
+
+  // Fill the leaderboard list
+  const leaderboardList = modal.querySelector('#leaderboard-list');
+  leaderboardList.innerHTML = '';
+
+  top100.forEach((user, index) => {
+    // Create a div for each entry
+    const entry = document.createElement('div');
+    entry.className = 'leaderboard-entry';
+
+    let armyHTML = '';
+    if (user.army && user.army.army) {
+      const armyUnitsDiv = document.createElement('div');
+      armyUnitsDiv.className = 'army-units';
+
+      Object.entries(user.army.army).forEach(([unitName, count]) => {
+        const unitDiv = document.createElement('div');
+        unitDiv.className = 'army-unit';
+
+        const img = document.createElement('img');
+        img.src = getUnitSprite(unitName);
+
+        const countSpan = document.createElement('span');
+        countSpan.textContent = `x${count}`;
+
+        unitDiv.appendChild(img);
+        unitDiv.appendChild(countSpan);
+        armyUnitsDiv.appendChild(unitDiv);
+      });
+
+      armyHTML = armyUnitsDiv.outerHTML;
+    } else {
+      armyHTML = '<p>No saved army</p>';
+    }
+
+    entry.innerHTML = `
+      <div class="leaderboard-rank">${index + 1}</div>
+      <div class="leaderboard-info">
+        <div class="leaderboard-username">${user.username}</div>
+        <div class="leaderboard-followers">Followers: ${user.followersCount}</div>
+      </div>
+      ${armyHTML}
+    `;
+
+    leaderboardList.appendChild(entry);
+  });
+
+  // Close button event listener
+  modal.querySelector('#close-leaderboard-button').addEventListener('click', () => {
+    document.body.removeChild(modal);
+  });
+
+  // Add click handler to close when clicking outside modal content
+  modal.addEventListener('click', (e) => {
+    if (e.target === modal) {
+      document.body.removeChild(modal);
+    }
+  });
+}
+
+setupSocialLists();
+
+// Add observer to monitor main menu visibility
+const observer = new MutationObserver((mutations) => {
+  mutations.forEach((mutation) => {
+    if (mutation.target.id === 'main-menu' && !mutation.target.classList.contains('hidden')) {
+      // Stop background music if playing
+      if (battle && battle.backgroundMusic) {
+        battle.backgroundMusic.pause();
+        battle.backgroundMusic.currentTime = 0;
+      }
+
+      // Stop all unit sounds
+      if (battle) {
+        Object.values(battle.unitSounds).forEach(sounds => {
+          Object.values(sounds).forEach(audio => {
+            audio.pause();
+            audio.currentTime = 0;
+          });
+        });
+      }
+    }
+  });
+});
+
+// Start observing main menu for visibility changes 
+const mainMenuElement = document.getElementById('main-menu');
+observer.observe(mainMenuElement, { 
+  attributes: true, 
+  attributeFilter: ['class']
+});
+
+// Initialize gold display when the game starts
+updateGoldDisplay();
+
+// Function to find armies with closest follower count
+function findClosestFollowerArmies() {
+  if (!socialData) return [];
+
+  // Get player's followers count
+  const playerFollowersCount = socialData.followers.length;
+
+  // Get all users except current user
+  const otherUsers = allSocialData.filter(u => u.username !== room.party.client.username);
+
+  // Sort by difference in followers count
+  const sortedUsers = otherUsers.sort((a, b) => {
+    const diffA = Math.abs(a.followers.length - playerFollowersCount);
+    const diffB = Math.abs(b.followers.length - playerFollowersCount);
+    return diffA - diffB;
+  });
+
+  // Take top 3
+  return sortedUsers.slice(0, 3);
+}
+
+// Function to combine follower armies
+function combineFollowerArmies(followers) {
+  const combinedArmy = [];
+  
+  followers.forEach(followerUsername => {
+    const followerArmy = armies.find(a => a.username === followerUsername);
+    if (followerArmy && followerArmy.army) {
+      Object.entries(followerArmy.army).forEach(([unitName, count]) => {
+        const unitDefinition = getUnitDefinition(unitName);
+        if (unitDefinition) {
+          for (let i = 0; i < count; i++) {
+            combinedArmy.push({
+              ...unitDefinition,
+              stats: {
+                ...unitDefinition.stats,
+                possibleActions: unitDefinition.stats.possibleActions.map(action => ({...action}))
+              }
+            });
+          }
+        }
+      });
+    }
+  });
+
+  return combinedArmy;
+}
+
+function setupFollowersBattleSelection() {
+  const enemyArmies = document.querySelector('#followers-battle-select .enemy-armies');
+  enemyArmies.innerHTML = '';
+  updatePlayerArmyToolbar('followers');
+  let tooltip = null;
+
+  const closestUsers = findClosestFollowerArmies();
+  
+  closestUsers.forEach(enemy => {
+    const armyDiv = document.createElement('div');
+    armyDiv.className = 'enemy-army';
+    
+    const usernameDiv = document.createElement('div');
+    usernameDiv.className = 'army-username';
+    usernameDiv.textContent = enemy.username;
+    armyDiv.appendChild(usernameDiv);
+
+    const followersCountDiv = document.createElement('div');
+    followersCountDiv.className = 'followers-count';
+    followersCountDiv.textContent = `Followers: ${enemy.followers.length}`;
+    armyDiv.appendChild(followersCountDiv);
+
+    // Combine armies of all followers
+    const enemyFollowerArmies = combineFollowerArmies(enemy.followers);
+    
+    // Group units by type and count them
+    const unitCounts = {};
+    enemyFollowerArmies.forEach(unit => {
+      unitCounts[unit.name] = (unitCounts[unit.name] || 0) + 1;
+    });
+
+    // Display unit counts
+    Object.entries(unitCounts).forEach(([unitName, count]) => {
+      const unitCount = document.createElement('div');
+      unitCount.className = 'unit-count';
+      const unitData = getUnitDefinition(unitName);
+      
+      unitCount.innerHTML = `
+        <img src="${getUnitSprite(unitName)}">
+        <span>x${count}</span>
+      `;
+
+      if (unitData) {
+        const unitImage = unitCount.querySelector('img');
+        unitImage.addEventListener('mousemove', (e) => showTooltip(e, unitData));
+        unitImage.addEventListener('mouseleave', hideTooltip);
+      }
+      
+      armyDiv.appendChild(unitCount);
+    });
+
+    const battleButton = document.createElement('button');
+    battleButton.textContent = 'Battle';
+    battleButton.addEventListener('click', () => {
+      // Save current player army
+      const originalPlayerArmy = [...gameState.playerUnits];
+      
+      // Set player army to combined follower armies
+      const playerFollowerArmies = combineFollowerArmies(socialData.followers);
+      gameState.playerUnits = playerFollowerArmies;
+      
+      // Set AI army to enemy's follower armies
+      gameState.setAIArmy(enemyFollowerArmies);
+      
+      document.getElementById('followers-battle-select').classList.add('hidden');
+      battlePhase.classList.remove('hidden');
+      
+      updatePlayerArmyToolbar('battle');
+      
+      const canvas = document.getElementById('battlefield');
+      startBattle(canvas, enemy.username, {
+        onBattleEnd: (result) => {
+          // Restore original player army
+          gameState.playerUnits = originalPlayerArmy;
+          
+          // Clear active units and spawn queue
+          gameState.activeUnits.player = [];
+          gameState.activeUnits.ai = [];
+          gameState.spawnQueue.player = [];
+          gameState.spawnQueue.ai = [];
+          
+          battlePhase.classList.add('hidden');
+          mainMenu.classList.remove('hidden');
+          document.querySelector('.main-title').classList.remove('hidden');
+          
+          updateGoldDisplay();
+          updatePlayerArmyToolbar('main-menu');
+        }
+      });
+    });
+    
+    armyDiv.appendChild(battleButton);
+    enemyArmies.appendChild(armyDiv);
+  });
+
+  // Add back button if it doesn't exist
+  const existingBackButton = document.querySelector('#followers-battle-select .back-button.centered');
+  if (!existingBackButton) {
+    const backButton = document.createElement('button');
+    backButton.className = 'back-button centered';
+    backButton.textContent = 'Back to Menu';
+    backButton.addEventListener('click', () => {
+      document.getElementById('followers-battle-select').classList.add('hidden');
+      mainMenu.classList.remove('hidden');
+    });
+    enemyArmies.insertAdjacentElement('afterend', backButton);
+  }
+}
