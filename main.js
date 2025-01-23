@@ -586,7 +586,8 @@ function startBattle(canvas, opponentUsername = null, options = {}) {
 
       updateGoldDisplay();
       updatePlayerArmyToolbar('main-menu');
-    }
+    },
+    isFollowerBattle: options.isFollowerBattle || false
   });
   battle.start();
 }
@@ -1344,9 +1345,12 @@ function startBattleWithUnfollow(targetUsername) {
       // Return to main menu
       battlePhase.classList.add('hidden');
       mainMenu.classList.remove('hidden');
+      document.querySelector('.main-title').classList.remove('hidden');
+
       updateGoldDisplay();
       updatePlayerArmyToolbar('main-menu');
     },
+    isFollowerBattle: true
   });
 }
 
@@ -1906,7 +1910,8 @@ function setupFollowersBattleSelection() {
           mainMenu.classList.remove('hidden');
           updateGoldDisplay();
           updatePlayerArmyToolbar('main-menu');
-        }
+        },
+        isFollowerBattle: true
       });
     });
     
