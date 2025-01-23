@@ -796,4 +796,45 @@ export class Battle {
   getDistance(unit1, unit2) {
     const dx = unit2.x - unit1.x;
     const dy = unit2.y - unit1.y;
-    const centerDistance = Math.sqrt(dx * dx + dy * dy
+    const centerDistance = Math.sqrt(dx * dx + dy * dy);
+    const radiusSum = this.getUnitRadius(unit1) + this.getUnitRadius(unit2);
+    return centerDistance - radiusSum;
+  }
+
+  getUnitRadius(unit) {
+    // Assuming size mapping for unit sizes
+    const sizeMapping = {
+      'small': 20,
+      'medium': 30,
+      'big': 40
+    };
+    return sizeMapping[unit.stats.size] || 20;
+  }
+
+  playDamageSound(unit) {
+    this.unitSounds[unit.name].damage.play().catch(e => console.warn('Could not play damage sound:', e));
+  }
+
+  checkGameResult() {
+    // You need to implement the logic to check the game result here
+    // For example:
+    if (this.gameState.activeUnits['player'].length === 0) {
+      this.gameOver = true;
+      this.battleResult = 'ai';
+    } else if (this.gameState.activeUnits['ai'].length === 0) {
+      this.gameOver = true;
+      this.battleResult = 'player';
+    }
+  }
+
+  render() {
+    // You need to implement the rendering logic here
+    // For example:
+    this.ctx.clearRect(0, 0, this.canvas.width, this.canvas.height);
+    for (const side of ['player', 'ai']) {
+      for (const unit of this.gameState.activeUnits[side]) {
+        this.ctx.drawImage(this.sprites[unit.name].idle, unit.x, unit.y);
+      }
+    }
+  }
+}
