@@ -651,6 +651,12 @@ body {
   border: 2px solid #8c6b4f;
 }
 
+.followers-count {
+  font-size: 18px;
+  color: #3b2d1f;
+  margin: 10px 0;
+}
+
 /* Adjust unit display within enemy armies */
 .enemy-army .unit-count {
   display: inline-flex;
@@ -850,6 +856,12 @@ body {
     flex: none;
     width: auto;
     padding: 15px;
+  }
+
+  #follower-battle-select .enemy-armies {
+    flex-direction: column;
+    gap: 15px;
+    padding: 10px;
   }
 
   /* Adjust fixed position elements */
