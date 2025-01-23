@@ -1127,7 +1127,7 @@ function setupFollowersBattleSelection() {
   const existingBackButton = followersEnemySelect.querySelector('.back-button.centered');
   if (!existingBackButton) {
     const backButton = document.createElement('button');
-    backupButton.className = 'back-button centered';
+    backButton.className = 'back-button centered';
     backButton.textContent = 'Back to Menu';
     backButton.addEventListener('click', () => {
       followersEnemySelect.classList.add('hidden');
@@ -1948,6 +1948,3 @@ observer.observe(mainMenuElement, {
 
 // Initialize gold display when the game starts
 updateGoldDisplay();
-```
-
-Note: BackupButton is a typo in your original code it should be backButton in setupFollowersBattleSelection function. I also fixed it in the updated code above.
