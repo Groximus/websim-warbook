@@ -1081,6 +1081,7 @@ function setupFollowersBattleSelection() {
       const canvas = document.getElementById('battlefield');
 
       startBattle(canvas, null, {
+        isFollowersBattle: true,
         onBattleEnd: (battleResult) => {
           gameState.activeUnits.player = [];
           gameState.activeUnits.ai = [];
