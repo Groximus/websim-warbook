@@ -407,7 +407,7 @@ Actions:`;
       }
 
       return text;
-    }).filter(text => text).join '';
+    }).filter(text => text).join('');
 
     return statsText;
   }
@@ -1453,4 +1453,16 @@ function updateSocialData(result, opponentUsername, opponentSocialData) {
 
 function updateSocialFeed() {
   const socialFeed = document.getElementById('social-feed');
-  if (!socialFeed || !
+  if (!socialFeed || !posts) return;
+  
+  const postList = posts.map(post => {
+    return `
+      <div class="post">
+        <p>${post.text}</p>
+        <small>${post.username}</small>
+      </div>
+    `;
+  }).join('');
+ 
+  socialFeed.innerHTML = postList;
+}
