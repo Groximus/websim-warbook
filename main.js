@@ -140,66 +140,6 @@ document.getElementById('notifications-button').addEventListener('click', () => 
   document.querySelector('.notification-history').classList.toggle('expanded');
 });
 
-// Subscribe to the 'army' collection
-room.collection('army').subscribe((updatedArmies) => {
-  armies.length = 0;
-  armies.push(...updatedArmies);
-  updateArmyList();
-
-  // Check if this is the first load (armies array was empty before)
-  if (armies.length > 0) {
-    // Find the user's army
-    const userArmy = armies.find(a => a.username === room.party.client.username);
-    if (userArmy) {
-      // Load the user's army
-      loadArmy(userArmy);
-    }
-  }
-});
-
-// Subscribe to social data collection
-room.collection('social').subscribe((updatedSocial) => {
-  // Reset the social data map
-  Object.keys(socialDataMap).forEach(key => delete socialDataMap[key]);
-  // Populate the social data map
-  updatedSocial.forEach((sd) => {
-    socialDataMap[sd.username] = sd;
-  });
-
-  allSocialData = updatedSocial.slice(); // Store all social data
-
-  // Get the current user's social data
-  socialData = socialDataMap[room.party.client.username];
-  if (socialData) {
-    updateSocialLists();
-    updateSocialFeed(); // Update social feed when social data is available
-  } else {
-    // Create initial social data if none exists
-    room.collection('social').create({
-      username: room.party.client.username,
-      followers: [],
-      following: []
-    }).then(data => {
-      socialDataMap[data.username] = data;
-      socialData = data;
-      updateSocialLists();
-      updateSocialFeed();
-    }).catch(err => {
-      console.error('Error creating social data:', err);
-    });
-  }
-
-  checkForSocialChanges();
-  updateFollowersBattleButton();
-});
-
-// Subscribe to 'post' collection
-room.collection('post').subscribe((updatedPosts) => {
-  // Update the posts array
-  posts = updatedPosts;
-  updateSocialFeed();
-});
-
 // Phase elements
 const mainMenu = document.getElementById('main-menu');
 const recruitPhase = document.getElementById('recruit-phase');
@@ -1409,12 +1349,87 @@ function updateSocialLists() {
 
 function updateFollowersBattleButton() {
   const button = document.getElementById('followers-battle-button');
-  if (socialData && socialData.followers.length >= 3) {
-    button.disabled = false;
-  } else {
+  if (!socialData || socialData.followers.length < 3) {
     button.disabled = true;
+    button.title = "You need at least 3 followers to use this feature";
+  } else {
+    button.disabled = false;
+    button.title = "";
   }
 }
+
+function updateOnlineBattleButton() {
+  const button = document.getElementById('online-battle-button');
+  const hasArmy = armies.some(a => a.username === room.party.client.username);
+  if (!hasArmy) {
+    button.disabled = true;
+    button.title = "Save an army first to battle online";
+  } else {
+    button.disabled = false;
+    button.title = "";
+  }
+}
+
+// Subscribe to the 'army' collection
+room.collection('army').subscribe((updatedArmies) => {
+  armies.length = 0;
+  armies.push(...updatedArmies);
+  updateArmyList();
+  updateOnlineBattleButton(); // Add this line
+
+  // Check if this is the first load (armies array was empty before)
+  if (armies.length > 0) {
+    // Find the user's army
+    const userArmy = armies.find(a => a.username === room.party.client.username);
+    if (userArmy) {
+      // Load the user's army
+      loadArmy(userArmy);
+    }
+  }
+});
+
+// Subscribe to social data collection
+room.collection('social').subscribe((updatedSocial) => {
+  // Reset the social data map
+  Object.keys(socialDataMap).forEach(key => delete socialDataMap[key]);
+  // Populate the social data map
+  updatedSocial.forEach((sd) => {
+    socialDataMap[sd.username] = sd;
+  });
+
+  allSocialData = updatedSocial.slice(); // Store all social data
+
+  // Get the current user's social data
+  socialData = socialDataMap[room.party.client.username];
+  if (socialData) {
+    updateSocialLists();
+    updateSocialFeed(); // Update social feed when social data is available
+  } else {
+    // Create initial social data if none exists
+    room.collection('social').create({
+      username: room.party.client.username,
+      followers: [],
+      following: []
+    }).then(data => {
+      socialDataMap[data.username] = data;
+      socialData = data;
+      updateSocialLists();
+      updateSocialFeed();
+    }).catch(err => {
+      console.error('Error creating social data:', err);
+    });
+  }
+
+  checkForSocialChanges();
+  updateFollowersBattleButton();
+});
+
+// Subscribe to 'post' collection
+room.collection('post').subscribe((updatedPosts) => {
+  // Update the posts array
+  posts = updatedPosts;
+  updateSocialFeed();
+});
 
 function showUnfollowPrompt(targetUsername) {
   // Create modal div
