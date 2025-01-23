@@ -901,7 +901,30 @@ function setupOnlineBattleSelection() {
         updatePlayerArmyToolbar('battle');
         
         const canvas = document.getElementById('battlefield');
-        startBattle(canvas, armyRecord.username);
+        startBattle(canvas, armyRecord.username, {
+          onBattleEnd: (battleResult) => {
+            gameState.spawnQueue.player = [];
+            gameState.spawnQueue.ai = [];
+            
+            gameState.activeUnits.player = [];
+            gameState.activeUnits.ai = [];
+
+            // Handle social updates for online battles
+            if (armyRecord.username) {
+              handleSocialUpdate(battleResult, armyRecord.username);
+            }
+
+            // Update player's army in the database
+            saveArmy(false);
+
+            battlePhase.classList.add('hidden');
+            mainMenu.classList.remove('hidden');
+            document.querySelector('.main-title').classList.remove('hidden'); // Show title again
+
+            updateGoldDisplay();
+            updatePlayerArmyToolbar('main-menu');
+          }
+        });
       });
       
       armyDiv.appendChild(battleButton);
@@ -1280,6 +1303,9 @@ function startBattleWithUnfollow(targetUsername) {
   const canvas = document.getElementById('battlefield');
   startBattle(canvas, targetUsername, {
     onBattleEnd: (battleResult) => {
+      gameState.spawnQueue.player = [];
+      gameState.spawnQueue.ai = [];
+      
       gameState.activeUnits.player = [];
       gameState.activeUnits.ai = [];
 
@@ -1614,316 +1640,4 @@ function showPostModal() {
 
   // Event listeners for buttons
   modal.querySelector('#submit-post-button').addEventListener('click', () => {
-    const content = modal.querySelector('#post-textarea').value.trim();
-    if (content.length === 0) {
-      alert("Post cannot be empty.");
-      return;
-    }
-    createPost(content);
-    document.body.removeChild(modal);
-  });
-
-  modal.querySelector('#cancel-post-button').addEventListener('click', () => {
-    document.body.removeChild(modal);
-  });
-}
-
-function showLeaderboards() {
-  // Prepare the leaderboard data
-  const leaderboardData = allSocialData.map(user => {
-    const armyData = armies.find(a => a.username === user.username);
-    return {
-      username: user.username,
-      followersCount: user.followers.length,
-      army: armyData
-    };
-  });
-
-  // Sort by followers count descending
-  leaderboardData.sort((a, b) => b.followersCount - a.followersCount);
-
-  // Take top 100
-  const top100 = leaderboardData.slice(0, 100);
-
-  // Create modal div
-  const modal = document.createElement('div');
-  modal.className = 'modal';
-  modal.innerHTML = `
-    <div class="modal-content">
-      <h2>Leaderboard</h2>
-      <div id="leaderboard-list">
-        <!-- Leaderboard entries will go here -->
-      </div>
-      <button id="close-leaderboard-button">Close</button>
-    </div>
-  `;
-  document.body.appendChild(modal);
-
-  // Fill the leaderboard list
-  const leaderboardList = modal.querySelector('#leaderboard-list');
-  leaderboardList.innerHTML = '';
-
-  top100.forEach((user, index) => {
-    // Create a div for each entry
-    const entry = document.createElement('div');
-    entry.className = 'leaderboard-entry';
-
-    let armyHTML = '';
-    if (user.army && user.army.army) {
-      const armyUnitsDiv = document.createElement('div');
-      armyUnitsDiv.className = 'army-units';
-
-      Object.entries(user.army.army).forEach(([unitName, count]) => {
-        const unitDiv = document.createElement('div');
-        unitDiv.className = 'army-unit';
-
-        const img = document.createElement('img');
-        img.src = getUnitSprite(unitName);
-
-        const countSpan = document.createElement('span');
-        countSpan.textContent = `x${count}`;
-
-        unitDiv.appendChild(img);
-        unitDiv.appendChild(countSpan);
-        armyUnitsDiv.appendChild(unitDiv);
-      });
-
-      armyHTML = armyUnitsDiv.outerHTML;
-    } else {
-      armyHTML = '<p>No saved army</p>';
-    }
-
-    entry.innerHTML = `
-      <div class="leaderboard-rank">${index + 1}</div>
-      <div class="leaderboard-info">
-        <div class="leaderboard-username">${user.username}</div>
-        <div class="leaderboard-followers">Followers: ${user.followersCount}</div>
-      </div>
-      ${armyHTML}
-    `;
-
-    leaderboardList.appendChild(entry);
-  });
-
-  // Close button event listener
-  modal.querySelector('#close-leaderboard-button').addEventListener('click', () => {
-    document.body.removeChild(modal);
-  });
-
-  // Add click handler to close when clicking outside modal content
-  modal.addEventListener('click', (e) => {
-    if (e.target === modal) {
-      document.body.removeChild(modal);
-    }
-  });
-}
-
-setupSocialLists();
-
-// Add observer to monitor main menu visibility
-const observer = new MutationObserver((mutations) => {
-  mutations.forEach((mutation) => {
-    if (mutation.target.id === 'main-menu' && !mutation.target.classList.contains('hidden')) {
-      // Stop background music if playing
-      if (battle && battle.backgroundMusic) {
-        battle.backgroundMusic.pause();
-        battle.backgroundMusic.currentTime = 0;
-      }
-
-      // Stop all unit sounds
-      if (battle) {
-        Object.values(battle.unitSounds).forEach(sounds => {
-          Object.values(sounds).forEach(audio => {
-            audio.pause();
-            audio.currentTime = 0;
-          });
-        });
-      }
-    }
-  });
-});
-
-// Start observing main menu for visibility changes 
-const mainMenuElement = document.getElementById('main-menu');
-observer.observe(mainMenuElement, { 
-  attributes: true, 
-  attributeFilter: ['class']
-});
-
-// Initialize gold display when the game starts
-updateGoldDisplay();
-
-function findClosestFollowerArmies() {
-  if (!socialData) return [];
-
-  const playerUsername = room.party.client.username;
-  const playerFollowersCount = socialData.followers.length;
-  
-  // Find users with closest follower count
-  const candidateUsers = allSocialData
-    .filter(userData => userData.username !== playerUsername)
-    .sort((a, b) => 
-      Math.abs(a.followers.length - playerFollowersCount) - 
-      Math.abs(b.followers.length - playerFollowersCount)
-    )
-    .slice(0, 3);
-
-  return candidateUsers.map(userData => {
-    // Collect combined armies of user's followers
-    const followerArmies = armies.filter(army => 
-      userData.followers.includes(army.username)
-    );
-
-    // Combine armies
-    const combinedArmy = {};
-    let totalGold = 0;
-
-    followerArmies.forEach(army => {
-      if (army.army) {
-        Object.entries(army.army).forEach(([unitName, count]) => {
-          combinedArmy[unitName] = (combinedArmy[unitName] || 0) + count;
-        });
-      }
-      totalGold += army.gold || 0;
-    });
-
-    return {
-      username: userData.username,
-      army: combinedArmy,
-      totalFollowers: userData.followers.length,
-      totalGold: totalGold,
-      followerUsernames: userData.followers
-    };
-  });
-}
-
-function setupFollowersBattleSelection() {
-  const enemyArmies = document.querySelector('#followers-battle-select .enemy-armies');
-  enemyArmies.innerHTML = '';
-  updatePlayerArmyToolbar('followers');
-  let tooltip = null;
-
-  const closestArmies = findClosestFollowerArmies();
-  
-  closestArmies.forEach(enemyArmy => {
-    const armyDiv = document.createElement('div');
-    armyDiv.className = 'enemy-army';
-    
-    const usernameDiv = document.createElement('div');
-    usernameDiv.className = 'army-username';
-    usernameDiv.textContent = `${enemyArmy.username}'s Followers`;
-    armyDiv.appendChild(usernameDiv);
-
-    const followersCountDiv = document.createElement('div');
-    followersCountDiv.className = 'total-followers';
-    followersCountDiv.textContent = `Followers: ${enemyArmy.totalFollowers}`;
-    armyDiv.appendChild(followersCountDiv);
-
-    const totalGoldDiv = document.createElement('div');
-    totalGoldDiv.className = 'total-gold';
-    totalGoldDiv.textContent = `Total Gold: ${enemyArmy.totalGold}`;
-    armyDiv.appendChild(totalGoldDiv);
-
-    if (enemyArmy.army) {
-      Object.entries(enemyArmy.army).forEach(([unitName, count]) => {
-        const unitCount = document.createElement('div');
-        unitCount.className = 'unit-count';
-        const unitData = getUnitDefinition(unitName);
-        
-        unitCount.innerHTML = `
-          <img src="${getUnitSprite(unitName)}">
-          <span>x${count}</span>
-        `;
-        armyDiv.appendChild(unitCount);
-      });
-    }
-    
-    const battleButton = document.createElement('button');
-    battleButton.textContent = 'Battle';
-    battleButton.addEventListener('click', () => {
-      // Prepare player's followers army
-      const playerFollowersArmy = armies.filter(army => 
-        socialData.followers.includes(army.username)
-      );
-
-      const playerCombinedUnits = [];
-      playerFollowersArmy.forEach(army => {
-        if (army.army) {
-          Object.entries(army.army).forEach(([unitName, count]) => {
-            const unitDefinition = getUnitDefinition(unitName);
-            for (let i = 0; i < count; i++) {
-              playerCombinedUnits.push({
-                ...unitDefinition,
-                stats: {
-                  ...unitDefinition.stats,
-                  possibleActions: unitDefinition.stats.possibleActions.map(action => ({...action}))
-                }
-              });
-            }
-          });
-        }
-      });
-
-      const enemyUnits = [];
-      Object.entries(enemyArmy.army).forEach(([unitName, count]) => {
-        const unitDefinition = getUnitDefinition(unitName);
-        if (unitDefinition) {
-          for (let i = 0; i < count; i++) {
-            enemyUnits.push({
-              ...unitDefinition,
-              stats: {
-                ...unitDefinition.stats,
-                possibleActions: unitDefinition.stats.possibleActions.map(action => ({...action}))
-              }
-            });
-          }
-        }
-      });
-      
-      gameState.playerUnits = playerCombinedUnits;
-      gameState.setAIArmy(enemyUnits);
-      
-      followersSelect.classList.add('hidden');
-      battlePhase.classList.remove('hidden');
-      
-      updatePlayerArmyToolbar('battle');
-      
-      const canvas = document.getElementById('battlefield');
-      startBattle(canvas, enemyArmy.username, {
-        onBattleEnd: (battleResult) => {
-          gameState.activeUnits.player = [];
-          gameState.activeUnits.ai = [];
-
-          // Remove followers armies after the battle
-          playerFollowersArmy.forEach(army => {
-            const followerArmy = armies.find(a => a.username === army.username);
-            if (followerArmy) {
-              room.collection('army').delete(followerArmy.id);
-            }
-          });
-
-          battlePhase.classList.add('hidden');
-          mainMenu.classList.remove('hidden');
-          updateGoldDisplay();
-          updatePlayerArmyToolbar('main-menu');
-        }
-      });
-    });
-    
-    armyDiv.appendChild(battleButton);
-    enemyArmies.appendChild(armyDiv);
-  });
-
-  // Back button
-  const existingBackButton = followersSelect.querySelector('.back-button.centered');
-  if (!existingBackButton) {
-    const backButton = document.createElement('button');
-    backButton.className = 'back-button centered';
-    backButton.textContent = 'Back to Menu';
-    backButton.addEventListener('click', () => {
-      followersSelect.classList.add('hidden');
-      mainMenu.classList.remove('hidden');
-    });
-    enemyArmies.insertAdjacentElement('afterend', backButton);
-  }
-}
+    const content = modal.querySelector('#
