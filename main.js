@@ -1085,12 +1085,23 @@ function setupFollowersBattleSelection() {
       startBattle(canvas, null, {
         isFollowersBattle: true,
         onBattleEnd: (battleResult) => {
+          // Calculate rewards like in Battle.showResult()
+          let goldReward = battleResult === 'win' ? 10 : 5;
+
+          // Calculate time bonus for followers battle
+          const bonusPerFiveSeconds = battleResult === 'win' ? 2 : 1;
+          const timeBonus = Math.floor(battle.timer / 5) * bonusPerFiveSeconds;
+
+          // Add total rewards
+          const totalReward = goldReward + timeBonus;
+          gameState.playerGold += totalReward;
+
           gameState.activeUnits.player = [];
           gameState.activeUnits.ai = [];
 
           // Reset the player's army to original
           gameState.playerUnits = originalPlayerUnits;
-          gameState.playerGold = originalPlayerGold;
+          gameState.playerGold = originalPlayerGold + totalReward; // Add the reward to original gold
 
           // Clear units remaining to spawn
           gameState.prepareSpawnQueues();
