@@ -669,6 +669,12 @@ body {
   font-size: 16px;
 }
 
+#followers-battle-select .enemy-armies .total-followers {
+  font-size: 16px;
+  color: #3b2d1f;
+  margin-bottom: 10px;
+}
+
 /* Battle button in enemy selection */
 .enemy-army button {
   margin-top: 15px;
@@ -1112,23 +1118,4 @@ body {
 
 .gold-value-changed {
   animation: goldGlow 1s ease-out;
-}
-
-/* Specific styles for followers battle */
-.followers-army-info {
-  color: #3b2d1f;
-  margin-bottom: 10px;
-  text-align: center;
-  font-size: 16px;
-}
-
-.followers-army-info .title {
-  font-size: 20px;
-  font-weight: bold;
-  margin-bottom: 5px;
-}
-
-.followers-army-info .subtitle {
-  font-style: italic;
-  opacity: 0.8;
 }
