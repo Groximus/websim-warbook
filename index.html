@@ -26,7 +26,7 @@
       <div class="menu-buttons">
         <button id="battle-button">Practice Battle</button>
         <button id="online-battle-button">Online Battle<br><span style="font-size: 14px">Gold X2</span></button>
-        <button id="follower-battle-button">Followers vs Followers</button>
+        <button id="followers-battle-button">Followers vs Followers</button>
         <button id="army-builder-button">Army Builder</button>
         <a href="https://websim.ai/p/3aenjgkkmcaneybxf9iz" target="_blank">
           <button>About Warbook</button>
@@ -66,15 +66,15 @@
       <div id="player-army-toolbar-online-phase" class="army-toolbar"></div>
     </div>
 
-    <div id="follower-battle-select" class="phase hidden">
-      <h2>Followers Army Battle</h2>
-      <div class="enemy-armies"></div>
-      <div id="player-army-toolbar-follower-phase" class="army-toolbar"></div>
-    </div>
-
     <div id="battle-phase" class="phase hidden">
       <canvas id="battlefield"></canvas>
       <div id="player-army-toolbar-battle" class="army-toolbar"></div>
+    </div>
+
+    <div id="followers-enemy-select" class="phase hidden">
+      <h2>Choose Opponent by Followers</h2>
+      <div class="enemy-armies"></div>
+      <div id="player-army-toolbar-followers-phase" class="army-toolbar"></div>
     </div>
   </div>
 
