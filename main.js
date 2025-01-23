@@ -1807,6 +1807,91 @@ function setupFollowersBattleSelection() {
   updatePlayerArmyToolbar('followers');
   let tooltip = null;
 
+  function createTooltip() {
+    if (!tooltip) {
+      tooltip = document.createElement('div');
+      tooltip.className = 'unit-tooltip';
+      document.body.appendChild(tooltip);
+    }
+    return tooltip;
+  }
+
+  function getUnitStatsText(unit) {
+    const stats = unit.stats;
+
+    let statsText = `${unit.name}
+Level: ${unit.level}
+Size: ${stats.size}
+Movement Speed: ${stats.movementSpeed}
+Health: ${stats.baseHealth}
+Armor: ${stats.armor}
+Magic Protection: ${stats.protection}
+Attack Range: ${stats.range}
+
+Actions:`;
+
+    statsText += stats.possibleActions.map(action => {
+      if (action.name === 'Walk') return '';
+
+      let text = `\n\n${action.name} (${action.chance}% chance)`;
+      if (action.duration) text += `\n  Duration: ${action.duration}s`;
+      if (action.damage) text += `\n  Damage: ${action.damage}`;
+      if (action.type) text += `\n  Type: ${action.type}`;
+      if (action.effect) text += `\n  Effect: ${action.effect}`;
+      if (action.chainDamage) text += `\n  Chains to nearby targets`;
+      if (action.areaEffect) text += `\n  AOE attack: Hits all enemies in range`;
+
+      if (action.name === "Huge Sword") {
+        text += `\n  Bonus damage:\n    +50% vs medium units\n    +100% vs big units`;
+      }
+
+      if (unit.name === 'Lancer' && action.name === 'Charge') {
+        text += `\n  Movement increases next attack damage up to 200%`;
+      }
+
+      if (unit.name === 'Bladedancer' && action.name === 'Flank') {
+        text += `\n  Teleports to the farthest enemy`;
+        text += `\n  Charges: ${unit.actionCharges ? unit.actionCharges['Flank'] || 0 : 0}`;
+      }
+
+      return text;
+    }).filter(text => text).join('');
+
+    return statsText;
+  }
+
+  function showTooltip(event, unit) {
+    const tooltip = createTooltip();
+    tooltip.textContent = getUnitStatsText(unit);
+
+    const viewportWidth = window.innerWidth;
+    const viewportHeight = window.innerHeight;
+    const tooltipRect = tooltip.getBoundingClientRect();
+
+    let left = event.pageX + 10;
+    let top = event.pageY + 10;
+
+    if (left + tooltipRect.width > viewportWidth) {
+      left = event.pageX - tooltipRect.width - 10;
+    }
+    if (top + tooltipRect.height > viewportHeight) {
+      top = event.pageY - tooltipRect.height - 10;
+    }
+
+    left = Math.max(10, left);
+    top = Math.max(10, top);
+
+    tooltip.style.left = `${left}px`;
+    tooltip.style.top = `${top}px`;
+    tooltip.style.display = 'block';
+  }
+
+  function hideTooltip() {
+    if (tooltip) {
+      tooltip.style.display = 'none';
+    }
+  }
+
   const closestUsers = findClosestFollowerArmies();
   
   closestUsers.forEach(enemy => {
