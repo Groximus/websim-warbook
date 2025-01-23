@@ -212,7 +212,7 @@ document.getElementById('main-menu').innerHTML = `
   <div class="menu-buttons">
     <button id="battle-button">Practice Battle</button>
     <button id="online-battle-button">Online Battle<br><span style="font-size: 14px">Gold X2</span></button>
-    <button id="followers-battle-button">Followers vs Followers</button>
+    <button id="followers-battle-button">Followers vs Followers</button>  
     <button id="army-builder-button">Army Builder</button>
     <a href="https://websim.ai/p/3aenjgkkmcaneybxf9iz" target="_blank">
       <button>About Warbook</button>
