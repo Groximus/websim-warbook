@@ -6,6 +6,7 @@ export class Battle {
     this.lastTimestamp = 0;
     this.onBattleEnd = options.onBattleEnd || function() {};
     this.isOnlineBattle = options.isOnlineBattle || false;
+    this.options = options; // Keep the options for later use
     this.canvas.width = 1200;
     this.canvas.height = 600;
 
@@ -1147,15 +1148,27 @@ export class Battle {
   }
 
   showResult() {
-    const goldReward = this.battleResult === 'win' 
+    let goldReward = this.battleResult === 'win' 
       ? (this.isOnlineBattle ? 20 : 10) 
       : (this.isOnlineBattle ? 10 : 5);
 
-    this.gameState.playerGold += goldReward;
+    // Calculate time bonus for followers battle if that option was passed
+    let timeBonus = 0;
+    if (this.options?.isFollowersBattle) {
+      // Calculate bonus gold based on battle duration
+      const bonusPerFiveSeconds = this.battleResult === 'win' ? 2 : 1;
+      timeBonus = Math.floor(this.timer / 5) * bonusPerFiveSeconds;
+    }
+
+    // Add total rewards
+    const totalReward = goldReward + timeBonus;
+    this.gameState.playerGold += totalReward;
 
     this.resultDisplay.innerHTML = `
       <h2>${this.battleResult === 'win' ? 'Victory!' : 'Defeat!'}</h2>
-      <p>You earned ${goldReward} gold!</p>
+      <p>Base reward: ${goldReward} gold</p>
+      ${timeBonus > 0 ? `<p>Time bonus: ${timeBonus} gold</p>` : ''}
+      <p>Total reward: ${totalReward} gold!</p>
       <button id="back-to-menu-button">Back to Menu</button>
     `;
     this.resultDisplay.style.display = 'block';

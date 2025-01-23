@@ -564,30 +564,11 @@ function calculateTotalGold(army) {
 function startBattle(canvas, opponentUsername = null, options = {}) {
   document.querySelector('.main-title').classList.add('hidden'); // Hide title during battle
   const isOnlineBattle = opponentUsername !== null;
-  
-  // Track if this is a followers battle
-  const isFollowersBattle = options.isFollowersBattle || false;
-  let startTime = Date.now(); // Track battle start time for bonus gold calculation
-  
   battle = new Battle(canvas, gameState, {
     opponentUsername,
     isOnlineBattle,
+    isFollowersBattle: options.isFollowersBattle || false,
     onBattleEnd: options.onBattleEnd || function(battleResult) {
-      // Calculate bonus gold for followers battle
-      if (isFollowersBattle) {
-        const battleDurationSeconds = Math.floor((Date.now() - startTime) / 1000);
-        const bonusGoldPerInterval = battleResult === 'win' ? 2 : 1;
-        const bonusGold = Math.floor(battleDurationSeconds / 5) * bonusGoldPerInterval;
-        
-        if (bonusGold > 0) {
-          // Add the bonus gold
-          gameState.playerGold += bonusGold;
-          
-          // Show bonus gold notification
-          addNotification(`Earned ${bonusGold} bonus gold from followers battle! (${battleDurationSeconds}s)`);
-        }
-      }
-      
       // Gold rewards are now handled in Battle.showResult()
       gameState.activeUnits.player = [];
       gameState.activeUnits.ai = [];
@@ -917,10 +898,11 @@ function setupOnlineBattleSelection() {
         gameState.setAIArmy(enemyUnits);
         onlineBattleSelect.classList.add('hidden');
         battlePhase.classList.remove('hidden');
-        
+
         updatePlayerArmyToolbar('battle');
-        
+
         const canvas = document.getElementById('battlefield');
+
         startBattle(canvas, armyRecord.username);
       });
       
@@ -1101,7 +1083,7 @@ function setupFollowersBattleSelection() {
       const canvas = document.getElementById('battlefield');
 
       startBattle(canvas, null, {
-        isFollowersBattle: true, // Add this flag to identify followers battles
+        isFollowersBattle: true,
         onBattleEnd: (battleResult) => {
           gameState.activeUnits.player = [];
           gameState.activeUnits.ai = [];
