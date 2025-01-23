@@ -6,7 +6,6 @@ export class Battle {
     this.lastTimestamp = 0;
     this.onBattleEnd = options.onBattleEnd || function() {};
     this.isOnlineBattle = options.isOnlineBattle || false;
-    this.isFollowerBattle = options.isFollowerBattle || false;
     this.canvas.width = 1200;
     this.canvas.height = 600;
 
@@ -980,7 +979,7 @@ export class Battle {
 
   drawMeleeAttackEffect(unit, progress) {
     if (!unit.currentTarget) return;
-
+    
     this.ctx.strokeStyle = '#fff';
     this.ctx.lineWidth = 2;
     
@@ -1148,14 +1147,9 @@ export class Battle {
   }
 
   showResult() {
-    let goldReward = this.battleResult === 'win' 
+    const goldReward = this.battleResult === 'win' 
       ? (this.isOnlineBattle ? 20 : 10) 
       : (this.isOnlineBattle ? 10 : 5);
-
-    if (this.isFollowerBattle) {
-      const timeBasedReward = Math.floor(this.timer) * (this.battleResult === 'win' ? 2 : 1);
-      goldReward += timeBasedReward;
-    }
 
     this.gameState.playerGold += goldReward;
 
