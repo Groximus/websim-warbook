@@ -58,7 +58,7 @@ const ABILITIES = {
     chance: 100,
     damage: 45,
     type: "magical",
-    duration: 2.1,
+    duration: 2.4,
     chainDamage: true,
     chainDamagePercentage: 0.5,
     maxChains: 2
