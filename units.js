@@ -138,7 +138,7 @@ export const UNITS = {
       range: 95,
       size: "small"
     }, ["walk", "hugeSword"], 2),
-    ogre: createUnit("Orc Ogre", 200, {
+    ogre: createUnit("Orc Ogre", 250, {
       movementSpeed: 35,
       baseHealth: 350,
       health: 350,
