@@ -41,6 +41,22 @@ const ABILITIES = {
     type: "physical", 
     effect: "teleport", 
     charges: 1 
+  },
+  smash: { 
+    name: "Smash", 
+    chance: 70, 
+    damage: 50, 
+    type: "physical", 
+    duration: 2.2 
+  },
+  earthquake: { 
+    name: "Earthquake", 
+    chance: 30, 
+    damage: 40, 
+    type: "physical", 
+    areaEffect: true, 
+    areaRange: 50, 
+    duration: 2.8 
   }
 };
 
@@ -116,7 +132,17 @@ export const UNITS = {
       protection: 45,
       range: 95,
       size: "small"
-    }, ["walk", "hugeSword"], 2)
+    }, ["walk", "hugeSword"], 2),
+
+    ogre: createUnit("Ogre", 160, {
+      movementSpeed: 45,
+      baseHealth: 220,
+      health: 220,
+      armor: 40,
+      protection: 15,
+      range: 50,
+      size: "big"
+    }, ["walk", "smash", "earthquake"], 3)
   },
   elf: {
     melee: createUnit("Bladedancer", 100, {
