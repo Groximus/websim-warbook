@@ -57,7 +57,7 @@ const createUnit = (name, cost, stats, abilities, level = 1) => ({
 export const UNITS = {
   human: {
     melee: createUnit("Knight", 100, {
-      movementSpeed: 50,
+      movementSpeed: 55,
       baseHealth: 140,
       health: 140,
       armor: 50,
@@ -67,7 +67,7 @@ export const UNITS = {
     }, ["walk", "slash", "shieldBash"]),
 
     ranged: createUnit("Crossbowman", 100, {
-      movementSpeed: 45,
+      movementSpeed: 50,
       baseHealth: 90,
       health: 90,
       armor: 20,
@@ -77,7 +77,7 @@ export const UNITS = {
     }, ["walk", "shoot"]),
 
     lancer: createUnit("Lancer", 150, {
-      movementSpeed: 65,
+      movementSpeed: 70,
       baseHealth: 160,
       health: 160,
       armor: 50,
@@ -89,7 +89,7 @@ export const UNITS = {
   },
   orc: {
     melee: createUnit("Berserker", 100, {
-      movementSpeed: 55,
+      movementSpeed: 60,
       baseHealth: 160,
       health: 160,
       armor: 30,
@@ -99,7 +99,7 @@ export const UNITS = {
     }, ["walk", "rageStrike", "bloodFrenzy"]),
 
     ranged: createUnit("Shaman", 130, {
-      movementSpeed: 40,
+      movementSpeed: 45,
       baseHealth: 90,
       health: 90,
       armor: 10,
@@ -109,7 +109,7 @@ export const UNITS = {
     }, ["walk", "lightningBolt", "chainLightning"]),
 
     slayer: createUnit("Beast Slayer", 140, {
-      movementSpeed: 55,
+      movementSpeed: 60,
       baseHealth: 185,
       health: 185,
       armor: 10,
@@ -120,7 +120,7 @@ export const UNITS = {
   },
   elf: {
     melee: createUnit("Bladedancer", 100, {
-      movementSpeed: 55,
+      movementSpeed: 60,
       baseHealth: 115,
       health: 115,
       armor: 10,
@@ -130,7 +130,7 @@ export const UNITS = {
     }, ["walk", "flank", "swiftStrike", "naturesFury"]),
 
     ranged: createUnit("Ranger", 110, {
-      movementSpeed: 50,
+      movementSpeed: 55,
       baseHealth: 80,
       health: 80,
       armor: 0,
@@ -140,7 +140,7 @@ export const UNITS = {
     }, ["walk", "preciseShot", "poisonArrow"]),
 
     swampMonster: createUnit("Swamp Monster", 150, {
-      movementSpeed: 50,
+      movementSpeed: 55,
       baseHealth: 200,
       health: 200,
       armor: 30,
