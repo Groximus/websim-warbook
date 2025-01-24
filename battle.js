@@ -78,13 +78,7 @@ export class Battle {
         actions: {
           "Huge Sword": { sprite: 'beastslayer-attack.webp', triggerTime: 0.4 }
         }
-      },
-      Ogre: {
-        idle: 'beastslayer.webp', // Use beast slayer sprite as fallback
-        actions: {
-          "Smashing Tree": { sprite: 'beastslayer-attack.webp', triggerTime: 0.4 }
-        }
-      },
+      }
     };
 
     this.sprites = {};
@@ -189,11 +183,6 @@ export class Battle {
         death: new Audio('https://file.garden/ZvNeJ8o8RW_wobQz/Warbook/swamp%20monster-dead.mp3')
       },
       "Beast Slayer": {
-        action: new Audio('https://file.garden/ZvNeJ8o8RW_wobQz/Warbook/orc-atk.mp3'),
-        damage: new Audio('https://file.garden/ZvNeJ8o8RW_wobQz/Warbook/orc-hurt.mp3'),
-        death: new Audio('https://file.garden/ZvNeJ8o8RW_wobQz/Warbook/sound-placeholder.mp3')
-      },
-      Ogre: {
         action: new Audio('https://file.garden/ZvNeJ8o8RW_wobQz/Warbook/orc-atk.mp3'),
         damage: new Audio('https://file.garden/ZvNeJ8o8RW_wobQz/Warbook/orc-hurt.mp3'),
         death: new Audio('https://file.garden/ZvNeJ8o8RW_wobQz/Warbook/sound-placeholder.mp3')
@@ -302,7 +291,10 @@ export class Battle {
     const scheduleNextSpawn = (side) => {
       const queue = this.gameState.spawnQueue[side];
       if (queue.length > 0) {
-        const unit = queue.shift();
+        // Pick a random index
+        const randomIndex = Math.floor(Math.random() * queue.length);
+        // Get random unit and remove it from queue
+        const unit = queue.splice(randomIndex, 1)[0];
         const delay = 300 + Math.random() * 500;
         
         setTimeout(() => {
@@ -779,7 +771,6 @@ export class Battle {
   calculateDamage(action, target) {
     let damage = action.damage;
     
-    // Apply size multiplier if the action has one and target has a size
     if (action.sizeMultiplier && target.stats.size) {
       const multiplier = action.sizeMultiplier[target.stats.size] || 1;
       damage *= multiplier;
@@ -811,7 +802,6 @@ export class Battle {
     const dy = unit2.y - unit1.y;
     const centerDistance = Math.sqrt(dx * dx + dy * dy);
     
-   !unit1.stats || !unit2.stats ? console.log(unit1,unit2) : null;
     const unit1Radius = this.getUnitRadius(unit1);
     const unit2Radius = this.getUnitRadius(unit2);
     
@@ -821,7 +811,7 @@ export class Battle {
   getUnitRadius(unit) {
     const baseRadius = 20; // Base radius for small units
     switch(unit.stats.size) {
-      case "edium":
+      case "medium":
         return baseRadius * 1.5;
       case "big":
         return baseRadius * 2;
@@ -918,7 +908,7 @@ export class Battle {
         const healthBarHeight = 8;
         const healthBarY = unit.y - (40 * sizeScale);
 
-        this.ctx.filename = '#500';
+        this.ctx.fillStyle = '#500';
         this.ctx.fillRect(unit.x - healthBarWidth/2, healthBarY, healthBarWidth, healthBarHeight);
         
         const side = this.gameState.activeUnits.player.includes(unit) ? 'player' : 'ai';
@@ -973,8 +963,7 @@ export class Battle {
       "Poison Arrow": this.drawPoisonArrowEffect,
       Thrust: this.drawMeleeAttackEffect,
       "Huge Sword": this.drawMeleeAttackEffect,
-      Flank: this.drawTeleportEffect,
-      "Smashing Tree": this.drawMeleeAttackEffect
+      Flank: this.drawTeleportEffect
     };
 
     const handler = effectHandlers[unit.currentAction.name];
