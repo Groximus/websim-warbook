@@ -3,7 +3,7 @@ const ABILITIES = {
   charge: { name: "Charge", chance: 100 },
   slash: { name: "Slash", chance: 60, damage: 35, type: "physical", duration: 2.0 },
   shieldBash: { name: "Shield Bash", chance: 40, damage: 15, type: "physical", effect: "stun", duration: 1.4 },
-  shoot: { name: "Shoot", chance: 100, damage: 30, type: "physical", duration: 2.1 },
+  shoot: { name: "Shoot", chance: 100, damage: 35, type: "physical", duration: 2.4 },
   rageStrike: { name: "Rage Strike", chance: 60, damage: 50, type: "physical", duration: 2.0 },
   bloodFrenzy: { name: "Blood Frenzy", chance: 40, damage: 65, type: "physical", duration: 2.0 },
   lightningBolt: { name: "Lightning Bolt", chance: 65, damage: 35, type: "magical", duration: 2.2 },
@@ -114,17 +114,17 @@ export const UNITS = {
       baseHealth: 160,
       health: 160,
       armor: 30,
-      protection: 20,
-      range: 50,
+      protection: 25,
+      range: 55,
       size: "small"
     }, ["walk", "rageStrike", "bloodFrenzy"]),
 
     ranged: createUnit("Shaman", 130, {
       movementSpeed: 45,
-      baseHealth: 90,
-      health: 90,
+      baseHealth: 85,
+      health: 85,
       armor: 10,
-      protection: 45,
+      protection: 50,
       range: 225,
       size: "small"
     }, ["walk", "lightningBolt", "chainLightning"]),
@@ -171,8 +171,8 @@ export const UNITS = {
 
     swampMonster: createUnit("Swamp Monster", 160, {
       movementSpeed: 55,
-      baseHealth: 200,
-      health: 200,
+      baseHealth: 190,
+      health: 190,
       armor: 25,
       protection: 25,
       range: 80,
@@ -180,7 +180,7 @@ export const UNITS = {
     }, ["walk", "clawAttack", "tailSwipe"], 2)
   },
   demon: {
-    warrior: createUnit("Demon Warrior", 125, {
+    warrior: createUnit("Demon Warrior", 130, {
       movementSpeed: 55,
       baseHealth: 166,
       health: 166,
