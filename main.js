@@ -250,7 +250,6 @@ function getUnitSprite(unitName) {
     'Lancer': 'Lancer.webp',
     'Swamp Monster': 'swampmonster.webp',
     'Beast Slayer': 'beastslayer.webp',
-    'Ogre': 'placeholder-idle.png'
   };
   return spriteMap[unitName];
 }
@@ -340,10 +339,6 @@ Actions:`;
 
       if (action.name === "Huge Sword") {
         text += `\n  Bonus damage:\n    +50% vs medium units\n    +100% vs big units`;
-      }
-
-      if (action.name === "Smashing Tree") {
-        text += `\n  Bonus damage:\n    +100% vs small units\n    +50% vs medium units`;
       }
 
       if (unit.name === 'Lancer' && action.name === 'Charge') {
@@ -921,7 +916,7 @@ Actions:`;
       }
 
       return text;
-    }).filter(text => text).join '';
+    }).filter(text => text).join('');
 
     return statsText;
   }

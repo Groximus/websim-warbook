@@ -548,7 +548,7 @@ export class Battle {
     if (actionEffect.chainDamage) {
       this.executeChainAction(unit, actionEffect);
     } else {
-      const damage = this.calculateDamage(actionEffect, unit.currentTarget);
+      const damage = this.calculateDamage(actionEffect, unit845);
       unit.currentTarget.stats.health -= damage;
       
       // Play damage sound
@@ -618,7 +618,7 @@ export class Battle {
           const overlap = MIN_SEPARATION - distance;
 
           if (distance === 0) {
-            const angle = Math.random() * Math.PI * 2! * 2;
+            const angle = Math.random() * Math.PI * 2;
             unit.x += Math.cos(angle) * (overlap / 2);
             unit.y += Math.sin(angle) * (overlap / 2);
           } else {
@@ -779,12 +779,12 @@ export class Battle {
   calculateDamage(action, target) {
     let damage = action.damage;
     
-    // Apply size multiplier if the action has one
+    // Apply size multiplier if the action has one and target has a size
     if (action.sizeMultiplier && target.stats.size) {
-      damage *= (action.sizeMultiplier[target.stats.size] || 1);
+      const multiplier = action.sizeMultiplier[target.stats.size] || 1;
+      damage *= multiplier;
     }
 
-    // Apply damage reduction from armor/protection
     let reduction = 0;
     if (action.type === 'physical') {
       reduction = target.stats.armor;
@@ -811,6 +811,7 @@ export class Battle {
     const dy = unit2.y - unit1.y;
     const centerDistance = Math.sqrt(dx * dx + dy * dy);
     
+   !unit1.stats || !unit2.stats ? console.log(unit1,unit2) : null;
     const unit1Radius = this.getUnitRadius(unit1);
     const unit2Radius = this.getUnitRadius(unit2);
     
@@ -820,7 +821,7 @@ export class Battle {
   getUnitRadius(unit) {
     const baseRadius = 20; // Base radius for small units
     switch(unit.stats.size) {
-      case "medium":
+      case "edium":
         return baseRadius * 1.5;
       case "big":
         return baseRadius * 2;
