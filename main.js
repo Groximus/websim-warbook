@@ -1040,6 +1040,65 @@ function setupFollowersBattleSelection() {
           const totalReward = goldReward + timeBonus;
           gameState.playerGold += totalReward;
 
+          // Handle social relationship updates
+          if (battleResult === 'win') {
+            // If player wins, target user follows the player
+            if (!socialData.followers.includes(userRecord.username)) {
+              socialData.followers.push(userRecord.username);
+              
+              // Update player's social data
+              room.collection('social').update(socialData.id, {
+                followers: socialData.followers,
+              }).catch(err => {
+                console.error('Error updating user\'s social data:', err);
+              });
+
+              // Update target's social data
+              const targetSocialData = socialDataMap[userRecord.username];
+              if (targetSocialData) {
+                if (!targetSocialData.following.includes(room.party.client.username)) {
+                  targetSocialData.following.push(room.party.client.username);
+                  room.collection('social').update(targetSocialData.id, {
+                    following: targetSocialData.following,
+                  }).catch(err => {
+                    console.error('Error updating target\'s social data:', err);
+                  });
+                }
+              }
+
+              // Add notification
+              addNotification(`${userRecord.username} became your follower after losing the followers battle!`);
+            }
+          } else {
+            // If player loses, player follows the target user
+            if (!socialData.following.includes(userRecord.username)) {
+              socialData.following.push(userRecord.username);
+              
+              // Update player's social data
+              room.collection('social').update(socialData.id, {
+                following: socialData.following,
+              }).catch(err => {
+                console.error('Error updating user\'s social data:', err);
+              });
+
+              // Update target's social data
+              const targetSocialData = socialDataMap[userRecord.username];
+              if (targetSocialData) {
+                if (!targetSocialData.followers.includes(room.party.client.username)) {
+                  targetSocialData.followers.push(room.party.client.username);
+                  room.collection('social').update(targetSocialData.id, {
+                    followers: targetSocialData.followers,
+                  }).catch(err => {
+                    console.error('Error updating target\'s social data:', err);
+                  });
+                }
+              }
+
+              // Add notification
+              addNotification(`You became a follower of ${userRecord.username} after losing the followers battle.`);
+            }
+          }
+
           gameState.activeUnits.player = [];
           gameState.activeUnits.ai = [];
 
@@ -1055,6 +1114,7 @@ function setupFollowersBattleSelection() {
           document.querySelector('.main-title').classList.remove('hidden');
           updateGoldDisplay();
           updatePlayerArmyToolbar('main-menu');
+          updateSocialLists();
         }
       });
     });
