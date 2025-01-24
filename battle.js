@@ -548,7 +548,7 @@ export class Battle {
     if (actionEffect.chainDamage) {
       this.executeChainAction(unit, actionEffect);
     } else {
-      const damage = this.calculateDamage(actionEffect, unit845);
+      const damage = this.calculateDamage(actionEffect, unit.currentTarget);
       unit.currentTarget.stats.health -= damage;
       
       // Play damage sound
