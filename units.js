@@ -144,7 +144,7 @@ export const UNITS = {
       health: 350,
       armor: 0,
       protection: 0,
-      range: 85,
+      range: 75,
       size: "big"
     }, ["walk", "smashingTree"], 2)
   },
