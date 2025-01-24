@@ -597,10 +597,12 @@ export class Battle {
   calculateDamage(action, target) {
     let damage = action.damage;
     
-    // Apply size multiplier first to get base damage
-    if (action.sizeMultiplier && target.stats.size) {
+    // Check for size multiplier first to get base damage
+    if (action.name === "Huge Sword" && target.stats.size === "medium") {
+      damage = damage * 5; // Apply 5x multiplier for medium targets
+    } else if (action.sizeMultiplier && target.stats.size) {
       const multiplier = action.sizeMultiplier[target.stats.size] || 1;
-      damage = damage * multiplier; // Apply multiplier to base damage first
+      damage = damage * multiplier;
     }
 
     // Then apply armor/protection reduction
@@ -1080,7 +1082,7 @@ export class Battle {
     const dx = unit.currentTarget.x - unit.x;
     const dy = unit.currentTarget.y - unit.y;
     const distance = Math.sqrt(dx * dx + dy * dy);
-    
+
     if (distance > 0) {
       const speed = unit.stats.movementSpeed * deltaTime;
       const newX = unit.x + (dx / distance) * speed;
@@ -1140,7 +1142,7 @@ export class Battle {
       if (roll <= chanceSum) {
         unit.currentAction = {
           ...action,
-          duration: action.duration || 2.0,
+          duration: action.duration || !isNaN(action.duration) ? action.duration : 2.0,
           progress: 0,
           soundPlayed: false
         };
