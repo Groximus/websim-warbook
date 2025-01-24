@@ -47,7 +47,7 @@ const ABILITIES = {
     chance: 100,
     damage: 100,
     type: "physical",
-    duration: 3.2,
+    duration: 2.8,
     sizeMultiplier: {
       small: 2.0,  
       medium: 1.5  
@@ -140,11 +140,11 @@ export const UNITS = {
     }, ["walk", "hugeSword"], 2),
     ogre: createUnit("Orc Ogre", 250, {
       movementSpeed: 35,
-      baseHealth: 300,
-      health: 300,
+      baseHealth: 325,
+      health: 325,
       armor: 0,
       protection: 0,
-      range: 90,
+      range: 85,
       size: "big"
     }, ["walk", "smashingTree"], 2)
   },
