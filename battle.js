@@ -559,7 +559,10 @@ export class Battle {
       // Play damage sound
       this.playDamageSound(unit.currentTarget);
 
-      if (unit.currentAction.effect) {
+      // Only apply stun effect if target is not a big unit
+      if (unit.currentAction.effect === "stun" && unit.currentTarget.stats.size === "big") {
+        // Don't apply stun effect to big units
+      } else if (unit.currentAction.effect) {
         this.addEffect(unit.currentTarget, unit.currentAction.effect);
       }
 
@@ -600,7 +603,10 @@ export class Battle {
       // Play damage sound
       this.playDamageSound(target);
 
-      if (unit.currentAction.effect) {
+      // Only apply stun effect if target is not a big unit
+      if (unit.currentAction.effect === "stun" && target.stats.size === "big") {
+        // Don't apply stun effect to big units 
+      } else if (unit.currentAction.effect) {
         this.addEffect(target, unit.currentAction.effect);
       }
 
@@ -801,6 +807,30 @@ export class Battle {
           );
         }
       }
+    }
+  }
+
+  animate() {
+    if (!this.gameOver) {
+      if (!this.isPaused) {
+        // Only update deltaTime if game is not paused
+        let deltaTime = 0;
+        if (this.lastTimestamp) {
+          deltaTime = (performance.now() - this.lastTimestamp) / 1000;
+        }
+        this.lastTimestamp = performance.now();
+
+        this.timer += deltaTime;
+        this.timerDisplay.textContent = `Time: ${Math.floor(this.timer)}s`;
+
+        this.update(deltaTime);
+        this.render();
+      } else {
+        // When game is paused, reset lastTimestamp to prevent big deltaTime
+        this.lastTimestamp = null;
+      }
+
+      requestAnimationFrame(() => this.animate());
     }
   }
 
