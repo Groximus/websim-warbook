@@ -159,7 +159,7 @@ export const UNITS = {
       size: "small"
     }, ["walk", "flank", "swiftStrike", "naturesFury"]),
 
-    ranged: createUnit("Ranger", 110, {
+    ranged: createUnit("Ranger", 115, {
       movementSpeed: 55,
       baseHealth: 80,
       health: 80,
