@@ -43,7 +43,8 @@ export class Battle {
         idle: 'bladedancer.webp',
         actions: {
           "Swift Strike": { sprite: 'bladedancer-attack.webp', triggerTime: 0.4 },
-          "Nature's Fury": { sprite: 'bladedancer-attack.webp', triggerTime: 0.4 }
+          "Nature's Fury": { sprite: 'bladedancer-attack.webp', triggerTime: 0.4 },
+          Flank: { sprite: 'bladedancer-attack.webp', triggerTime: 0.4 }
         }
       },
       Berserker: {
@@ -80,16 +81,15 @@ export class Battle {
         }
       },
       "Orc Ogre": {
-        idle: 'beastslayer.webp',  
+        idle: 'beastslayer.webp',
         actions: {
           "Smashing Tree": { sprite: 'beastslayer-attack.webp', triggerTime: 0.4 }
         }
       },
       "Demon Warrior": {
-        idle: 'beastslayer.webp',
+        idle: 'orcshaman.webp',
         actions: {
-          "Demon Slash": { sprite: 'beastslayer-attack.webp', triggerTime: 0.4 },
-          "Demon Fury": { sprite: 'beastslayer-attack.webp', triggerTime: 0.4 }
+          "Flaming Sword": { sprite: 'orcshaman-attack.webp', triggerTime: 0.4 }
         }
       }
     };
@@ -109,8 +109,8 @@ export class Battle {
     }
 
     this.spriteSize = {
-      width: 64,   
-      height: 64   
+      width: 64,
+      height: 64
     };
 
     this.showHUD = true;
@@ -206,7 +206,7 @@ export class Battle {
         death: new Audio('https://file.garden/ZvNeJ8o8RW_wobQz/Warbook/sound-placeholder.mp3')
       },
       "Demon Warrior": {
-        action: new Audio('https://file.garden/ZvNeJ8o8RW_wobQz/Warbook/orc-atk.mp3'),
+        action: new Audio('https://file.garden/ZvNeJ8o8RW_wobQz/Warbook/shaman-atk.mp3'),
         damage: new Audio('https://file.garden/ZvNeJ8o8RW_wobQz/Warbook/orc-hurt.mp3'),
         death: new Audio('https://file.garden/ZvNeJ8o8RW_wobQz/Warbook/sound-placeholder.mp3')
       }
@@ -217,17 +217,14 @@ export class Battle {
     // Setup initial volumes for all sounds
     Object.values(this.unitSounds).forEach(sounds => {
       Object.values(sounds).forEach(audio => {
-        // Ensure volume is always a finite number between 0 and 1
         audio.volume = Math.min(1, Math.max(0, 0.3 * this.baseVolume));
       });
     });
 
     // Add volume getter/setter that uses the global baseVolume
     Object.defineProperty(this, 'baseVolume', {
-      get: function() {
-        return window.baseVolume;
-      },
-      set: function(value) {
+      get: () => window.baseVolume,
+      set: (value) => {
         window.baseVolume = value;
         this.updateAllVolumes();
       }
@@ -252,30 +249,24 @@ export class Battle {
   }
 
   updateAllVolumes() {
-    // Ensure volume is always a finite number between 0 and 1
     const safeVolume = Math.min(1, Math.max(0, 0.3 * this.baseVolume));
-    
-    // Update background music volume if it exists
+
     if (this.backgroundMusic) {
       this.backgroundMusic.volume = safeVolume;
     }
 
-    // Update all unit sounds
     Object.values(this.unitSounds).forEach(sounds => {
       Object.values(sounds).forEach(audio => {
-        audio.volume = safeVolume; 
+        audio.volume = safeVolume;
       });
     });
   }
 
   handleVisibilityChange() {
     if (document.hidden) {
-      // Page is hidden/minimized - set flag to pause game updates
       this.isPaused = true;
     } else {
-      // Page is visible again - resume game updates
       this.isPaused = false;
-      // Reset lastTimestamp to prevent big deltaTime
       this.lastTimestamp = null;
     }
   }
@@ -289,21 +280,19 @@ export class Battle {
   }
 
   start() {
-    // Ensure volume is a finite number between 0 and 1 
     const safeVolume = Math.min(1, Math.max(0, 0.3 * this.baseVolume));
     this.backgroundMusic.volume = safeVolume;
-    
+
     this.backgroundMusic.play().catch(e => {
       console.warn('Could not autoplay battle music:', e);
     });
-    
-    // Initialize all unit sound volumes with safe values
+
     Object.values(this.unitSounds).forEach(sounds => {
       Object.values(sounds).forEach(audio => {
         audio.volume = safeVolume;
       });
     });
-    
+
     this.gameState.prepareSpawnQueues();
     this.scheduleSpawns();
     this.animate();
@@ -314,12 +303,10 @@ export class Battle {
     const scheduleNextSpawn = (side) => {
       const queue = this.gameState.spawnQueue[side];
       if (queue.length > 0) {
-        // Pick a random index
         const randomIndex = Math.floor(Math.random() * queue.length);
-        // Get random unit and remove it from queue
         const unit = queue.splice(randomIndex, 1)[0];
         const delay = 300 + Math.random() * 500;
-        
+
         setTimeout(() => {
           this.spawnUnit(unit, side);
           scheduleNextSpawn(side);
@@ -360,7 +347,6 @@ export class Battle {
   animate(timestamp) {
     if (!this.gameOver) {
       if (!this.isPaused) {
-        // Only update deltaTime if game is not paused
         let deltaTime = 0;
         if (this.lastTimestamp) {
           deltaTime = (timestamp - this.lastTimestamp) / 1000;
@@ -373,7 +359,6 @@ export class Battle {
         this.update(deltaTime);
         this.render();
       } else {
-        // When game is paused, reset lastTimestamp to prevent big deltaTime
         this.lastTimestamp = null;
       }
 
@@ -385,11 +370,9 @@ export class Battle {
     for (const side of ['player', 'ai']) {
       for (const unit of this.gameState.activeUnits[side]) {
         this.updateUnit(unit, deltaTime);
-        
-        // Check if we need to play the action sound
+
         if (unit.currentAction && unit.currentTarget && unit.currentAction.name !== "Walk" && unit.currentAction.name !== "Charge") {
           const timeRemaining = unit.currentAction.duration - unit.currentAction.progress;
-          // Play sound 400ms before action completes
           if (timeRemaining <= 0.4 && !unit.currentAction.soundPlayed) {
             try {
               this.unitSounds[unit.name].action.currentTime = 0;
@@ -419,7 +402,7 @@ export class Battle {
 
     if (unit.name === "Lancer" && unit.currentTarget) {
       const dist = this.getDistance(unit, unit.currentTarget);
-      
+
       if (dist > unit.stats.range) {
         if (!unit.stats.chargeBonus) unit.stats.chargeBonus = 0;
         unit.stats.chargeBonus = Math.min(200, unit.stats.chargeBonus + 10);
@@ -430,7 +413,7 @@ export class Battle {
             name: "Thrust",
             duration: this.getDurationForAction(unit, "Thrust"),
             progress: 0,
-            damage: unit.stats.possibleActions.find(a => a.name === "Thrust").damage * 
+            damage: unit.stats.possibleActions.find(a => a.name === "Thrust").damage *
                     (1 + unit.stats.chargeBonus / 100),
             type: "physical"
           };
@@ -441,7 +424,7 @@ export class Battle {
 
     if (unit.currentTarget) {
       const dist = this.getDistance(unit, unit.currentTarget);
-      
+
       if (dist > unit.stats.range) {
         if (unit.name === "Lancer") {
           this.moveTowardsTarget(unit, deltaTime);
@@ -457,7 +440,7 @@ export class Battle {
           if (!this.hasEffect(unit, "stun")) {
             unit.currentAction.progress += deltaTime;
           }
-          
+
           if (unit.currentAction.progress >= unit.currentAction.duration) {
             this.executeAction(unit);
             unit.currentAction = null;
@@ -475,7 +458,6 @@ export class Battle {
   }
 
   executeAction(unit) {
-    // Play the action sound if the action has one
     if (unit && this.unitSounds[unit.name] && unit.currentAction.name !== "Walk") {
       try {
         this.unitSounds[unit.name].action.play().catch(e => console.warn('Could not play action sound:', e));
@@ -503,7 +485,7 @@ export class Battle {
   executeTeleportAction(unit) {
     const enemySide = unit.side === 'player' ? 'ai' : 'player';
     const enemies = this.gameState.activeUnits[enemySide];
-    
+
     if (enemies.length === 0) return;
 
     let farthestEnemy = enemies[0];
@@ -525,7 +507,7 @@ export class Battle {
   }
 
   executeAreaAction(unit) {
-    const range = unit.currentAction.name === "Tail Swipe" 
+    const range = unit.currentAction.name === "Tail Swipe"
       ? unit.stats.range + 30
       : unit.stats.range;
 
@@ -541,10 +523,9 @@ export class Battle {
       };
       const damage = this.calculateDamage(actionEffect, target);
       target.stats.health -= damage;
-      
-      // Play damage sound
+
       this.playDamageSound(target);
-      
+
       if (target.stats.health <= 0) {
         this.removeUnit(target);
       }
@@ -559,7 +540,8 @@ export class Battle {
       type: unit.currentAction.type,
       effect: unit.currentAction.effect,
       chainDamage: unit.currentAction.chainDamage,
-      sizeMultiplier: unit.currentAction.sizeMultiplier
+      sizeMultiplier: unit.currentAction.sizeMultiplier,
+      maxChains: unit.currentAction.maxChains
     };
 
     if (actionEffect.chainDamage) {
@@ -567,13 +549,11 @@ export class Battle {
     } else {
       const damage = this.calculateDamage(actionEffect, unit.currentTarget);
       unit.currentTarget.stats.health -= damage;
-      
-      // Play damage sound
+
       this.playDamageSound(unit.currentTarget);
 
-      // Only apply stun effect if target is not a big unit
       if (unit.currentAction.effect === "stun" && unit.currentTarget.stats.size === "big") {
-        // Don't apply stun effect to big units
+        // Do not apply stun effect to big units
       } else if (unit.currentAction.effect) {
         this.addEffect(unit.currentTarget, unit.currentAction.effect);
       }
@@ -586,13 +566,12 @@ export class Battle {
   }
 
   executeChainAction(unit, actionEffect) {
-    // Change maxChains based on action name
-    const maxChains = unit.currentAction.name === "Demon Slash" ? 1 : 3;
+    const maxChains = actionEffect.maxChains || 3;
     let targets = [unit.currentTarget];
     const enemySide = unit.side === 'player' ? 'ai' : 'player';
     let currentTarget = unit.currentTarget;
 
-    for (let i = 0; i < maxChains; i++) {
+    for (let i = 0; i < maxChains - 1; i++) {
       const enemies = this.gameState.activeUnits[enemySide]
         .filter(enemy => !targets.includes(enemy))
         .sort((a, b) => this.getDistance(currentTarget, a) - this.getDistance(currentTarget, b));
@@ -603,22 +582,30 @@ export class Battle {
       targets.push(currentTarget);
     }
 
+    let first = true;
     for (const target of targets) {
-      const chainEffectDamage = actionEffect.damage * (targets.indexOf(target) === 0 ? 1 : actionEffect.chainMultiplier || 0.5);
+      let damageToApply;
+      if (first) {
+        damageToApply = actionEffect.damage;
+        first = false;
+      } else {
+        if (actionEffect.chainDamagePercentage !== undefined) {
+          damageToApply = actionEffect.damage * actionEffect.chainDamagePercentage;
+        } else {
+          damageToApply = actionEffect.damage;
+        }
+      }
       const chainActionEffect = {
         ...actionEffect,
-        damage: chainEffectDamage 
+        damage: damageToApply
       };
-      
       const damage = this.calculateDamage(chainActionEffect, target);
       target.stats.health -= damage;
-      
-      // Play damage sound
+
       this.playDamageSound(target);
 
-      // Only apply stun effect if target is not a big unit
       if (unit.currentAction.effect === "stun" && target.stats.size === "big") {
-        // Don't apply stun effect to big units 
+        // Do not apply stun to big units
       } else if (unit.currentAction.effect) {
         this.addEffect(target, unit.currentAction.effect);
       }
@@ -634,7 +621,7 @@ export class Battle {
 
   calculateDamage(action, target) {
     let damage = action.damage;
-    
+
     if (action.sizeMultiplier && target.stats.size) {
       const multiplier = action.sizeMultiplier[target.stats.size] || 1;
       damage *= multiplier;
@@ -665,10 +652,10 @@ export class Battle {
     const dx = unit2.x - unit1.x;
     const dy = unit2.y - unit1.y;
     const centerDistance = Math.sqrt(dx * dx + dy * dy);
-    
+
     const unit1Radius = this.getUnitRadius(unit1);
     const unit2Radius = this.getUnitRadius(unit2);
-    
+
     return Math.max(0, centerDistance - unit1Radius - unit2Radius);
   }
 
@@ -687,12 +674,12 @@ export class Battle {
   findTarget(unit) {
     const enemySide = unit.side === 'player' ? 'ai' : 'player';
     const enemies = this.gameState.activeUnits[enemySide];
-    
+
     if (enemies.length === 0) return null;
-    
+
     let closestEnemy = enemies[0];
     let closestDistance = this.getDistance(unit, enemies[0]);
-    
+
     for (const enemy of enemies) {
       const distance = this.getDistance(unit, enemy);
       if (distance < closestDistance) {
@@ -700,14 +687,14 @@ export class Battle {
         closestEnemy = enemy;
       }
     }
-    
+
     return closestEnemy;
   }
 
   getCurrentSprite(unit) {
     const unitType = unit.name;
     const sprites = this.sprites[unitType];
-    
+
     if (!sprites) return null;
 
     if (unit.currentAction && unit.currentAction.name !== "Walk") {
@@ -719,7 +706,7 @@ export class Battle {
         }
       }
     }
-    
+
     return sprites.idle;
   }
 
@@ -729,7 +716,7 @@ export class Battle {
     let allUnits = [
       ...this.gameState.activeUnits.player,
       ...this.gameState.activeUnits.ai
-    ].sort((a, b) => a.y - b.y);  
+    ].sort((a, b) => a.y - b.y);
 
     for (const unit of allUnits) {
       if (unit.currentAction && unit.currentTarget && unit.currentAction.name !== "Walk") {
@@ -740,7 +727,7 @@ export class Battle {
     for (const unit of allUnits) {
       const side = this.gameState.activeUnits.player.includes(unit) ? 'player' : 'ai';
       const color = side === 'player' ? '#90EE90' : '#8B0000';
-      
+
       let sizeScale = 1;
       switch(unit.stats.size) {
         case "medium": sizeScale = 1.5; break;
@@ -755,8 +742,8 @@ export class Battle {
         this.ctx.scale(flipX * sizeScale, sizeScale);
         this.ctx.drawImage(
           sprite,
-          -this.spriteSize.width/2,
-          -this.spriteSize.height/2,
+          -this.spriteSize.width / 2,
+          -this.spriteSize.height / 2,
           this.spriteSize.width,
           this.spriteSize.height
         );
@@ -764,7 +751,7 @@ export class Battle {
       } else {
         this.ctx.fillStyle = color;
         this.ctx.beginPath();
-        this.ctx.arc(unit.x, unit.y, 20 * sizeScale, 0, Math.PI * 2);  
+        this.ctx.arc(unit.x, unit.y, 20 * sizeScale, 0, Math.PI * 2);
         this.ctx.fill();
       }
 
@@ -776,9 +763,9 @@ export class Battle {
         this.ctx.font = '24px Arial';
         this.ctx.textAlign = 'center';
         this.ctx.fillText(actionText, unit.x, textY);
-        
+
         textY += 30;
-        
+
         if (unit.effects.length > 0) {
           const effectsText = unit.effects.map(e => e.name).join(', ');
           this.ctx.fillStyle = '#ff0';
@@ -793,12 +780,12 @@ export class Battle {
         const healthBarY = unit.y - (40 * sizeScale);
 
         this.ctx.fillStyle = '#500';
-        this.ctx.fillRect(unit.x - healthBarWidth/2, healthBarY, healthBarWidth, healthBarHeight);
-        
-        const side = this.gameState.activeUnits.player.includes(unit) ? 'player' : 'ai';
-        this.ctx.fillStyle = side === 'player' ? '#00f000' : '#f00';
+        this.ctx.fillRect(unit.x - healthBarWidth / 2, healthBarY, healthBarWidth, healthBarHeight);
+
+        const healthColor = side === 'player' ? '#00f000' : '#f00';
+        this.ctx.fillStyle = healthColor;
         this.ctx.fillRect(
-          unit.x - healthBarWidth/2, 
+          unit.x - healthBarWidth / 2,
           healthBarY,
           healthBarWidth * healthPercent,
           healthBarHeight
@@ -807,13 +794,13 @@ export class Battle {
         if (unit.currentAction && unit.currentAction.name !== "Walk") {
           const actionPercent = unit.currentAction.progress / unit.currentAction.duration;
           const actionBarY = unit.y - (30 * sizeScale);
-          
+
           this.ctx.fillStyle = '#553300';
-          this.ctx.fillRect(unit.x - healthBarWidth/2, actionBarY, healthBarWidth, healthBarHeight);
-          
+          this.ctx.fillRect(unit.x - healthBarWidth / 2, actionBarY, healthBarWidth, healthBarHeight);
+
           this.ctx.fillStyle = '#ffaa00';
           this.ctx.fillRect(
-            unit.x - healthBarWidth/2,
+            unit.x - healthBarWidth / 2,
             actionBarY,
             healthBarWidth * actionPercent,
             healthBarHeight
@@ -823,60 +810,25 @@ export class Battle {
     }
   }
 
-  animate() {
-    if (!this.gameOver) {
-      if (!this.isPaused) {
-        // Only update deltaTime if game is not paused
-        let deltaTime = 0;
-        if (this.lastTimestamp) {
-          deltaTime = (performance.now() - this.lastTimestamp) / 1000;
-        }
-        this.lastTimestamp = performance.now();
-
-        this.timer += deltaTime;
-        this.timerDisplay.textContent = `Time: ${Math.floor(this.timer)}s`;
-
-        this.update(deltaTime);
-        this.render();
-      } else {
-        // When game is paused, reset lastTimestamp to prevent big deltaTime
-        this.lastTimestamp = null;
-      }
-
-      requestAnimationFrame(() => this.animate());
-    }
-  }
-
   drawActionEffect(unit) {
-    if (!unit.currentAction || !unit.currentTarget) return;
+    if (!unit.currentTarget) return;
 
-    const timeToComplete = unit.currentAction.duration - unit.currentAction.progress;
-    if (timeToComplete > 0.4) return;
-    
-    const visualProgress = Math.max(0, Math.min(1, (0.4 - timeToComplete) / 0.4));
+    this.drawMeleeAttackEffect(unit, 1);
 
-    const effectHandlers = {
-      Slash: this.drawMeleeAttackEffect,
-      "Shield Bash": this.drawMeleeAttackEffect,
-      "Rage Strike": this.drawMeleeAttackEffect,
-      "Blood Frenzy": this.drawMeleeAttackEffect,
-      "Swift Strike": this.drawMeleeAttackEffect,
-      "Claw Attack": this.drawMeleeAttackEffect,
-      "Tail Swipe": this.drawTailSwipeEffect,
-      Shoot: this.drawArrowEffect,
-      "Precise Shot": this.drawArrowEffect,
-      "Lightning Bolt": this.drawLightningEffect,
-      "Chain Lightning": this.drawLightningEffect,
-      "Nature's Fury": this.drawNatureFuryEffect,
-      "Poison Arrow": this.drawPoisonArrowEffect,
-      Thrust: this.drawMeleeAttackEffect,
-      "Huge Sword": this.drawMeleeAttackEffect,
-      Flank: this.drawTeleportEffect
-    };
+    const enemySide = unit.side === 'player' ? 'ai' : 'player';
+    const chainedTargets = this.gameState.activeUnits[enemySide]
+      .filter(enemy => enemy !== unit.currentTarget)
+      .sort((a, b) => this.getDistance(unit, a) - this.getDistance(unit, b))
+      .slice(0, unit.currentAction.maxChains - 1);
 
-    const handler = effectHandlers[unit.currentAction.name];
-    if (handler) {
-      handler.call(this, unit, visualProgress);
+    for (const target of chainedTargets) {
+      this.ctx.strokeStyle = '#ff0000'; 
+      this.ctx.lineWidth = 2;
+
+      this.ctx.beginPath();
+      this.ctx.moveTo(unit.x, unit.y);
+      this.ctx.lineTo(target.x, target.y);
+      this.ctx.stroke();
     }
   }
 
@@ -891,14 +843,14 @@ export class Battle {
 
   drawMeleeAttackEffect(unit, progress) {
     if (!unit.currentTarget) return;
-    
+
     this.ctx.strokeStyle = '#fff';
     this.ctx.lineWidth = 2;
-    
+
     const centerX = (unit.x + unit.currentTarget.x) / 2;
     const centerY = (unit.y + unit.currentTarget.y) / 2;
-    const radius = 40;  
-    
+    const radius = 40;
+
     this.ctx.beginPath();
     this.ctx.arc(
       centerX, 
@@ -914,7 +866,7 @@ export class Battle {
     const radius = unit.stats.range + 30;
     this.ctx.strokeStyle = '#8B4513';
     this.ctx.lineWidth = 4;
-    
+
     this.ctx.beginPath();
     this.ctx.arc(
       unit.x,
@@ -928,15 +880,15 @@ export class Battle {
 
   drawArrowEffect(unit, progress) {
     if (!unit.currentTarget) return;
-    
+
     const startX = unit.x;
     const startY = unit.y;
     const endX = unit.currentTarget.x;
     const endY = unit.currentTarget.y;
-    
+
     const currentX = startX + (endX - startX) * progress;
     const currentY = startY + (endY - startY) * progress;
-    
+
     this.ctx.strokeStyle = '#fff';
     this.ctx.lineWidth = 2;
     this.ctx.beginPath();
@@ -947,19 +899,18 @@ export class Battle {
 
   drawLightningEffect(unit, progress) {
     if (!unit.currentTarget) return;
-    
+
     const segments = 5;
     const startX = unit.x;
     const startY = unit.y;
     const endX = unit.currentTarget.x;
     const endY = unit.currentTarget.y;
-    
-    // Set color based on unit type
-    this.ctx.strokeStyle = unit.name === "Demon Warrior" ? '#ff0000' : '#00ffff';
+
+    this.ctx.strokeStyle = '#00ffff';
     this.ctx.lineWidth = 2;
     this.ctx.beginPath();
     this.ctx.moveTo(startX, startY);
-    
+
     for (let i = 1; i <= segments; i++) {
       const t = i / segments;
       const x = startX + (endX - startX) * t;
@@ -967,10 +918,10 @@ export class Battle {
       const offset = Math.sin(t * Math.PI + progress * 10) * 20;  
       this.ctx.lineTo(x + offset, y + offset);
     }
-    
+
     this.ctx.stroke();
 
-    if (unit.currentAction.chainDamage) {
+    if (unit.currentAction.name === "Chain Lightning") {
       const enemySide = unit.side === 'player' ? 'ai' : 'player';
       const chainTargets = this.gameState.activeUnits[enemySide]
         .filter(enemy => enemy !== unit.currentTarget)
@@ -980,7 +931,7 @@ export class Battle {
       for (const chainTarget of chainTargets) {
         this.ctx.beginPath();
         this.ctx.moveTo(unit.currentTarget.x, unit.currentTarget.y);
-        
+
         for (let i = 1; i <= segments; i++) {
           const t = i / segments;
           const x = unit.currentTarget.x + (chainTarget.x - unit.currentTarget.x) * t;
@@ -988,7 +939,7 @@ export class Battle {
           const offset = Math.sin(t * Math.PI + progress * 10) * 20;  
           this.ctx.lineTo(x + offset, y + offset);
         }
-        
+
         this.ctx.stroke();
       }
     }
@@ -996,22 +947,22 @@ export class Battle {
 
   drawNatureFuryEffect(unit, progress) {
     if (!unit.currentTarget) return;
-    
+
     const centerX = unit.currentTarget.x;
     const centerY = unit.currentTarget.y;
     const radius = 60 * progress;  
-    
+
     this.ctx.strokeStyle = '#00ff00';
     this.ctx.lineWidth = 2;
     this.ctx.beginPath();
     this.ctx.arc(centerX, centerY, radius, 0, Math.PI * 2);
     this.ctx.stroke();
-    
+
     for (let i = 0; i < 5; i++) {
       const angle = (progress * Math.PI * 2) + (i * Math.PI * 0.4);
       const x = centerX + Math.cos(angle) * radius;
       const y = centerY + Math.sin(angle) * radius;
-      
+
       this.ctx.fillStyle = '#00ff00';
       this.ctx.beginPath();
       this.ctx.arc(x, y, 6, 0, Math.PI * 2);  
@@ -1021,20 +972,20 @@ export class Battle {
 
   drawPoisonArrowEffect(unit, progress) {
     if (!unit.currentTarget) return;
-    
+
     this.drawArrowEffect(unit, progress);
-    
+
     const startX = unit.x;
     const startY = unit.y;
     const endX = unit.currentTarget.x;
     const endY = unit.currentTarget.y;
-    
+
     for (let i = 0; i < 5; i++) {
       const t = (progress - i * 0.1) * 1.2;
       if (t > 0 && t < 1) {
         const x = startX + (endX - startX) * t;
         const y = startY + (endY - startY) * t;
-        
+
         this.ctx.fillStyle = '#00ff00';
         this.ctx.globalAlpha = 0.3;
         this.ctx.beginPath();
@@ -1042,6 +993,28 @@ export class Battle {
         this.ctx.fill();
         this.ctx.globalAlpha = 1;
       }
+    }
+  }
+
+  drawFlamingSwordEffect(unit, progress) {
+    if (!unit.currentTarget) return;
+
+    this.drawMeleeAttackEffect(unit, progress);
+
+    const enemySide = unit.side === 'player' ? 'ai' : 'player';
+    const chainedTargets = this.gameState.activeUnits[enemySide]
+      .filter(enemy => enemy !== unit.currentTarget)
+      .sort((a, b) => this.getDistance(unit, a) - this.getDistance(unit, b))
+      .slice(0, unit.currentAction.maxChains - 1);
+
+    for (const target of chainedTargets) {
+      this.ctx.strokeStyle = '#ff0000'; 
+      this.ctx.lineWidth = 2;
+
+      this.ctx.beginPath();
+      this.ctx.moveTo(unit.x, unit.y);
+      this.ctx.lineTo(target.x, target.y);
+      this.ctx.stroke();
     }
   }
 
@@ -1064,15 +1037,12 @@ export class Battle {
       ? (this.isOnlineBattle ? 20 : 10) 
       : (this.isOnlineBattle ? 10 : 5);
 
-    // Calculate time bonus for followers battle if that option was passed
     let timeBonus = 0;
     if (this.options?.isFollowersBattle) {
-      // Calculate bonus gold based on battle duration
       const bonusPerFiveSeconds = this.battleResult === 'win' ? 2 : 1;
       timeBonus = Math.floor(this.timer / 5) * bonusPerFiveSeconds;
     }
 
-    // Add total rewards
     const totalReward = goldReward + timeBonus;
     this.gameState.playerGold += totalReward;
 
@@ -1095,13 +1065,6 @@ export class Battle {
   }
 
   playDamageSound(unit) {
-    // Only play sound if not in main menu
-    if (unit && this.unitSounds[unit.name] && !document.getElementById('main-menu').classList.contains('hidden')) {
-      this.unitSounds[unit.name].damage.pause();
-      this.unitSounds[unit.name].damage.currentTime = 0;
-      return;
-    }
-    
     if (unit && this.unitSounds[unit.name]) {
       this.unitSounds[unit.name].damage.play().catch(e => console.warn('Could not play damage sound:', e));
     }
@@ -1136,7 +1099,7 @@ export class Battle {
   }
 
   resolveCollisions(unit) {
-    const UNIT_RADIUS = 20; // Collision radius for small units
+    const UNIT_RADIUS = 20; 
     const MIN_SEPARATION = UNIT_RADIUS * 2;
     
     for (const side of ['player', 'ai']) {
@@ -1196,24 +1159,11 @@ export class Battle {
 
   selectNewAction(unit) {
     const dist = this.getDistance(unit, unit.currentTarget);
-    
+
     if (dist > unit.stats.range) {
       unit.currentAction = { 
-        name: unit.name === "Lancer" ? "Charge" : "Walk" 
+        name: "Walk" 
       };
-      return;
-    }
-
-    if (unit.name === "Lancer") {
-      unit.currentAction = {
-        name: "Thrust",
-        duration: this.getDurationForAction(unit, "Thrust"),
-        progress: 0,
-        damage: unit.stats.possibleActions.find(a => a.name === "Thrust").damage * 
-                (1 + unit.stats.chargeBonus / 100),
-        type: "physical"
-      };
-      unit.stats.chargeBonus = 0;
       return;
     }
 
@@ -1222,7 +1172,7 @@ export class Battle {
         ...unit.stats.possibleActions.find(a => a.name === 'Flank'),
         duration: unit.stats.possibleActions.find(a => a.name === 'Flank').duration || 0.2,
         progress: 0,
-        soundPlayed: false // Add this flag to track if sound has been played
+        soundPlayed: false 
       };
       unit.actionCharges['Flank'] -=1;
       return;
