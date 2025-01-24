@@ -78,13 +78,6 @@ export class Battle {
         actions: {
           "Huge Sword": { sprite: 'beastslayer-attack.webp', triggerTime: 0.4 }
         }
-      },
-      Ogre: {
-        idle: null, 
-        actions: {
-          Smash: { sprite: null, triggerTime: 0.4 },
-          Earthquake: { sprite: null, triggerTime: 0.4 }
-        }
       }
     };
 
@@ -190,11 +183,6 @@ export class Battle {
         death: new Audio('https://file.garden/ZvNeJ8o8RW_wobQz/Warbook/swamp%20monster-dead.mp3')
       },
       "Beast Slayer": {
-        action: new Audio('https://file.garden/ZvNeJ8o8RW_wobQz/Warbook/orc-atk.mp3'),
-        damage: new Audio('https://file.garden/ZvNeJ8o8RW_wobQz/Warbook/orc-hurt.mp3'),
-        death: new Audio('https://file.garden/ZvNeJ8o8RW_wobQz/Warbook/sound-placeholder.mp3')
-      },
-      Ogre: {
         action: new Audio('https://file.garden/ZvNeJ8o8RW_wobQz/Warbook/orc-atk.mp3'),
         damage: new Audio('https://file.garden/ZvNeJ8o8RW_wobQz/Warbook/orc-hurt.mp3'),
         death: new Audio('https://file.garden/ZvNeJ8o8RW_wobQz/Warbook/sound-placeholder.mp3')
@@ -975,9 +963,7 @@ export class Battle {
       "Poison Arrow": this.drawPoisonArrowEffect,
       Thrust: this.drawMeleeAttackEffect,
       "Huge Sword": this.drawMeleeAttackEffect,
-      Flank: this.drawTeleportEffect,
-      Smash: this.drawMeleeAttackEffect,
-      Earthquake: this.drawMeleeAttackEffect
+      Flank: this.drawTeleportEffect
     };
 
     const handler = effectHandlers[unit.currentAction.name];

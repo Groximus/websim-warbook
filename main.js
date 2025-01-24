@@ -250,7 +250,6 @@ function getUnitSprite(unitName) {
     'Lancer': 'Lancer.webp',
     'Swamp Monster': 'swampmonster.webp',
     'Beast Slayer': 'beastslayer.webp',
-    // No sprite available for 'Ogre', unit will be displayed as a circle
   };
   return spriteMap[unitName];
 }
