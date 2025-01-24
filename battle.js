@@ -291,7 +291,10 @@ export class Battle {
     const scheduleNextSpawn = (side) => {
       const queue = this.gameState.spawnQueue[side];
       if (queue.length > 0) {
-        const unit = queue.shift();
+        // Pick a random index
+        const randomIndex = Math.floor(Math.random() * queue.length);
+        // Get random unit and remove it from queue
+        const unit = queue.splice(randomIndex, 1)[0];
         const delay = 300 + Math.random() * 500;
         
         setTimeout(() => {
