@@ -78,6 +78,12 @@ export class Battle {
         actions: {
           "Huge Sword": { sprite: 'beastslayer-attack.webp', triggerTime: 0.4 }
         }
+      },
+      "Orc Ogre": {
+        idle: 'beastslayer.webp',  
+        actions: {
+          "Smashing Tree": { sprite: 'beastslayer-attack.webp', triggerTime: 0.4 }
+        }
       }
     };
 
@@ -183,6 +189,11 @@ export class Battle {
         death: new Audio('https://file.garden/ZvNeJ8o8RW_wobQz/Warbook/swamp%20monster-dead.mp3')
       },
       "Beast Slayer": {
+        action: new Audio('https://file.garden/ZvNeJ8o8RW_wobQz/Warbook/orc-atk.mp3'),
+        damage: new Audio('https://file.garden/ZvNeJ8o8RW_wobQz/Warbook/orc-hurt.mp3'),
+        death: new Audio('https://file.garden/ZvNeJ8o8RW_wobQz/Warbook/sound-placeholder.mp3')
+      },
+      "Orc Ogre": {
         action: new Audio('https://file.garden/ZvNeJ8o8RW_wobQz/Warbook/orc-atk.mp3'),
         damage: new Audio('https://file.garden/ZvNeJ8o8RW_wobQz/Warbook/orc-hurt.mp3'),
         death: new Audio('https://file.garden/ZvNeJ8o8RW_wobQz/Warbook/sound-placeholder.mp3')
@@ -654,6 +665,26 @@ export class Battle {
     }
   }
 
+  findTarget(unit) {
+    const enemySide = unit.side === 'player' ? 'ai' : 'player';
+    const enemies = this.gameState.activeUnits[enemySide];
+    
+    if (enemies.length === 0) return null;
+    
+    let closestEnemy = enemies[0];
+    let closestDistance = this.getDistance(unit, enemies[0]);
+    
+    for (const enemy of enemies) {
+      const distance = this.getDistance(unit, enemy);
+      if (distance < closestDistance) {
+        closestDistance = distance;
+        closestEnemy = enemy;
+      }
+    }
+    
+    return closestEnemy;
+  }
+
   getCurrentSprite(unit) {
     const unitType = unit.name;
     const sprites = this.sprites[unitType];
@@ -1058,26 +1089,6 @@ export class Battle {
 
   hasEffect(unit, effectName) {
     return unit.effects.some(effect => effect.name === effectName);
-  }
-
-  findTarget(unit) {
-    const enemySide = unit.side === 'player' ? 'ai' : 'player';
-    const enemies = this.gameState.activeUnits[enemySide];
-    
-    if (enemies.length === 0) return null;
-    
-    let closestEnemy = enemies[0];
-    let closestDistance = this.getDistance(unit, enemies[0]);
-    
-    for (const enemy of enemies) {
-      const distance = this.getDistance(unit, enemy);
-      if (distance < closestDistance) {
-        closestDistance = distance;
-        closestEnemy = enemy;
-      }
-    }
-    
-    return closestEnemy;
   }
 
   resolveCollisions(unit) {

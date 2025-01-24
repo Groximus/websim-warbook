@@ -41,7 +41,18 @@ const ABILITIES = {
     type: "physical", 
     effect: "teleport", 
     charges: 1 
-  }
+  },
+  smashingTree: {
+    name: "Smashing Tree",
+    chance: 100,
+    damage: 55,
+    type: "physical",
+    duration: 2.5,
+    sizeMultiplier: {
+      small: 2.0,  
+      medium: 1.5  
+    }
+  },
 };
 
 const createUnit = (name, cost, stats, abilities, level = 1) => ({
@@ -116,7 +127,16 @@ export const UNITS = {
       protection: 45,
       range: 95,
       size: "small"
-    }, ["walk", "hugeSword"], 2)
+    }, ["walk", "hugeSword"], 2),
+    ogre: createUnit("Orc Ogre", 200, {
+      movementSpeed: 35,
+      baseHealth: 300,
+      health: 300,
+      armor: 40,
+      protection: 20,
+      range: 70,
+      size: "big"
+    }, ["walk", "smashingTree"], 2)
   },
   elf: {
     melee: createUnit("Bladedancer", 100, {
