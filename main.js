@@ -250,6 +250,7 @@ function getUnitSprite(unitName) {
     'Lancer': 'Lancer.webp',
     'Swamp Monster': 'swampmonster.webp',
     'Beast Slayer': 'beastslayer.webp',
+    'Orc Ogre': 'beastslayer.webp', // Add this line to use beastslayer.webp for Orc Ogre
   };
   return spriteMap[unitName];
 }
