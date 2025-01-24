@@ -80,9 +80,9 @@ export class Battle {
         }
       },
       Ogre: {
-        idle: 'placeholder-idle.png',
+        idle: 'beastslayer.webp', // Use beast slayer sprite as fallback
         actions: {
-          "Smashing Tree": { sprite: 'placeholder-attack.png', triggerTime: 0.4 }
+          "Smashing Tree": { sprite: 'beastslayer-attack.webp', triggerTime: 0.4 }
         }
       },
     };
