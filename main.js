@@ -250,6 +250,7 @@ function getUnitSprite(unitName) {
     'Lancer': 'Lancer.webp',
     'Swamp Monster': 'swampmonster.webp',
     'Beast Slayer': 'beastslayer.webp',
+    'Ogre': 'beastslayer.webp', // Using placeholder image
   };
   return spriteMap[unitName];
 }
