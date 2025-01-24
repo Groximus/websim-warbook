@@ -29,7 +29,7 @@ const ABILITIES = {
     damage: 80, 
     type: "physical",
     sizeMultiplier: {
-      medium: 5.0,
+      medium: 1.5,
       big: 2.0
     },
     duration: 2.0
