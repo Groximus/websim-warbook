@@ -975,7 +975,7 @@ export class Battle {
       const chainTargets = this.gameState.activeUnits[enemySide]
         .filter(enemy => enemy !== unit.currentTarget)
         .sort((a, b) => this.getDistance(unit.currentTarget, a) - this.getDistance(unit.currentTarget, b))
-        .slice(0, 2);
+        .slice(0, unit.currentAction.name === "Demon Slash" ? 1 : 2);
 
       for (const chainTarget of chainTargets) {
         this.ctx.beginPath();
