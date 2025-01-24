@@ -56,9 +56,9 @@ const ABILITIES = {
   flamingSword: {
     name: "Flaming Sword",
     chance: 100,
-    damage: 50,
+    damage: 45,
     type: "magical",
-    duration: 2.0,
+    duration: 2.1,
     chainDamage: true,
     chainDamagePercentage: 0.5,
     maxChains: 2
@@ -185,7 +185,7 @@ export const UNITS = {
       baseHealth: 166,
       health: 166,
       armor: 20,
-      protection: 50,
+      protection: 40,
       range: 66,
       size: "small"
     }, ["walk", "flamingSword"], 2)
