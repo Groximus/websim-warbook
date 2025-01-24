@@ -78,7 +78,13 @@ export class Battle {
         actions: {
           "Huge Sword": { sprite: 'beastslayer-attack.webp', triggerTime: 0.4 }
         }
-      }
+      },
+      Ogre: {
+        idle: 'placeholder-idle.png',
+        actions: {
+          "Smashing Tree": { sprite: 'placeholder-attack.png', triggerTime: 0.4 }
+        }
+      },
     };
 
     this.sprites = {};
@@ -183,6 +189,11 @@ export class Battle {
         death: new Audio('https://file.garden/ZvNeJ8o8RW_wobQz/Warbook/swamp%20monster-dead.mp3')
       },
       "Beast Slayer": {
+        action: new Audio('https://file.garden/ZvNeJ8o8RW_wobQz/Warbook/orc-atk.mp3'),
+        damage: new Audio('https://file.garden/ZvNeJ8o8RW_wobQz/Warbook/orc-hurt.mp3'),
+        death: new Audio('https://file.garden/ZvNeJ8o8RW_wobQz/Warbook/sound-placeholder.mp3')
+      },
+      Ogre: {
         action: new Audio('https://file.garden/ZvNeJ8o8RW_wobQz/Warbook/orc-atk.mp3'),
         damage: new Audio('https://file.garden/ZvNeJ8o8RW_wobQz/Warbook/orc-hurt.mp3'),
         death: new Audio('https://file.garden/ZvNeJ8o8RW_wobQz/Warbook/sound-placeholder.mp3')
@@ -291,10 +302,7 @@ export class Battle {
     const scheduleNextSpawn = (side) => {
       const queue = this.gameState.spawnQueue[side];
       if (queue.length > 0) {
-        // Pick a random index
-        const randomIndex = Math.floor(Math.random() * queue.length);
-        // Get random unit and remove it from queue
-        const unit = queue.splice(randomIndex, 1)[0];
+        const unit = queue.shift();
         const delay = 300 + Math.random() * 500;
         
         setTimeout(() => {
@@ -908,7 +916,7 @@ export class Battle {
         const healthBarHeight = 8;
         const healthBarY = unit.y - (40 * sizeScale);
 
-        this.ctx.fillStyle = '#500';
+        this.ctx.filename = '#500';
         this.ctx.fillRect(unit.x - healthBarWidth/2, healthBarY, healthBarWidth, healthBarHeight);
         
         const side = this.gameState.activeUnits.player.includes(unit) ? 'player' : 'ai';
@@ -963,7 +971,8 @@ export class Battle {
       "Poison Arrow": this.drawPoisonArrowEffect,
       Thrust: this.drawMeleeAttackEffect,
       "Huge Sword": this.drawMeleeAttackEffect,
-      Flank: this.drawTeleportEffect
+      Flank: this.drawTeleportEffect,
+      "Smashing Tree": this.drawMeleeAttackEffect
     };
 
     const handler = effectHandlers[unit.currentAction.name];
