@@ -1421,6 +1421,56 @@ function updateOnlineBattleButton() {
   }
 }
 
+function showLeaderboards() {
+  // Create modal
+  const modal = document.createElement('div');
+  modal.className = 'modal';
+  modal.addEventListener('click', (e) => {
+    if (e.target === modal) {
+      modal.remove();
+    }
+  });
+
+  const modalContent = document.createElement('div');
+  modalContent.className = 'modal-content';
+  modalContent.innerHTML = '<h2>Leaderboards</h2>';
+
+  // Get users sorted by followers count
+  const sortedUsers = [...armies].sort((a, b) => {
+    const aFollowers = socialDataMap[a.username]?.followers?.length || 0;
+    const bFollowers = socialDataMap[b.username]?.followers?.length || 0;
+    return bFollowers - aFollowers;
+  });
+
+  // Create leaderboard entries
+  sortedUsers.forEach((user, index) => {
+    const followers = socialDataMap[user.username]?.followers?.length || 0;
+    const entry = document.createElement('div');
+    entry.className = 'leaderboard-entry';
+    
+    entry.innerHTML = `
+      <div class="leaderboard-rank">#${index + 1}</div>
+      <div class="leaderboard-info">
+        <div class="leaderboard-username">${user.username}</div>
+        <div class="leaderboard-followers">Followers: ${followers}</div>
+      </div>
+      <div class="army-units">
+        ${Object.entries(user.army || {}).map(([unitName, count]) => `
+          <div class="army-unit">
+            <img src="${getUnitSprite(unitName)}" alt="${unitName}">
+            <span>x${count}</span>
+          </div>
+        `).join('')}
+      </div>
+    `;
+    
+    modalContent.appendChild(entry);
+  });
+
+  modal.appendChild(modalContent);
+  document.body.appendChild(modal);
+}
+
 // Subscribe to the 'army' collection
 room.collection('army').subscribe((updatedArmies) => {
   armies.length = 0;
