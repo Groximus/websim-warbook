@@ -184,7 +184,7 @@ export const UNITS = {
       movementSpeed: 55,
       baseHealth: 166,
       health: 166,
-      armor: 20,
+      armor: 6,
       protection: 40,
       range: 66,
       size: "small"
