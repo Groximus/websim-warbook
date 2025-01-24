@@ -45,9 +45,9 @@ const ABILITIES = {
   smashingTree: {
     name: "Smashing Tree",
     chance: 100,
-    damage: 55,
+    damage: 100,
     type: "physical",
-    duration: 2.5,
+    duration: 2.4,
     sizeMultiplier: {
       small: 2.0,  
       medium: 1.5  
@@ -139,12 +139,12 @@ export const UNITS = {
       size: "small"
     }, ["walk", "hugeSword"], 2),
     ogre: createUnit("Orc Ogre", 200, {
-      movementSpeed: 35,
+      movementSpeed: 40,
       baseHealth: 300,
       health: 300,
-      armor: 40,
-      protection: 20,
-      range: 70,
+      armor: 10,
+      protection: 0,
+      range: 90,
       size: "big"
     }, ["walk", "smashingTree"], 2)
   },

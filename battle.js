@@ -81,9 +81,9 @@ export class Battle {
         }
       },
       "Orc Ogre": {
-        idle: 'ogre.webp',
+        idle: 'beastslayer.webp',
         actions: {
-          "Smashing Tree": { sprite: 'ogre-attack.webp', triggerTime: 0.4 }
+          "Smashing Tree": { sprite: 'beastslayer-attack.webp', triggerTime: 0.4 }
         }
       },
       "Demon Warrior": {
