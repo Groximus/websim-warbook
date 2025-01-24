@@ -206,9 +206,9 @@ export class Battle {
         death: new Audio('https://file.garden/ZvNeJ8o8RW_wobQz/Warbook/ogre-dead.mp3')
       },
       "Demon Warrior": {
-        action: new Audio('https://file.garden/ZvNeJ8o8RW_wobQz/Warbook/orc-atk.mp3'),
-        damage: new Audio('https://file.garden/ZvNeJ8o8RW_wobQz/Warbook/orc-hurt.mp3'),
-        death: new Audio('https://file.garden/ZvNeJ8o8RW_wobQz/Warbook/orc-dead.mp3')
+        action: new Audio('https://file.garden/ZvNeJ8o8RW_wobQz/Warbook/demon-atk.mp3'),
+        damage: new Audio('https://file.garden/ZvNeJ8o8RW_wobQz/Warbook/demon-hurt.mp3'),
+        death: new Audio('https://file.garden/ZvNeJ8o8RW_wobQz/Warbook/demon-dead.mp3')
       }
     };
 
