@@ -53,24 +53,16 @@ const ABILITIES = {
       medium: 1.5  
     }
   },
-  demonSlash: { 
-    name: "Demon Slash", 
-    chance: 70, 
-    damage: 40, 
+  flamingSword: {
+    name: "Flaming Sword",
+    chance: 70,
+    damage: 50,
     type: "magical",
+    duration: 2.0,
     chainDamage: true,
-    chainMultiplier: 0.5,
-    duration: 2.0
+    chainDamagePercentage: 0.5,
+    maxChains: 2
   },
-  demonFury: { 
-    name: "Demon Fury", 
-    chance: 30, 
-    damage: 60, 
-    type: "magical", 
-    chainDamage: true,
-    chainMultiplier: 0.5,
-    duration: 2.5
-  }
 };
 
 const createUnit = (name, cost, stats, abilities, level = 1) => ({
@@ -188,14 +180,14 @@ export const UNITS = {
     }, ["walk", "clawAttack", "tailSwipe"], 2)
   },
   demon: {
-    melee: createUnit("Demon Warrior", 150, {
+    warrior: createUnit("Demon Warrior", 150, {
       movementSpeed: 50,
-      baseHealth: 130,
-      health: 130,
+      baseHealth: 160,
+      health: 160,
       armor: 20,
-      protection: 40,
+      protection: 30,
       range: 60,
       size: "medium"
-    }, ["walk", "demonSlash", "demonFury"], 2)
+    }, ["walk", "flamingSword"], 2)
   }
 };
