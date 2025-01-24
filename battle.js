@@ -84,6 +84,13 @@ export class Battle {
         actions: {
           "Smashing Tree": { sprite: 'beastslayer-attack.webp', triggerTime: 0.4 }
         }
+      },
+      "Demon Warrior": {
+        idle: 'beastslayer.webp',
+        actions: {
+          "Demon Slash": { sprite: 'beastslayer-attack.webp', triggerTime: 0.4 },
+          "Demon Fury": { sprite: 'beastslayer-attack.webp', triggerTime: 0.4 }
+        }
       }
     };
 
@@ -194,6 +201,11 @@ export class Battle {
         death: new Audio('https://file.garden/ZvNeJ8o8RW_wobQz/Warbook/sound-placeholder.mp3')
       },
       "Orc Ogre": {
+        action: new Audio('https://file.garden/ZvNeJ8o8RW_wobQz/Warbook/orc-atk.mp3'),
+        damage: new Audio('https://file.garden/ZvNeJ8o8RW_wobQz/Warbook/orc-hurt.mp3'),
+        death: new Audio('https://file.garden/ZvNeJ8o8RW_wobQz/Warbook/sound-placeholder.mp3')
+      },
+      "Demon Warrior": {
         action: new Audio('https://file.garden/ZvNeJ8o8RW_wobQz/Warbook/orc-atk.mp3'),
         damage: new Audio('https://file.garden/ZvNeJ8o8RW_wobQz/Warbook/orc-hurt.mp3'),
         death: new Audio('https://file.garden/ZvNeJ8o8RW_wobQz/Warbook/sound-placeholder.mp3')
@@ -491,7 +503,7 @@ export class Battle {
   executeTeleportAction(unit) {
     const enemySide = unit.side === 'player' ? 'ai' : 'player';
     const enemies = this.gameState.activeUnits[enemySide];
-
+    
     if (enemies.length === 0) return;
 
     let farthestEnemy = enemies[0];
@@ -591,10 +603,10 @@ export class Battle {
     }
 
     for (const target of targets) {
-      const chainEffectDamage = actionEffect.damage;
+      const chainEffectDamage = actionEffect.damage * (targets.indexOf(target) === 0 ? 1 : actionEffect.chainMultiplier || 0.5);
       const chainActionEffect = {
         ...actionEffect,
-        damage: chainEffectDamage
+        damage: chainEffectDamage 
       };
       
       const damage = this.calculateDamage(chainActionEffect, target);
@@ -941,7 +953,8 @@ export class Battle {
     const endX = unit.currentTarget.x;
     const endY = unit.currentTarget.y;
     
-    this.ctx.strokeStyle = '#00ffff';
+    // Set color based on unit type
+    this.ctx.strokeStyle = unit.name === "Demon Warrior" ? '#ff0000' : '#00ffff';
     this.ctx.lineWidth = 2;
     this.ctx.beginPath();
     this.ctx.moveTo(startX, startY);
@@ -956,7 +969,7 @@ export class Battle {
     
     this.ctx.stroke();
 
-    if (unit.currentAction.name === "Chain Lightning") {
+    if (unit.currentAction.chainDamage) {
       const enemySide = unit.side === 'player' ? 'ai' : 'player';
       const chainTargets = this.gameState.activeUnits[enemySide]
         .filter(enemy => enemy !== unit.currentTarget)
