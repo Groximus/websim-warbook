@@ -78,13 +78,7 @@ export class Battle {
         actions: {
           "Huge Sword": { sprite: 'beastslayer-attack.webp', triggerTime: 0.4 }
         }
-      },
-      Ogre: {
-        idle: 'beastslayer.webp', 
-        actions: {
-          "Smashing Tree": { sprite: 'beastslayer-attack.webp', triggerTime: 0.4 }
-        }
-      },
+      }
     };
 
     this.sprites = {};
@@ -189,11 +183,6 @@ export class Battle {
         death: new Audio('https://file.garden/ZvNeJ8o8RW_wobQz/Warbook/swamp%20monster-dead.mp3')
       },
       "Beast Slayer": {
-        action: new Audio('https://file.garden/ZvNeJ8o8RW_wobQz/Warbook/orc-atk.mp3'),
-        damage: new Audio('https://file.garden/ZvNeJ8o8RW_wobQz/Warbook/orc-hurt.mp3'),
-        death: new Audio('https://file.garden/ZvNeJ8o8RW_wobQz/Warbook/sound-placeholder.mp3')
-      },
-      Ogre: {
         action: new Audio('https://file.garden/ZvNeJ8o8RW_wobQz/Warbook/orc-atk.mp3'),
         damage: new Audio('https://file.garden/ZvNeJ8o8RW_wobQz/Warbook/orc-hurt.mp3'),
         death: new Audio('https://file.garden/ZvNeJ8o8RW_wobQz/Warbook/sound-placeholder.mp3')
@@ -302,7 +291,10 @@ export class Battle {
     const scheduleNextSpawn = (side) => {
       const queue = this.gameState.spawnQueue[side];
       if (queue.length > 0) {
-        const unit = queue.shift();
+        // Pick a random index
+        const randomIndex = Math.floor(Math.random() * queue.length);
+        // Get random unit and remove it from queue
+        const unit = queue.splice(randomIndex, 1)[0];
         const delay = 300 + Math.random() * 500;
         
         setTimeout(() => {
@@ -787,16 +779,9 @@ export class Battle {
     let reduction = 0;
     if (action.type === 'physical') {
       reduction = target.stats.armor;
-      
-      // Apply armor penetration if the action has it
-      if (action.armorPenetration && action.armorPenetration[target.stats.size]) {
-        reduction *= (1 - action.armorPenetration[target.stats.size]);
-      }
-      
     } else if (action.type === 'magical') {
       reduction = target.stats.protection;
     }
-    
     return damage * (1 - reduction / 100);
   }
 
@@ -815,12 +800,12 @@ export class Battle {
   getDistance(unit1, unit2) {
     const dx = unit2.x - unit1.x;
     const dy = unit2.y - unit1.y;
-    const distance = Math.sqrt(dx * dx + dy * dy);
+    const centerDistance = Math.sqrt(dx * dx + dy * dy);
     
     const unit1Radius = this.getUnitRadius(unit1);
     const unit2Radius = this.getUnitRadius(unit2);
     
-    return Math.max(0, distance - unit1Radius - unit2Radius);
+    return Math.max(0, centerDistance - unit1Radius - unit2Radius);
   }
 
   getUnitRadius(unit) {
