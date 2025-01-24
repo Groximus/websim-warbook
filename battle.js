@@ -999,22 +999,9 @@ export class Battle {
   drawFlamingSwordEffect(unit, progress) {
     if (!unit.currentTarget) return;
 
-    this.drawMeleeAttackEffect(unit, progress);
-
-    const enemySide = unit.side === 'player' ? 'ai' : 'player';
-    const chainedTargets = this.gameState.activeUnits[enemySide]
-      .filter(enemy => enemy !== unit.currentTarget)
-      .sort((a, b) => this.getDistance(unit, a) - this.getDistance(unit, b))
-      .slice(0, unit.currentAction.maxChains - 1);
-
-    for (const target of chainedTargets) {
-      this.ctx.strokeStyle = '#ff0000'; 
-      this.ctx.lineWidth = 2;
-
-      this.ctx.beginPath();
-      this.ctx.moveTo(unit.x, unit.y);
-      this.ctx.lineTo(target.x, target.y);
-      this.ctx.stroke();
+    const timeToComplete = unit.currentAction.duration - unit.currentAction.progress;
+    if (timeToComplete <= 0.4) {
+      this.drawMeleeAttackEffect(unit, progress);
     }
   }
 
