@@ -594,194 +594,24 @@ export class Battle {
     }
   }
 
-  resolveCollisions(unit) {
-    const UNIT_RADIUS = 20; // Collision radius for small units
-    const MIN_SEPARATION = UNIT_RADIUS * 2;
-    
-    for (const side of ['player', 'ai']) {
-      for (const otherUnit of this.gameState.activeUnits[side]) {
-        if (unit === otherUnit) continue;
-
-        const dx = unit.x - otherUnit.x;
-        const dy = unit.y - otherUnit.y;
-        const distance = Math.sqrt(dx * dx + dy * dy);
-
-        if (distance < MIN_SEPARATION) {
-          const overlap = MIN_SEPARATION - distance;
-
-          if (distance === 0) {
-            const angle = Math.random() * Math.PI * 2;
-            unit.x += Math.cos(angle) * (overlap / 2);
-            unit.y += Math.sin(angle) * (overlap / 2);
-          } else {
-            const pushX = (dx / distance) * (overlap / 2);
-            const pushY = (dy / distance) * (overlap / 2);
-
-            unit.x += pushX;
-            unit.y += pushY;
-            otherUnit.x -= pushX;
-            otherUnit.y -= pushY;
-          }
-
-          this.keepUnitInBounds(unit);
-          this.keepUnitInBounds(otherUnit);
-        }
-      }
-    }
-  }
-
-  keepUnitInBounds(unit) {
-    const radius = this.getUnitRadius(unit);
-    unit.x = Math.max(radius, Math.min(this.canvas.width - radius, unit.x));
-    unit.y = Math.max(radius, Math.min(this.canvas.height - radius, unit.y));
-  }
-
-  moveTowardsTarget(unit, deltaTime) {
-    const dx = unit.currentTarget.x - unit.x;
-    const dy = unit.currentTarget.y - unit.y;
-    const distance = Math.sqrt(dx * dx + dy * dy);
-    
-    if (distance > 0) {
-      const speed = unit.stats.movementSpeed * deltaTime;
-      const newX = unit.x + (dx / distance) * speed;
-      const newY = unit.y + (dy / distance) * speed;
-
-      unit.x = newX;
-      unit.y = newY;
-
-      this.keepUnitInBounds(unit);
-    }
-  }
-
-  selectNewAction(unit) {
-    const dist = this.getDistance(unit, unit.currentTarget);
-    
-    if (dist > unit.stats.range) {
-      unit.currentAction = { 
-        name: unit.name === "Lancer" ? "Charge" : "Walk" 
-      };
-      return;
-    }
-
-    if (unit.name === "Lancer") {
-      unit.currentAction = {
-        name: "Thrust",
-        duration: this.getDurationForAction(unit, "Thrust"),
-        progress: 0,
-        damage: unit.stats.possibleActions.find(a => a.name === "Thrust").damage * 
-                (1 + unit.stats.chargeBonus / 100),
-        type: "physical"
-      };
-      unit.stats.chargeBonus = 0;
-      return;
-    }
-
-    if (unit.name === "Bladedancer" && unit.actionCharges && unit.actionCharges['Flank'] > 0) {
-      unit.currentAction = {
-        ...unit.stats.possibleActions.find(a => a.name === 'Flank'),
-        duration: unit.stats.possibleActions.find(a => a.name === 'Flank').duration || 0.2,
-        progress: 0,
-        soundPlayed: false // Add this flag to track if sound has been played
-      };
-      unit.actionCharges['Flank'] -=1;
-      return;
-    }
-
-    const combatActions = unit.stats.possibleActions.filter(a => 
-      a.name !== "Walk" && 
-      (!unit.actionCharges || unit.actionCharges[a.name] === undefined || unit.actionCharges[a.name] > 0)
-    );
-
-    let chanceSum = 0;
-    const roll = Math.random() * 100;
-
-    for (const action of combatActions) {
-      chanceSum += action.chance;
-      if (roll <= chanceSum) {
-        unit.currentAction = {
-          ...action,
-          duration: action.duration || 2.0,
-          progress: 0,
-          soundPlayed: false
-        };
-        
-        if (unit.actionCharges && unit.actionCharges[action.name] !== undefined) {
-          unit.actionCharges[action.name] -= 1;
-        }
-        if (action.areaEffect) {
-          const enemySide = unit.side === 'player' ? 'ai' : 'player';
-          unit.currentAction.areaTargets = this.gameState.activeUnits[enemySide]
-            .filter(enemy => this.getDistance(unit, enemy) <= unit.stats.range);
-        }
-        return;
-      }
-    }
-
-    unit.currentAction = { name: "Walk" };
-  }
-
-  updateEffects(unit, deltaTime) {
-    for (let i = unit.effects.length - 1; i >= 0; i--) {
-      const effect = unit.effects[i];
-      effect.duration -= deltaTime;
-
-      if (effect.name === "poison") {
-        unit.stats.health -= 5 * deltaTime; 
-      }
-
-      if (effect.duration <= 0) {
-        unit.effects.splice(i, 1);
-      }
-    }
-  }
-
-  addEffect(unit, effectName) {
-    if (!this.hasEffect(unit, effectName)) {
-      unit.effects.push({
-        name: effectName,
-        duration: this.effectDurations[effectName]
-      });
-    }
-  }
-
-  hasEffect(unit, effectName) {
-    return unit.effects.some(effect => effect.name === effectName);
-  }
-
-  findTarget(unit) {
-    const enemySide = unit.side === 'player' ? 'ai' : 'player';
-    const enemies = this.gameState.activeUnits[enemySide];
-    
-    if (enemies.length === 0) return null;
-    
-    let closestEnemy = enemies[0];
-    let closestDistance = this.getDistance(unit, enemies[0]);
-    
-    for (const enemy of enemies) {
-      const distance = this.getDistance(unit, enemy);
-      if (distance < closestDistance) {
-        closestDistance = distance;
-        closestEnemy = enemy;
-      }
-    }
-    
-    return closestEnemy;
-  }
-
   calculateDamage(action, target) {
     let damage = action.damage;
     
+    // Apply size multiplier first to get base damage
     if (action.sizeMultiplier && target.stats.size) {
       const multiplier = action.sizeMultiplier[target.stats.size] || 1;
-      damage *= multiplier;
+      damage = damage * multiplier; // Apply multiplier to base damage first
     }
 
+    // Then apply armor/protection reduction
     let reduction = 0;
     if (action.type === 'physical') {
       reduction = target.stats.armor;
     } else if (action.type === 'magical') {
       reduction = target.stats.protection;
     }
+
+    // Apply the reduction after size multiplier
     return damage * (1 - reduction / 100);
   }
 
@@ -827,13 +657,7 @@ export class Battle {
     if (!sprites) return null;
 
     if (unit.currentAction && unit.currentAction.name !== "Walk") {
-      const actionData = this.unitSprites[unitType]?.actions[unit.currentAction.name];
-      if (actionData) {
-        const timeToComplete = unit.currentAction.duration - unit.currentAction.progress;
-        if (timeToComplete <= actionData.triggerTime) {
-          return sprites.actions[unit.currentAction.name];
-        }
-      }
+      return sprites.actions[unit.currentAction.name];
     }
     
     return sprites.idle;
@@ -1195,6 +1019,180 @@ export class Battle {
     
     if (unit && this.unitSounds[unit.name]) {
       this.unitSounds[unit.name].damage.play().catch(e => console.warn('Could not play damage sound:', e));
+    }
+  }
+
+  updateEffects(unit, deltaTime) {
+    for (let i = unit.effects.length - 1; i >= 0; i--) {
+      const effect = unit.effects[i];
+      effect.duration -= deltaTime;
+
+      if (effect.name === "poison") {
+        unit.stats.health -= 5 * deltaTime; 
+      }
+
+      if (effect.duration <= 0) {
+        unit.effects.splice(i, 1);
+      }
+    }
+  }
+
+  addEffect(unit, effectName) {
+    if (!this.hasEffect(unit, effectName)) {
+      unit.effects.push({
+        name: effectName,
+        duration: this.effectDurations[effectName]
+      });
+    }
+  }
+
+  hasEffect(unit, effectName) {
+    return unit.effects.some(effect => effect.name === effectName);
+  }
+
+  findTarget(unit) {
+    const enemySide = unit.side === 'player' ? 'ai' : 'player';
+    const enemies = this.gameState.activeUnits[enemySide];
+    
+    if (enemies.length === 0) return null;
+    
+    let closestEnemy = enemies[0];
+    let closestDistance = this.getDistance(unit, enemies[0]);
+    
+    for (const enemy of enemies) {
+      const distance = this.getDistance(unit, enemy);
+      if (distance < closestDistance) {
+        closestDistance = distance;
+        closestEnemy = enemy;
+      }
+    }
+    
+    return closestEnemy;
+  }
+
+  keepUnitInBounds(unit) {
+    const radius = this.getUnitRadius(unit);
+    unit.x = Math.max(radius, Math.min(this.canvas.width - radius, unit.x));
+    unit.y = Math.max(radius, Math.min(this.canvas.height - radius, unit.y));
+  }
+
+  moveTowardsTarget(unit, deltaTime) {
+    const dx = unit.currentTarget.x - unit.x;
+    const dy = unit.currentTarget.y - unit.y;
+    const distance = Math.sqrt(dx * dx + dy * dy);
+    
+    if (distance > 0) {
+      const speed = unit.stats.movementSpeed * deltaTime;
+      const newX = unit.x + (dx / distance) * speed;
+      const newY = unit.y + (dy / distance) * speed;
+
+      unit.x = newX;
+      unit.y = newY;
+
+      this.keepUnitInBounds(unit);
+    }
+  }
+
+  selectNewAction(unit) {
+    const dist = this.getDistance(unit, unit.currentTarget);
+    
+    if (dist > unit.stats.range) {
+      unit.currentAction = { 
+        name: unit.name === "Lancer" ? "Charge" : "Walk" 
+      };
+      return;
+    }
+
+    if (unit.name === "Lancer") {
+      unit.currentAction = {
+        name: "Thrust",
+        duration: this.getDurationForAction(unit, "Thrust"),
+        progress: 0,
+        damage: unit.stats.possibleActions.find(a => a.name === "Thrust").damage * 
+                (1 + unit.stats.chargeBonus / 100),
+        type: "physical"
+      };
+      unit.stats.chargeBonus = 0;
+      return;
+    }
+
+    if (unit.name === "Bladedancer" && unit.actionCharges && unit.actionCharges['Flank'] > 0) {
+      unit.currentAction = {
+        ...unit.stats.possibleActions.find(a => a.name === 'Flank'),
+        duration: unit.stats.possibleActions.find(a => a.name === 'Flank').duration || 0.2,
+        progress: 0,
+        soundPlayed: false // Add this flag to track if sound has been played
+      };
+      unit.actionCharges['Flank'] -=1;
+      return;
+    }
+
+    const combatActions = unit.stats.possibleActions.filter(a => 
+      a.name !== "Walk" && 
+      (!unit.actionCharges || unit.actionCharges[a.name] === undefined || unit.actionCharges[a.name] > 0)
+    );
+
+    let chanceSum = 0;
+    const roll = Math.random() * 100;
+
+    for (const action of combatActions) {
+      chanceSum += action.chance;
+      if (roll <= chanceSum) {
+        unit.currentAction = {
+          ...action,
+          duration: action.duration || 2.0,
+          progress: 0,
+          soundPlayed: false
+        };
+        
+        if (unit.actionCharges && unit.actionCharges[action.name] !== undefined) {
+          unit.actionCharges[action.name] -= 1;
+        }
+        if (action.areaEffect) {
+          const enemySide = unit.side === 'player' ? 'ai' : 'player';
+          unit.currentAction.areaTargets = this.gameState.activeUnits[enemySide]
+            .filter(enemy => this.getDistance(unit, enemy) <= unit.stats.range);
+        }
+        return;
+      }
+    }
+
+    unit.currentAction = { name: "Walk" };
+  }
+
+  resolveCollisions(unit) {
+    const UNIT_RADIUS = 20; // Collision radius for small units
+    const MIN_SEPARATION = UNIT_RADIUS * 2;
+    
+    for (const side of ['player', 'ai']) {
+      for (const otherUnit of this.gameState.activeUnits[side]) {
+        if (unit === otherUnit) continue;
+
+        const dx = unit.x - otherUnit.x;
+        const dy = unit.y - otherUnit.y;
+        const distance = Math.sqrt(dx * dx + dy * dy);
+
+        if (distance < MIN_SEPARATION) {
+          const overlap = MIN_SEPARATION - distance;
+
+          if (distance === 0) {
+            const angle = Math.random() * Math.PI * 2;
+            unit.x += Math.cos(angle) * (overlap / 2);
+            unit.y += Math.sin(angle) * (overlap / 2);
+          } else {
+            const pushX = (dx / distance) * (overlap / 2);
+            const pushY = (dy / distance) * (overlap / 2);
+
+            unit.x += pushX;
+            unit.y += pushY;
+            otherUnit.x -= pushX;
+            otherUnit.y -= pushY;
+          }
+
+          this.keepUnitInBounds(unit);
+          this.keepUnitInBounds(otherUnit);
+        }
+      }
     }
   }
 }
