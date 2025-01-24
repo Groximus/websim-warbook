@@ -867,7 +867,7 @@ export class Battle {
     this.ctx.lineWidth = 2;
     this.ctx.beginPath();
     this.ctx.moveTo(startX, startY);
-    this.ctx!._lineTo(currentX, currentY);
+    this.ctx.lineTo(currentX, currentY);
     this.ctx.stroke();
   }
 
