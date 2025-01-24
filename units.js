@@ -55,7 +55,7 @@ const ABILITIES = {
   },
   flamingSword: {
     name: "Flaming Sword",
-    chance: 70,
+    chance: 100,
     damage: 50,
     type: "magical",
     duration: 2.0,
@@ -180,14 +180,14 @@ export const UNITS = {
     }, ["walk", "clawAttack", "tailSwipe"], 2)
   },
   demon: {
-    warrior: createUnit("Demon Warrior", 150, {
-      movementSpeed: 50,
-      baseHealth: 160,
-      health: 160,
+    warrior: createUnit("Demon Warrior", 125, {
+      movementSpeed: 55,
+      baseHealth: 166,
+      health: 166,
       armor: 20,
-      protection: 30,
-      range: 60,
-      size: "medium"
+      protection: 50,
+      range: 66,
+      size: "small"
     }, ["walk", "flamingSword"], 2)
   }
 };
