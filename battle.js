@@ -80,11 +80,11 @@ export class Battle {
         }
       },
       Ogre: {
-        idle: 'beastslayer.webp',
+        idle: 'beastslayer.webp', 
         actions: {
-          "Smashing Tree": { sprite: 'beastslayer-attack.webp', triggerTime: 0.4, armorPenetration: { big: 30 } }
+          "Smashing Tree": { sprite: 'beastslayer-attack.webp', triggerTime: 0.4 }
         }
-      }
+      },
     };
 
     this.sprites = {};
@@ -787,14 +787,16 @@ export class Battle {
     let reduction = 0;
     if (action.type === 'physical') {
       reduction = target.stats.armor;
-      // Handle armor penetration for Smashing Tree ability
-      if (action.name === "Smashing Tree" && target.stats.size) {
-        const penetration = action.armorPenetration[target.stats.size] || 0;
-        reduction = Math.max(0, reduction * (100 - penetration) / 100);
+      
+      // Apply armor penetration if the action has it
+      if (action.armorPenetration && action.armorPenetration[target.stats.size]) {
+        reduction *= (1 - action.armorPenetration[target.stats.size]);
       }
+      
     } else if (action.type === 'magical') {
       reduction = target.stats.protection;
     }
+    
     return damage * (1 - reduction / 100);
   }
 
@@ -813,12 +815,12 @@ export class Battle {
   getDistance(unit1, unit2) {
     const dx = unit2.x - unit1.x;
     const dy = unit2.y - unit1.y;
-    const centerDistance = Math.sqrt(dx * dx + dy * dy);
+    const distance = Math.sqrt(dx * dx + dy * dy);
     
     const unit1Radius = this.getUnitRadius(unit1);
     const unit2Radius = this.getUnitRadius(unit2);
     
-    return Math.max(0, centerDistance - unit1Radius - unit2Radius);
+    return Math.max(0, distance - unit1Radius - unit2Radius);
   }
 
   getUnitRadius(unit) {
@@ -976,8 +978,7 @@ export class Battle {
       "Poison Arrow": this.drawPoisonArrowEffect,
       Thrust: this.drawMeleeAttackEffect,
       "Huge Sword": this.drawMeleeAttackEffect,
-      Flank: this.drawTeleportEffect,
-      "Smashing Tree": this.drawMeleeAttackEffect
+      Flank: this.drawTeleportEffect
     };
 
     const handler = effectHandlers[unit.currentAction.name];

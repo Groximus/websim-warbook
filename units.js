@@ -42,17 +42,17 @@ const ABILITIES = {
     effect: "teleport", 
     charges: 1 
   },
-  smashingTree: {
-    name: "Smashing Tree",
-    chance: 100,
-    damage: 60,
-    type: "physical",
-    duration: 2.5,
+  smashingTree: { 
+    name: "Smashing Tree", 
+    chance: 100, 
+    damage: 40, 
+    type: "physical", 
+    duration: 2.0,
     armorPenetration: {
-      small: 100,
-      medium: 50
+      small: 1.0, 
+      medium: 0.5 
     }
-  }
+  },
 };
 
 const createUnit = (name, cost, stats, abilities, level = 1) => ({
@@ -133,11 +133,11 @@ export const UNITS = {
       movementSpeed: 40,
       baseHealth: 220,
       health: 220,
-      armor: 40,
-      protection: 30,
+      armor: 35,
+      protection: 15,
       range: 70,
-      size: "medium"
-    }, ["walk", "smashingTree"], 2)
+      size: "big"
+    }, ["walk", "smashingTree"], 2),
   },
   elf: {
     melee: createUnit("Bladedancer", 100, {
