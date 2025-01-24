@@ -1127,3 +1127,6 @@ body {
 .gold-value-changed {
   animation: goldGlow 1s ease-out;
 }
+
+#clear-army-button {background-color: #cd6358 !important}
+#clear-army-button:hover  {background-color: #ed796d !important}
