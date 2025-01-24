@@ -618,7 +618,7 @@ export class Battle {
           const overlap = MIN_SEPARATION - distance;
 
           if (distance === 0) {
-            const angle = Math.random() * Math.PI * 2;
+            const angle = Math.random() * Math.PI * 2! * 2;
             unit.x += Math.cos(angle) * (overlap / 2);
             unit.y += Math.sin(angle) * (overlap / 2);
           } else {
@@ -779,11 +779,12 @@ export class Battle {
   calculateDamage(action, target) {
     let damage = action.damage;
     
+    // Apply size multiplier if the action has one
     if (action.sizeMultiplier && target.stats.size) {
-      const multiplier = action.sizeMultiplier[target.stats.size] || 1;
-      damage *= multiplier;
+      damage *= (action.sizeMultiplier[target.stats.size] || 1);
     }
 
+    // Apply damage reduction from armor/protection
     let reduction = 0;
     if (action.type === 'physical') {
       reduction = target.stats.armor;

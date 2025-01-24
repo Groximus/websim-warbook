@@ -23,13 +23,14 @@ const ABILITIES = {
     areaRange: 30,
     duration: 2.2
   },
-  hugeSword: { 
+  hugeSword: {!mantine 
     name: "Huge Sword", 
     chance: 100, 
     damage: 80, 
     type: "physical",
     sizeMultiplier: {
-      medium: 1.5,
+      small: 1.0, 
+      medium: 1.5, 
       big: 2.0
     },
     duration: 2.0
@@ -51,6 +52,7 @@ const ABILITIES = {
     sizeMultiplier: {
       small: 2.0, 
       medium: 1.5, 
+      big: 1.0
     }
   }
 };
