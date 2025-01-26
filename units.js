@@ -12,7 +12,7 @@ const ABILITIES = {
   naturesFury: { name: "Nature's Fury", chance: 40, damage: 50, type: "magical", duration: 1.5 },
   preciseShot: { name: "Precise Shot", chance: 70, damage: 25, type: "physical", duration: 2.0 },
   poisonArrow: { name: "Poison Arrow", chance: 30, damage: 15, type: "physical", effect: "poison", duration: 1.1 },
-  thrust: { name: "Thrust", chance: 100, damage: 35, type: "physical", duration: 1.9 },
+  thrust: { name: "Thrust", chance: 100, damage: 50, type: "physical", duration: 1.9 },
   clawAttack: { name: "Claw Attack", chance: 60, damage: 35, type: "physical", duration: 1.7 },
   tailSwipe: { 
     name: "Tail Swipe", 
