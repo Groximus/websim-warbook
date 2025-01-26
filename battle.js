@@ -960,15 +960,7 @@ export class Battle {
       for (const chainTarget of chainTargets) {
         this.ctx.beginPath();
         this.ctx.moveTo(unit.currentTarget.x, unit.currentTarget.y);
-
-        for (let i = 1; i <= segments; i++) {
-          const t = i / segments;
-          const x = unit.currentTarget.x + (chainTarget.x - unit.currentTarget.x) * t;
-          const y = unit.currentTarget.y + (chainTarget.y - unit.currentTarget.y) * t;
-          const offset = Math.sin(t * Math.PI + progress * 10) * 20;  
-          this.ctx.lineTo(x + offset, y + offset);
-        }
-
+        this.ctx.lineTo(chainTarget.x, chainTarget.y);
         this.ctx.stroke();
       }
     }
@@ -1163,20 +1155,6 @@ export class Battle {
     }
   }
 
-  getUnitRadius(unit) {
-    const baseRadius = 20; // Base radius for small units
-    const sizeMultiplier = this.isFollowersBattle ? 0.25 : 1;
-    
-    switch(unit.stats.size) {
-      case "medium":
-        return baseRadius * 1.5 * sizeMultiplier;
-      case "big":
-        return baseRadius * 2 * sizeMultiplier;
-      default:
-        return baseRadius * sizeMultiplier;
-    }
-  }
-
   keepUnitInBounds(unit) {
     const radius = this.getUnitRadius(unit);
     unit.x = Math.max(radius, Math.min(this.canvas.width - radius, unit.x));
@@ -1210,7 +1188,8 @@ export class Battle {
       return;
     }
 
-    if (unit.name === "Bladedancer" && unit.actionCharges && unit.actionCharges['Flank'] > 0) {
+    // Disable flank during followers battles
+    if (unit.name === "Bladedancer" && unit.actionCharges && unit.actionCharges['Flank'] > 0 && !this.isFollowersBattle) {
       unit.currentAction = {
         ...unit.stats.possibleActions.find(a => a.name === 'Flank'),
         duration: unit.stats.possibleActions.find(a => a.name === 'Flank').duration || 0.2,
@@ -1221,10 +1200,13 @@ export class Battle {
       return;
     }
 
-    const combatActions = unit.stats.possibleActions.filter(a => 
-      a.name !== "Walk" && 
-      (!unit.actionCharges || unit.actionCharges[a.name] === undefined || unit.actionCharges[a.name] > 0)
-    );
+    const combatActions = unit.stats.possibleActions.filter(a => {
+      // Filter out Walk and Flank (during followers battle)
+      if (a.name === "Walk") return false;
+      if (this.isFollowersBattle && a.name === "Flank") return false;
+      
+      return !unit.actionCharges || unit.actionCharges[a.name] === undefined || unit.actionCharges[a.name] > 0;
+    });
 
     let chanceSum = 0;
     const roll = Math.random() * 100;
