@@ -6,6 +6,8 @@ export class Battle {
     this.lastTimestamp = 0;
     this.onBattleEnd = options.onBattleEnd || function() {};
     this.isOnlineBattle = options.isOnlineBattle || false;
+    this.isFollowersBattle = options.isFollowersBattle || false;
+    this.sizeScale = this.isFollowersBattle ? 0.25 : 1;
     this.options = options; // Keep the options for later use
     this.canvas.width = 1200;
     this.canvas.height = 600;
@@ -328,7 +330,9 @@ export class Battle {
       ...unit,
       stats: {
         ...unit.stats,
-        possibleActions: unit.stats.possibleActions.map(action => ({ ...action }))
+        possibleActions: unit.stats.possibleActions.map(action => ({ ...action })),
+        // Scale down unit range in followers battle
+        range: this.isFollowersBattle ? unit.stats.range * 0.25 : unit.stats.range
       },
       x: side === 'player' ? 50 : this.canvas.width - 50,
       y,
@@ -665,13 +669,15 @@ export class Battle {
 
   getUnitRadius(unit) {
     const baseRadius = 20; // Base radius for small units
+    const sizeMultiplier = this.isFollowersBattle ? 0.25 : 1;
+    
     switch(unit.stats.size) {
       case "medium":
-        return baseRadius * 1.5;
+        return baseRadius * 1.5 * sizeMultiplier;
       case "big":
-        return baseRadius * 2;
+        return baseRadius * 2 * sizeMultiplier;
       default:
-        return baseRadius;
+        return baseRadius * sizeMultiplier;
     }
   }
 
@@ -738,6 +744,9 @@ export class Battle {
         case "big": sizeScale = 2; break;
       }
 
+      // Apply followers battle size scaling
+      sizeScale *= this.sizeScale;
+
       const sprite = this.getCurrentSprite(unit);
       if (sprite) {
         const flipX = side === 'ai' ? -1 : 1;
@@ -759,28 +768,29 @@ export class Battle {
         this.ctx.fill();
       }
 
+      // Scale HUD elements
       if (this.showHUD) {
         let textY = unit.y - (60 * sizeScale);
 
         const actionText = unit.currentAction ? unit.currentAction.name : "Idle";
         this.ctx.fillStyle = '#fff';
-        this.ctx.font = '24px Arial';
+        this.ctx.font = `${24 * this.sizeScale}px Arial`;
         this.ctx.textAlign = 'center';
         this.ctx.fillText(actionText, unit.x, textY);
 
-        textY += 30;
+        textY += 30 * this.sizeScale;
 
         if (unit.effects.length > 0) {
           const effectsText = unit.effects.map(e => e.name).join(', ');
           this.ctx.fillStyle = '#ff0';
-          this.ctx.font = '24px Arial';
+          this.ctx.font = `${24 * this.sizeScale}px Arial`;
           this.ctx.textAlign = 'center';
           this.ctx.fillText(effectsText, unit.x, textY);
         }
 
         const healthPercent = unit.stats.health / unit.stats.baseHealth;
         const healthBarWidth = 60 * sizeScale;
-        const healthBarHeight = 8;
+        const healthBarHeight = 8 * this.sizeScale;
         const healthBarY = unit.y - (40 * sizeScale);
 
         this.ctx.fillStyle = '#500';
@@ -879,9 +889,12 @@ export class Battle {
   }
 
   drawTailSwipeEffect(unit, progress) {
-    const radius = unit.stats.range + 30;
+    // Scale down the radius for followers battle
+    const baseRadius = unit.stats.range + 30;
+    const radius = this.isFollowersBattle ? baseRadius * 0.25 : baseRadius;
+    
     this.ctx.strokeStyle = '#8B4513';
-    this.ctx.lineWidth = 4;
+    this.ctx.lineWidth = this.isFollowersBattle ? 1 : 4;
 
     this.ctx.beginPath();
     this.ctx.arc(
@@ -1115,7 +1128,7 @@ export class Battle {
   }
 
   resolveCollisions(unit) {
-    const UNIT_RADIUS = 20; 
+    const UNIT_RADIUS = 20; // Base radius for small units
     const MIN_SEPARATION = UNIT_RADIUS * 2;
     
     for (const side of ['player', 'ai']) {
