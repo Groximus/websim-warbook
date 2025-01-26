@@ -1128,7 +1128,7 @@ export class Battle {
   }
 
   resolveCollisions(unit) {
-    const UNIT_RADIUS = 20; // Base radius for small units
+    const UNIT_RADIUS = 20 * (this.isFollowersBattle ? 0.25 : 1); // Scale down for followers battle
     const MIN_SEPARATION = UNIT_RADIUS * 2;
     
     for (const side of ['player', 'ai']) {
@@ -1160,6 +1160,20 @@ export class Battle {
           this.keepUnitInBounds(otherUnit);
         }
       }
+    }
+  }
+
+  getUnitRadius(unit) {
+    const baseRadius = 20; // Base radius for small units
+    const sizeMultiplier = this.isFollowersBattle ? 0.25 : 1;
+    
+    switch(unit.stats.size) {
+      case "medium":
+        return baseRadius * 1.5 * sizeMultiplier;
+      case "big":
+        return baseRadius * 2 * sizeMultiplier;
+      default:
+        return baseRadius * sizeMultiplier;
     }
   }
 
