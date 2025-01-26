@@ -305,7 +305,11 @@ export class Battle {
       if (queue.length > 0) {
         const randomIndex = Math.floor(Math.random() * queue.length);
         const unit = queue.splice(randomIndex, 1)[0];
-        const delay = 300 + Math.random() * 500;
+        
+        // Check if this is a followers battle from options
+        const baseDelay = this.options?.isFollowersBattle ? 30 : 300;
+        const randomDelay = this.options?.isFollowersBattle ? 50 : 500;
+        const delay = baseDelay + Math.random() * randomDelay;
 
         setTimeout(() => {
           this.spawnUnit(unit, side);
