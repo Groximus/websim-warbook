@@ -1,9 +1,9 @@
 const ABILITIES = {
   walk: { name: "Walk", chance: 100 },
   charge: { name: "Charge", chance: 100 },
-  slash: { name: "Slash", chance: 60, damage: 35, type: "physical", duration: 2.0 },
-  shieldBash: { name: "Shield Bash", chance: 40, damage: 15, type: "physical", effect: "stun", duration: 1.4 },
-  shoot: { name: "Shoot", chance: 100, damage: 35, type: "physical", duration: 2.4 },
+  slash: { name: "Slash", chance: 60, damage: 30, type: "physical", duration: 1.8 },
+  shieldBash: { name: "Shield Bash", chance: 40, damage: 15, type: "physical", effect: "stun", duration: 1.3 },
+  shoot: { name: "Shoot", chance: 100, damage: 40, type: "physical", duration: 2.5 },
   rageStrike: { name: "Rage Strike", chance: 60, damage: 50, type: "physical", duration: 2.0 },
   bloodFrenzy: { name: "Blood Frenzy", chance: 40, damage: 65, type: "physical", duration: 2.0 },
   lightningBolt: { name: "Lightning Bolt", chance: 65, damage: 35, type: "magical", duration: 2.2 },
@@ -26,11 +26,11 @@ const ABILITIES = {
   hugeSword: { 
     name: "Huge Sword", 
     chance: 100, 
-    damage: 80, 
+    damage: 60, 
     type: "physical",
     sizeMultiplier: {
-      medium: 1.5,
-      big: 2.0
+      medium: 2.0,
+      big: 1.5
     },
     duration: 2.0
   },
@@ -47,7 +47,7 @@ const ABILITIES = {
     chance: 100,
     damage: 100,
     type: "physical",
-    duration: 2.8,
+    duration: 2.6,
     sizeMultiplier: {
       small: 2.0,  
       medium: 1.5  
@@ -56,9 +56,9 @@ const ABILITIES = {
   flamingSword: {
     name: "Flaming Sword",
     chance: 100,
-    damage: 45,
+    damage: 46,
     type: "magical",
-    duration: 2.4,
+    duration: 2.2,
     chainDamage: true,
     chainDamagePercentage: 0.5,
     maxChains: 2
@@ -134,17 +134,17 @@ export const UNITS = {
       baseHealth: 185,
       health: 185,
       armor: 10,
-      protection: 45,
-      range: 95,
+      protection: 40,
+      range: 90,
       size: "small"
     }, ["walk", "hugeSword"], 2),
     ogre: createUnit("Orc Ogre", 250, {
       movementSpeed: 35,
-      baseHealth: 350,
-      health: 350,
+      baseHealth: 375,
+      health: 375,
       armor: 0,
       protection: 0,
-      range: 75,
+      range: 80,
       size: "big"
     }, ["walk", "smashingTree"], 2)
   },
@@ -180,12 +180,12 @@ export const UNITS = {
     }, ["walk", "clawAttack", "tailSwipe"], 2)
   },
   demon: {
-    warrior: createUnit("Demon Warrior", 130, {
-      movementSpeed: 55,
+    warrior: createUnit("Demon Warrior", 126, {
+      movementSpeed: 56,
       baseHealth: 166,
       health: 166,
-      armor: 6,
-      protection: 40,
+      armor: 16,
+      protection: 36,
       range: 66,
       size: "small"
     }, ["walk", "flamingSword"], 2)
