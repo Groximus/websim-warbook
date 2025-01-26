@@ -309,8 +309,8 @@ export class Battle {
         const unit = queue.splice(randomIndex, 1)[0];
         
         // Check if this is a followers battle from options
-        const baseDelay = this.options?.isFollowersBattle ? 30 : 300;
-        const randomDelay = this.options?.isFollowersBattle ? 50 : 500;
+        const baseDelay = this.options?.isFollowersBattle ? 3 : 300;
+        const randomDelay = this.options?.isFollowersBattle ? 5 : 500;
         const delay = baseDelay + Math.random() * randomDelay;
 
         setTimeout(() => {

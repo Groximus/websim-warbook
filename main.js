@@ -344,7 +344,7 @@ Actions:`;
       }
 
             if (action.name === "Huge Sword") {
-        text += `\n  Bonus damage:\n    +50% vs medium units\n    +100% vs big units`;
+        text += `\n  Bonus damage:\n    +100% vs medium units\n    +50% vs big units`;
       }
 
       if (unit.name === 'Lancer' && action.name === 'Charge') {
@@ -583,7 +583,7 @@ Actions:`;
       if (action.areaEffect) text += `\n  AOE attack: Hits all enemies in range`;
 
       if (action.name === "Huge Sword") {
-        text += `\n  Bonus damage:\n    +50% vs medium units\n    +100% vs big units`;
+        text += `\n  Bonus damage:\n    +100% vs medium units\n    +50% vs big units`;
       }
 
             if (action.name === "Smashing Tree") {
@@ -913,7 +913,7 @@ Actions:`;
       if (action.areaEffect) text += `\n  AOE attack: Hits all enemies in range`;
 
       if (action.name === "Huge Sword") {
-        text += `\n  Bonus damage:\n    +50% vs medium units\n    +100% vs big units`;
+        text += `\n  Bonus damage:\n    +100% vs medium units\n    +50% vs big units`;
       }
 
             if (action.name === "Smashing Tree") {
