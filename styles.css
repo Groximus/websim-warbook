@@ -1130,3 +1130,7 @@ body {
 
 #clear-army-button {background-color: #cd6358 !important}
 #clear-army-button:hover  {background-color: #ed796d !important}
+
+#battle-phase:not(.hidden) ~ .social-lists {
+  display: none;
+}
