@@ -177,7 +177,7 @@ export class Battle {
       font-size: 18px;
       margin-bottom: 5px;
     `;
-    this.playerTeamName.textContent = room.party.client.username;
+    this.playerTeamName.textContent = options.playerUsername || options.username || 'Player';
     
     this.playerHealthBarContainer = document.createElement('div');
     this.playerHealthBarContainer.style.cssText = `
