@@ -649,11 +649,6 @@ body {
   font-size: 14px;
 }
 
-.leaderboard-entry button {
-  margin-top: 15px;
-  font-size: 18px;
-}
-
 /* Enemy armies layout */
 .enemy-armies {
   display: flex;
@@ -749,6 +744,11 @@ body {
   100% {
     box-shadow: 0 0 5px #ffd700, 0 0 10px #ffd700, 0 0 15px #ffed4a;
   }
+}
+
+.army-entry button {
+  margin-top: 15px;
+  font-size: 18px;
 }
 
 .volume-control {
@@ -1130,8 +1130,3 @@ body {
 
 #clear-army-button {background-color: #cd6358 !important}
 #clear-army-button:hover  {background-color: #ed796d !important}
-
-/* Add new style to hide social-lists during battle */
-#battle-phase:not(.hidden) ~ #game ~ .social-lists {
-  display: none !important;
-}

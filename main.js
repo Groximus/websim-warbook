@@ -513,6 +513,7 @@ function calculateTotalGold(army) {
 
 function startBattle(canvas, opponentUsername = null, options = {}) {
   document.querySelector('.main-title').classList.add('hidden'); // Hide title during battle
+  document.querySelector('.social-lists').classList.add('hidden'); // Hide social lists during battle
   const isOnlineBattle = opponentUsername !== null;
   battle = new Battle(canvas, gameState, {
     opponentUsername,
@@ -534,6 +535,7 @@ function startBattle(canvas, opponentUsername = null, options = {}) {
       battlePhase.classList.add('hidden');
       mainMenu.classList.remove('hidden');
       document.querySelector('.main-title').classList.remove('hidden'); // Show title again
+      document.querySelector('.social-lists').classList.remove('hidden'); // Show social lists again
 
       updateGoldDisplay();
       updatePlayerArmyToolbar('main-menu');
