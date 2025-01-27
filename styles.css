@@ -38,6 +38,8 @@ body {
   font-size: 48px;
 }
 
+.hidden {display: none !important}
+
 .menu-buttons {
   display: flex;
   flex-direction: column;
