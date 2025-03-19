@@ -212,7 +212,7 @@ body {
 /* Adjust gold displays */
 .global-gold {
   position: fixed;
-  top: 100px;
+  top: 250px;
   right: 20px;
   font-size: 24px;
   background: rgba(212, 163, 115, 0.8);
@@ -231,10 +231,10 @@ body {
 /* Adjust army list */
 .army-list {
   position: fixed;
-  top: 100px;
+  top: 350px;
   right: 20px;
   width: 185px;
-  max-height: calc(100vh - 140px);
+  max-height: calc(100vh - 370px);
   overflow-y: auto;
   background: rgba(212, 163, 115, 0.8);
   padding: 15px;
