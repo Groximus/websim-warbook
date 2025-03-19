@@ -526,6 +526,17 @@ function calculateTotalGold(army) {
   return unitCost + army.gold;
 }
 
+function toggleElementVisibility(selector, show) {
+  const element = document.querySelector(selector);
+  if (element) {
+    if (show) {
+      element.classList.remove('hidden');
+    } else {
+      element.classList.add('hidden');
+    }
+  }
+}
+
 function startBattle(canvas, opponentUsername = null, options = {}) {
   document.querySelector('.main-title').classList.add('hidden'); // Hide title during battle
   document.querySelector('.social-lists').classList.add('hidden'); // Hide social lists during battle
@@ -2178,5 +2189,30 @@ room.collection('hero').filter({ username: room.party.client.username }).subscri
   updateHeroStats();
 });
 
-// Initialize hero stats when the game starts
-updateHeroStats();
+// Add observer to manage right-side elements visibility
+const rightSideObserver = new MutationObserver(() => {
+  const heroStats = document.querySelector('.hero-stats');
+  const globalGold = document.querySelector('.global-gold');
+  const armyList = document.querySelector('.army-list');
+  
+  // Check for hidden elements and adjust container height
+  const container = document.querySelector('.right-side-container');
+  if (container) {
+    if (heroStats && heroStats.classList.contains('hidden')) {
+      container.style.paddingTop = '0';
+    } else {
+      container.style.paddingTop = '10px';
+    }
+  }
+});
+
+// Observe the right-side container
+const rightSideContainer = document.querySelector('.right-side-container');
+if (rightSideContainer) {
+  rightSideObserver.observe(rightSideContainer, { 
+    childList: true,
+    subtree: true,
+    attributes: true,
+    attributeFilter: ['class']
+  });
+}

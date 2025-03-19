@@ -124,10 +124,12 @@ export class Battle {
     this.checkResultInterval = null;
 
     this.timerDisplay = document.createElement('div');
+    this.timerDisplay.className = 'timer-display';
     this.timerDisplay.style.cssText = `
       position: fixed;
-      top: 105px;
-      right: 20px;
+      top: 20px;
+      left: 50%;
+      transform: translateX(-50%);
       font-size: 24px;
       background: rgba(212, 163, 115, 0.8);
       padding: 10px 20px;
