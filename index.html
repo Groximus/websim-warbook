@@ -18,14 +18,14 @@
     <span id="volume-value">100%</span>
   </div>
   
-  <!-- Add Hero Stats Card -->
-  <div id="hero-stats-card" class="hero-stats-card">
-    <div class="hero-username">Username</div>
-    <div class="exp-bar-container">
-      <div class="exp-bar"></div>
+  <div class="hero-stats">
+    <div class="username" id="hero-username">Username</div>
+    <div class="level">Level: <span id="hero-level">1</span></div>
+    <div class="talent-points">Talent Points: <span id="hero-talent-points">0</span></div>
+    <div class="experience-bar">
+      <div class="experience-fill" id="hero-exp-fill"></div>
     </div>
-    <div class="hero-level">Level 1</div>
-    <div class="talent-points">Talent Points: 0</div>
+    <div class="experience">XP: <span id="hero-exp-current">0</span>/<span id="hero-exp-next">100</span></div>
   </div>
   
   <div class="global-gold">
@@ -90,7 +90,8 @@
     </div>
   </div>
 
-  <script src="https://unpkg.com/websimsocket" type="text/javascript"></script>
+  <!-- Include the WebsimSocket library -->
+  <script src="https://unpkg.com/websimsocket"></script>
   <script type="module" src="main.js"></script>
 
   <div class="social-lists">

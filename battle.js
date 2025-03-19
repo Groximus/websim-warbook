@@ -308,15 +308,16 @@ export class Battle {
         const randomIndex = Math.floor(Math.random() * queue.length);
         const unit = queue.splice(randomIndex, 1)[0];
         
-      // Check if this is a followers battle from options
-      const baseDelay = this.options?.isFollowersBattle ? 3 : 300;
-      const randomDelay = this.options?.isFollowersBattle ? 5 : 500;
-      const delay = baseDelay + Math.random() * randomDelay;
+        // Check if this is a followers battle from options
+        const baseDelay = this.options?.isFollowersBattle ? 3 : 300;
+        const randomDelay = this.options?.isFollowersBattle ? 5 : 500;
+        const delay = baseDelay + Math.random() * randomDelay;
 
-      setTimeout(() => {
-        this.spawnUnit(unit, side);
-        scheduleNextSpawn(side);
-      }, delay);
+        setTimeout(() => {
+          this.spawnUnit(unit, side);
+          scheduleNextSpawn(side);
+        }, delay);
+      }
     };
 
     scheduleNextSpawn('player');
@@ -688,18 +689,12 @@ export class Battle {
 
     let closestEnemy = enemies[0];
     let closestDistance = this.getDistance(unit, enemies[0]);
-    let farthestEnemy = enemies[0];
-    let farthestDistance = this.getDistance(unit, enemies[0]);
 
     for (const enemy of enemies) {
       const distance = this.getDistance(unit, enemy);
       if (distance < closestDistance) {
         closestDistance = distance;
         closestEnemy = enemy;
-      }
-      if (distance > farthestDistance) {
-        farthestDistance = distance;
-        farthestEnemy = enemy;
       }
     }
 
@@ -838,28 +833,28 @@ export class Battle {
     const visualProgress = Math.max(0, Math.min(1, (0.4 - timeToComplete) / 0.4));
 
     const effectHandlers = {
-      Slash: this.drawMeleeAttackEffect.bind(this),
-      "Shield Bash": this.drawMeleeAttackEffect.bind(this),
-      "Rage Strike": this.drawMeleeAttackEffect.bind(this),
-      "Blood Frenzy": this.drawMeleeAttackEffect.bind(this),
-      "Swift Strike": this.drawMeleeAttackEffect.bind(this),
-      "Claw Attack": this.drawMeleeAttackEffect.bind(this),
-      "Tail Swipe": this.drawTailSwipeEffect.bind(this),
-      Shoot: this.drawArrowEffect.bind(this),
-      "Precise Shot": this.drawArrowEffect.bind(this),
-      "Lightning Bolt": this.drawLightningEffect.bind(this),
-      "Chain Lightning": this.drawLightningEffect.bind(this),
-      "Nature's Fury": this.drawNatureFuryEffect.bind(this),
-      "Poison Arrow": this.drawPoisonArrowEffect.bind(this),
-      Thrust: this.drawMeleeAttackEffect.bind(this),
-      "Huge Sword": this.drawMeleeAttackEffect.bind(this),
-      Flank: this.drawTeleportEffect.bind(this),
-      "Flaming Sword": this.drawFlamingSwordEffect.bind(this)
+      Slash: this.drawMeleeAttackEffect,
+      "Shield Bash": this.drawMeleeAttackEffect,
+      "Rage Strike": this.drawMeleeAttackEffect,
+      "Blood Frenzy": this.drawMeleeAttackEffect,
+      "Swift Strike": this.drawMeleeAttackEffect,
+      "Claw Attack": this.drawMeleeAttackEffect,
+      "Tail Swipe": this.drawTailSwipeEffect,
+      Shoot: this.drawArrowEffect,
+      "Precise Shot": this.drawArrowEffect,
+      "Lightning Bolt": this.drawLightningEffect,
+      "Chain Lightning": this.drawLightningEffect,
+      "Nature's Fury": this.drawNatureFuryEffect,
+      "Poison Arrow": this.drawPoisonArrowEffect,
+      Thrust: this.drawMeleeAttackEffect,
+      "Huge Sword": this.drawMeleeAttackEffect,
+      Flank: this.drawTeleportEffect,
+      "Flaming Sword": this.drawFlamingSwordEffect
     };
 
     const handler = effectHandlers[unit.currentAction.name];
     if (handler) {
-      handler(unit, visualProgress);
+      handler.call(this, unit, visualProgress);
     }
   }
 
@@ -1064,7 +1059,7 @@ export class Battle {
       : (this.isOnlineBattle ? 10 : 5);
 
     let timeBonus = 0;
-    if (this.options && this.options.isFollowersBattle) {
+    if (this.options?.isFollowersBattle) {
       const bonusPerFiveSeconds = this.battleResult === 'win' ? 2 : 1;
       timeBonus = Math.floor(this.timer / 5) * bonusPerFiveSeconds;
     }
@@ -1074,9 +1069,9 @@ export class Battle {
 
     this.resultDisplay.innerHTML = `
       <h2>${this.battleResult === 'win' ? 'Victory!' : 'Defeat!'}</h2>
-      <p>Base reward: ${goldReward} gold & experience</p>
-      ${timeBonus > 0 ? `<p>Time bonus: ${timeBonus} gold & experience</p>` : ''}
-      <p>Total reward: ${totalReward} gold & experience!</p>
+      <p>Base reward: ${goldReward} gold</p>
+      ${timeBonus > 0 ? `<p>Time bonus: ${timeBonus} gold</p>` : ''}
+      <p>Total reward: ${totalReward} gold!</p>
       <button id="back-to-menu-button">Back to Menu</button>
     `;
     this.resultDisplay.style.display = 'block';
