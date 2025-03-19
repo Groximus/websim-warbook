@@ -1338,10 +1338,7 @@ function updateArmyList() {
       armyUnitsDiv.appendChild(unitDiv);
     });
   } else {
-    const noUnitsDiv = document.createElement('div');
-    noUnitsDiv.className = 'no-units';
-    noUnitsDiv.textContent = 'No units saved';
-    armyUnitsDiv.appendChild(noUnitsDiv);
+    armyUnitsDiv.textContent = 'No units saved';
   }
 
   armyDiv.appendChild(usernameDiv);
@@ -2020,7 +2017,7 @@ function showLeaderboards() {
       <div class="leaderboard-rank">${index + 1}</div>
       <div class="leaderboard-info">
         <div class="leaderboard-username">${user.username}</div>
-        <div class="leaderboard-followers">Followers: ${user.followersCount}</div>
+        <div class="leaderboard-followers">Followers: ${user.followers.length}</div>
       </div>
       ${armyHTML}
     `;
@@ -2140,18 +2137,35 @@ function saveHeroData() {
       console.error('Error updating hero data:', err);
     });
   } else {
-    // Create new hero data
-    room.collection('hero').create({
-      username: room.party.client.username,
-      level: 1,
-      experience: 0,
-      talent_points: 0
-    }).then(data => {
-      heroData = data;
-      updateHeroStats();
-    }).catch(err => {
-      console.error('Error creating hero data:', err);
-    });
+    // Create new hero data - first check if one already exists
+    room.collection('hero')
+      .filter({ username: room.party.client.username })
+      .getList()
+      .then(existingData => {
+        if (existingData.length > 0) {
+          // Update existing entry instead of creating a new one
+          heroData = existingData[0];
+          room.collection('hero').update(heroData.id, {
+            level: heroData.level,
+            experience: heroData.experience,
+            talent_points: heroData.talent_points
+          });
+        } else {
+          // Only create if no entry exists
+          room.collection('hero').create({
+            username: room.party.client.username,
+            level: 1,
+            experience: 0,
+            talent_points: 0
+          }).then(data => {
+            heroData = data;
+            updateHeroStats();
+          });
+        }
+      })
+      .catch(err => {
+        console.error('Error checking for existing hero data:', err);
+      });
   }
 }
 
@@ -2160,6 +2174,15 @@ room.collection('hero').filter({ username: room.party.client.username }).subscri
   if (updatedHeroes.length > 0) {
     // Use the first matching hero data
     heroData = updatedHeroes[0];
+    
+    // If there are multiple entries, keep only the first one
+    if (updatedHeroes.length > 1) {
+      // Delete additional entries
+      for (let i = 1; i < updatedHeroes.length; i++) {
+        room.collection('hero').delete(updatedHeroes[i].id)
+          .catch(err => console.error('Error deleting duplicate hero data:', err));
+      }
+    }
   } else {
     // Create initial hero data if none exists
     room.collection('hero').create({
@@ -2177,6 +2200,3 @@ room.collection('hero').filter({ username: room.party.client.username }).subscri
   
   updateHeroStats();
 });
-
-// Initialize hero stats when the game starts
-updateHeroStats();
