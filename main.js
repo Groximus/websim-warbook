@@ -834,7 +834,7 @@ function setupOnlineBattleSelection() {
     armyList.forEach(armyRecord => {
       const armyDiv = document.createElement('div');
       armyDiv.className = 'enemy-army';
-      
+
       const usernameDiv = document.createElement('div');
       usernameDiv.className = 'army-username';
       usernameDiv.textContent = armyRecord.username;
@@ -2199,4 +2199,4 @@ room.collection('hero').filter({ username: room.party.client.username }).subscri
   }
   
   updateHeroStats();
-}
+});
