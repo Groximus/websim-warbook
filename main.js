@@ -2199,4 +2199,4 @@ room.collection('hero').filter({ username: room.party.client.username }).subscri
   }
   
   updateHeroStats();
-});
+}
