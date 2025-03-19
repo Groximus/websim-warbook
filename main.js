@@ -2074,23 +2074,19 @@ observer.observe(mainMenuElement, {
 updateGoldDisplay();
 
 setTimeout(() => {
-  room.collection('hero')
-    .filter({ username: room.party.client.username })
-    .getList()
-    .then(existingData => {
-      if (existingData.length > 0) {
-        const savedHero = existingData[0];
-        // Check if the hero has non-default values
-        if (savedHero.experience > 0 || savedHero.talent_points > 0 || savedHero.level > 1) {
-          console.log('Loading saved hero data with non-default values:', savedHero);
-          heroData = savedHero;
-          updateHeroStats();
-        }
-      }
-    })
-    .catch(err => {
-      console.error('Error checking for existing hero data:', err);
-    });
+  const heroCollection = room.collection('hero')
+    .filter({ username: room.party.client.username });
+  
+  const existingData = heroCollection.getList();
+  if (existingData.length > 0) {
+    const savedHero = existingData[0];
+    // Check if the hero has non-default values
+    if (savedHero.experience > 0 || savedHero.talent_points > 0 || savedHero.level > 1) {
+      console.log('Loading saved hero data with non-default values:', savedHero);
+      heroData = savedHero;
+      updateHeroStats();
+    }
+  }
 }, 1000);
 
 function updateHeroStats() {
@@ -2158,34 +2154,30 @@ function saveHeroData() {
     });
   } else {
     // Create new hero data - first check if one already exists
-    room.collection('hero')
+    const existingData = room.collection('hero')
       .filter({ username: room.party.client.username })
-      .getList()
-      .then(existingData => {
-        if (existingData.length > 0) {
-          // Update existing entry instead of creating a new one
-          heroData = existingData[0];
-          room.collection('hero').update(heroData.id, {
-            level: heroData.level,
-            experience: heroData.experience,
-            talent_points: heroData.talent_points
-          });
-        } else {
-          // Only create if no entry exists
-          room.collection('hero').create({
-            username: room.party.client.username,
-            level: 1,
-            experience: 0,
-            talent_points: 0
-          }).then(data => {
-            heroData = data;
-            updateHeroStats();
-          });
-        }
-      })
-      .catch(err => {
-        console.error('Error checking for existing hero data:', err);
+      .getList();
+    
+    if (existingData.length > 0) {
+      // Update existing entry instead of creating a new one
+      heroData = existingData[0];
+      room.collection('hero').update(heroData.id, {
+        level: heroData.level,
+        experience: heroData.experience,
+        talent_points: heroData.talent_points
       });
+    } else {
+      // Only create if no entry exists
+      room.collection('hero').create({
+        username: room.party.client.username,
+        level: 1,
+        experience: 0,
+        talent_points: 0
+      }).then(data => {
+        heroData = data;
+        updateHeroStats();
+      });
+    }
   }
 }
 
