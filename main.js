@@ -1463,7 +1463,6 @@ function updateOnlineBattleButton() {
   }
 }
 
-// Experience requirements per level
 const expRequirements = {
   1: 0,      // default
   2: 100,
