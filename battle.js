@@ -832,28 +832,28 @@ export class Battle {
     const visualProgress = Math.max(0, Math.min(1, (0.4 - timeToComplete) / 0.4));
 
     const effectHandlers = {
-      Slash: this.drawMeleeAttackEffect,
-      "Shield Bash": this.drawMeleeAttackEffect,
-      "Rage Strike": this.drawMeleeAttackEffect,
-      "Blood Frenzy": this.drawMeleeAttackEffect,
-      "Swift Strike": this.drawMeleeAttackEffect,
-      "Claw Attack": this.drawMeleeAttackEffect,
-      "Tail Swipe": this.drawTailSwipeEffect,
-      Shoot: this.drawArrowEffect,
-      "Precise Shot": this.drawArrowEffect,
-      "Lightning Bolt": this.drawLightningEffect,
-      "Chain Lightning": this.drawLightningEffect,
-      "Nature's Fury": this.drawNatureFuryEffect,
-      "Poison Arrow": this.drawPoisonArrowEffect,
-      Thrust: this.drawMeleeAttackEffect,
-      "Huge Sword": this.drawMeleeAttackEffect,
-      Flank: this.drawTeleportEffect,
-      "Flaming Sword": this.drawFlamingSwordEffect
+      Slash: this.drawMeleeAttackEffect.bind(this),
+      "Shield Bash": this.drawMeleeAttackEffect.bind(this),
+      "Rage Strike": this.drawMeleeAttackEffect.bind(this),
+      "Blood Frenzy": this.drawMeleeAttackEffect.bind(this),
+      "Swift Strike": this.drawMeleeAttackEffect.bind(this),
+      "Claw Attack": this.drawMeleeAttackEffect.bind(this),
+      "Tail Swipe": this.drawTailSwipeEffect.bind(this),
+      Shoot: this.drawArrowEffect.bind(this),
+      "Precise Shot": this.drawArrowEffect.bind(this),
+      "Lightning Bolt": this.drawLightningEffect.bind(this),
+      "Chain Lightning": this.drawLightningEffect.bind(this),
+      "Nature's Fury": this.drawNatureFuryEffect.bind(this),
+      "Poison Arrow": this.drawPoisonArrowEffect.bind(this),
+      Thrust: this.drawMeleeAttackEffect.bind(this),
+      "Huge Sword": this.drawMeleeAttackEffect.bind(this),
+      Flank: this.drawTeleportEffect.bind(this),
+      "Flaming Sword": this.drawFlamingSwordEffect.bind(this)
     };
 
     const handler = effectHandlers[unit.currentAction.name];
     if (handler) {
-      handler.call(this, unit, visualProgress);
+      handler(unit, visualProgress);
     }
   }
 
