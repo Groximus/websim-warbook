@@ -210,81 +210,448 @@ body {
 }
 
 /* Adjust gold displays */
-.right-side-container {
-  position: fixed;
-  top: 20px;
-  right: 20px;
-  width: 200px;
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-  z-index: 1001;
-}
-
-.hero-stats {
-  position: relative;
-  top: auto;
-  right: auto;
-  font-size: 18px;
-  background: rgba(212, 163, 115, 0.8);
-  padding: 10px 20px;
-  border-radius: 8px;
-  color: #3b2d1f;
-  width: auto;
-}
-
 .global-gold {
-  position: relative;
-  top: auto;
-  right: auto;
+  position: fixed;
+  top: 250px;
+  right: 20px;
   font-size: 24px;
   background: rgba(212, 163, 115, 0.8);
   padding: 10px 20px;
   border-radius: 8px;
+  z-index: 1001;
   color: #3b2d1f;
 }
 
+.total-gold {
+  font-size: 18px;
+  color: #3b2d1f;
+  margin-bottom: 5px;
+}
+
+/* Adjust army list */
 .army-list {
-  position: relative;
-  top: auto;
-  right: auto;
-  width: auto;
-  max-height: 500px;
+  position: fixed;
+  top: 350px;
+  right: 20px;
+  width: 185px;
+  max-height: calc(100vh - 370px);
   overflow-y: auto;
   background: rgba(212, 163, 115, 0.8);
   padding: 15px;
   border-radius: 8px;
-  color: #3b2d1f;
-}
-
-.timer-display {
-  position: fixed;
-  top: 20px !important;
-  left: 50% !important;
-  transform: translateX(-50%);
-  font-size: 24px;
-  background: rgba(212, 163, 115, 0.8);
-  padding: 10px 20px;
-  border-radius: 8px;
   z-index: 1001;
+}
+
+.army-list h3 {
+  color: #3b2d1f;
+  font-size: 18px;
+  margin-bottom: 15px;
+}
+
+.army-username {
+  font-size: 18px;
+  color: #3b2d1f;
+  margin-bottom: 10px;
+  text-align: center;
+}
+
+.army-gold {
+  font-size: 18px;
+  color: #3b2d1f;
+  margin-bottom: 5px;
+}
+
+.army-units {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.army-unit {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.army-unit img {
+  width: 32px;
+  height: 32px;
+}
+
+.army-unit span {
+  color: #3b2d1f;
+  font-size: 16px;
+}
+
+.no-units {
+  color: #3b2d1f;
+  font-size: 16px;
+}
+
+#back-to-menu-button {
+  padding: 10px 20px;
+  font-size: 20px;
+  margin-top: 20px;
+  cursor: pointer;
+  background: #d4a373;
+  color: #3b2d1f;
+  border: 1px solid #8c6b4f;
+  border-radius: 4px;
+}
+
+#back-to-menu-button:hover {
+  background: #e0ac69;
+}
+
+.unit-tooltip {
+  position: absolute;
+  background: rgba(212, 163, 115, 0.95);
+  color: #3b2d1f;
+  padding: 15px;
+  border: 1px solid #8c6b4f;
+  border-radius: 4px;
+  font-size: 14px;
+  z-index: 1000;
+  max-width: 300px;
+  pointer-events: none;
+  white-space: pre-line;
+}
+
+/* Adjust social lists */
+.social-lists {
+  position: fixed;
+  bottom: 20px;
+  left: 20px;
+  display: flex;
+  gap: 20px;
+  z-index: 1000;
+}
+
+.followers-list, .following-list {
+  padding: 7px;
+  border-radius: 8px;
+  min-width: 200px;
+  max-height: 25vh;
+  overflow-y: auto;
+}
+
+.following-list {background-color: #cd6358}
+
+.followers-list {background-color: #aad56c }
+
+.list-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 10px;
+  cursor: pointer;
+}
+
+.list-header h3 {
+  margin: 0;
+  font-size: 16px;
+  font-weight: 300;
   color: #3b2d1f;
 }
 
-/* Adjust for mobile */
-@media screen and (max-width: 768px) {
-  .right-side-container {
-    position: static;
-    width: 100%;
-    max-width: 300px;
-    margin: 20px auto;
-  }
-  
-  .hero-stats, .global-gold, .army-list {
-    width: 100%;
-  }
+.list-content {
+  display: none;
 }
 
-/* Adjust unit display within enemy armies */
+.list-content.expanded {
+  display: block;
+}
+
+.social-entry {
+  padding: 5px 0;
+  border-bottom: 1px solid #8c6b4f;
+  color: #3b2d1f;
+}
+
+.social-entry:last-child {
+  border-bottom: none;
+}
+
+.count-badge {
+  background: #8c6b4f; 
+  padding: 2px 6px;
+  border-radius: 10px;
+  font-size: 14px;
+  color: #fff;
+  transition: background-color 0.3s ease; 
+}
+
+/* Unfollow button */
+.unfollow-button {
+  padding: 10px 10px;
+  font-size: 22px;
+  background: #d4a373;
+  color: #3b2d1f;
+  border: 1px solid #8c6b4f;
+  border-radius: 4px;
+  cursor: pointer;
+  margin-left: 10px;
+}
+
+.unfollow-button:hover {
+  background: #e0ac69;
+}
+
+/* Styles for modal prompt */
+.modal {
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  background-color: rgba(0, 0, 0, 0.7);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 10000;
+  cursor: pointer;
+}
+
+.modal-content {
+  background-color: rgba(240, 230, 210, 0.95);
+  padding: 20px;
+  border-radius: 8px;
+  text-align: center;
+  max-height: 80vh;
+  overflow-y: auto;
+  color: #3b2d1f;
+  cursor: default;
+}
+
+.modal-content p {
+  color: #3b2d1f;
+  font-size: 20px;
+  margin-bottom: 20px;
+}
+
+.modal-content button {
+  margin: 0 10px;
+  padding: 10px 10px;
+  font-size: 22px;
+  background: #d4a373;
+  color: #3b2d1f;
+  border: 1px solid #8c6b4f;
+  border-radius: 4px;
+  cursor: pointer;
+}
+
+.modal-content button:hover {
+  background: #e0ac69;
+}
+
+/* Styles for social feed */
+#social-feed-wrapper {
+  position: fixed;
+  top: 100px; 
+  left: 0;
+  width: 240px;
+  max-height: calc(70vh - 120px); 
+  overflow-y: auto;
+  background: rgba(212, 163, 115, 0.85);
+  padding: 0px 5px;
+  border-radius: 8px;
+  z-index: 1000;
+  color: #3b2d1f;
+  transform: none; 
+}
+
+#social-feed-wrapper h3 {
+  color: #3b2d1f;
+  font-size: 18px;
+  margin-bottom: 10px;
+}
+
+#social-feed-wrapper #post-button {
+  display: block;
+  margin: 0 auto 10px;
+  padding: 4px 18px;
+  font-size: 16px;
+  background: #d4a373;
+  color: #3b2d1f;
+  border: 1px solid #8c6b4f;
+  border-radius: 4px;
+  cursor: pointer;
+}
+
+#social-feed-wrapper #post-button:hover {
+  background: #e0ac69;
+}
+
+#social-feed {
+  margin-top: 10px;
+}
+
+.post-entry {
+  background: rgba(255, 255, 255, 0.7);
+  padding: 10px;
+  margin-bottom: 10px;
+  border-radius: 4px;
+}
+
+.post-author {
+  font-weight: bold;
+  margin-bottom: 5px;
+  color: #3b2d1f;
+}
+
+.post-content {
+  font-size: 14px;
+  color: #3b2d1f;
+}
+
+.post-timestamp {
+  font-size: 12px;
+  color: #6e5f4f;
+  text-align: right;
+}
+
+/* Styles for reply button */
+.reply-button {
+  margin-top: 5px;
+  padding: 5px 10px;
+  font-size: 14px;
+  background: #d4a373;
+  color: #3b2d1f;
+  border: 1px solid #8c6b4f;
+  border-radius: 4px;
+  cursor: pointer;
+}
+
+.reply-button:hover {
+  background: #e0ac69;
+}
+
+/* Styles for replies */
+.post-replies {
+  margin-left: 20px;
+  margin-top: 10px;
+  border-left: 2px solid #8c6b4f;
+  padding-left: 10px;
+}
+
+.reply-entry {
+  background: rgba(255, 255, 255, 0.6);
+  padding: 8px;
+  margin-bottom: 5px;
+  border-radius: 4px;
+}
+
+.reply-entry .post-author {
+  font-weight: bold;
+  margin-bottom: 3px;
+  color: #3b2d1f;
+}
+
+.reply-entry .post-content {
+  font-size: 13px;
+  color: #3b2d1f;
+}
+
+.reply-entry .post-timestamp {
+  font-size: 11px;
+  color: #6e5f4f;
+  text-align: right;
+}
+
+/* HUD toggle button */
+#hud-toggle {
+  position: fixed;
+  top: 10px;
+  left: 10px;
+  padding: 8px 10px;
+  font-size: 18px;
+  background: #d4a373;
+  color: #3b2d1f;
+  border: 1px solid #8c6b4f;
+  border-radius: 4px;
+  cursor: pointer;
+  z-index: 1000;
+}
+
+#hud-toggle:hover {
+  background: #e0ac69;
+}
+
+/* Leaderboards button */
+#leaderboards-button {
+  position: fixed;
+  bottom: 20px;
+  right: 20px;
+  padding: 10px 10px;
+  font-size: 18px;
+  background: #d4a373;
+  color: #3b2d1f;
+  border: 1px solid #8c6b4f;
+  border-radius: 8px;
+  cursor: pointer;
+  z-index: 1000;
+}
+
+#leaderboards-button:hover {
+  background: #e0ac69;
+}
+
+/* Leaderboard modal styles */
+.leaderboard-entry {
+  display: flex;
+  align-items: center;
+  margin-bottom: 10px;
+  background: rgba(255, 255, 255, 0.7);
+  padding: 10px;
+  border-radius: 4px;
+}
+
+.leaderboard-rank {
+  font-size: 24px;
+  width: 50px;
+  text-align: center;
+  color: #3b2d1f;
+}
+
+.leaderboard-info {
+  flex-grow: 1;
+  margin-left: 10px;
+}
+
+.leaderboard-username {
+  font-size: 20px;
+  color: #3b2d1f;
+}
+
+.leaderboard-followers {
+  font-size: 16px;
+  color: #3b2d1f;
+}
+
+.leaderboard-entry .army-units {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+  margin-left: 10px;
+}
+
+.leaderboard-entry .army-unit {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.leaderboard-entry .army-unit img {
+  width: 32px;
+  height: 32px;
+}
+
+.leaderboard-entry .army-unit span {
+  color: #3b2d1f;
+  font-size: 14px;
+}
+
+/* Enemy armies layout */
 .enemy-armies {
   display: flex;
   justify-content: center;
@@ -300,6 +667,7 @@ body {
   border: 2px solid #8c6b4f;
 }
 
+/* Adjust unit display within enemy armies */
 .enemy-army .unit-count {
   display: inline-flex;
   align-items: center;
@@ -767,15 +1135,16 @@ body {
 
 /* Add hero stat card styles */
 .hero-stats {
-  position: relative;
-  top: auto;
-  right: auto;
+  position: fixed;
+  top: 20px;
+  right: 20px;
   font-size: 18px;
   background: rgba(212, 163, 115, 0.8);
   padding: 10px 20px;
   border-radius: 8px;
+  z-index: 1001;
   color: #3b2d1f;
-  width: auto;
+  width: 200px;
 }
 
 .hero-stats .username {
@@ -822,5 +1191,28 @@ body {
   /* Since we moved hero stats, also adjust timerDisplay position */
   .timer-display {
     top: 180px !important;
+  }
+}
+
+/* Add dynamic positioning for right-side panels */
+@media screen and (min-width: 769px) {
+  /* When hero stats is hidden, move gold display up */
+  .hero-stats.hidden + .global-gold {
+    top: 20px;
+  }
+  
+  /* When hero stats is hidden and gold is visible, move army list up */
+  .hero-stats.hidden + .global-gold + .army-list {
+    top: 120px;
+  }
+  
+  /* When hero stats is visible but gold is hidden, move army list up */
+  .hero-stats:not(.hidden) + .global-gold.hidden + .army-list {
+    top: 250px;
+  }
+  
+  /* When both hero stats and gold are hidden, move army list to top */
+  .hero-stats.hidden + .global-gold.hidden + .army-list {
+    top: 20px;
   }
 }
