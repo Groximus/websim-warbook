@@ -308,16 +308,15 @@ export class Battle {
         const randomIndex = Math.floor(Math.random() * queue.length);
         const unit = queue.splice(randomIndex, 1)[0];
         
-        // Check if this is a followers battle from options
-        const baseDelay = this.options?.isFollowersBattle ? 3 : 300;
-        const randomDelay = this.options?.isFollowersBattle ? 5 : 500;
-        const delay = baseDelay + Math.random() * randomDelay;
+      // Check if this is a followers battle from options
+      const baseDelay = this.options?.isFollowersBattle ? 3 : 300;
+      const randomDelay = this.options?.isFollowersBattle ? 5 : 500;
+      const delay = baseDelay + Math.random() * randomDelay;
 
-        setTimeout(() => {
-          this.spawnUnit(unit, side);
-          scheduleNextSpawn(side);
-        }, delay);
-      }
+      setTimeout(() => {
+        this.spawnUnit(unit, side);
+        scheduleNextSpawn(side);
+      }, delay);
     };
 
     scheduleNextSpawn('player');
@@ -1069,9 +1068,9 @@ export class Battle {
 
     this.resultDisplay.innerHTML = `
       <h2>${this.battleResult === 'win' ? 'Victory!' : 'Defeat!'}</h2>
-      <p>Base reward: ${goldReward} gold</p>
-      ${timeBonus > 0 ? `<p>Time bonus: ${timeBonus} gold</p>` : ''}
-      <p>Total reward: ${totalReward} gold!</p>
+      <p>Base reward: ${goldReward} gold & experience</p>
+      ${timeBonus > 0 ? `<p>Time bonus: ${timeBonus} gold & experience</p>` : ''}
+      <p>Total reward: ${totalReward} gold & experience!</p>
       <button id="back-to-menu-button">Back to Menu</button>
     `;
     this.resultDisplay.style.display = 'block';

@@ -14,6 +14,7 @@ let allSocialData = []; // Store all social data
 const socialDataMap = {};
 let socialData = null;
 let posts = [];
+let heroStats = null; // Add hero stats variable
 
 // Global volume handling
 window.baseVolume = 1.0; // Initialize global volume
@@ -521,6 +522,23 @@ function startBattle(canvas, opponentUsername = null, options = {}) {
     isFollowersBattle: options.isFollowersBattle || false,
     onBattleEnd: options.onBattleEnd || function(battleResult) {
       // Gold rewards are now handled in Battle.showResult()
+      
+      // Add experience when battle ends - same amount as gold earned
+      let goldReward = battleResult === 'win' 
+        ? (isOnlineBattle ? 20 : 10) 
+        : (isOnlineBattle ? 10 : 5);
+
+      let timeBonus = 0;
+      if (options.isFollowersBattle) {
+        const bonusPerFiveSeconds = battleResult === 'win' ? 2 : 1;
+        timeBonus = Math.floor(battle.timer / 5) * bonusPerFiveSeconds;
+      }
+
+      const totalReward = goldReward + timeBonus;
+      
+      // Award experience equal to gold earned
+      gainExperience(totalReward);
+      
       gameState.activeUnits.player = [];
       gameState.activeUnits.ai = [];
 
@@ -1446,66 +1464,202 @@ function updateOnlineBattleButton() {
   }
 }
 
-// Subscribe to the 'army' collection
-room.collection('army').subscribe((updatedArmies) => {
-  armies.length = 0;
-  armies.push(...updatedArmies);
-  updateArmyList();
-  updateOnlineBattleButton(); // Add this line
+// Experience requirements per level
+const expRequirements = {
+  1: 0,      // default
+  2: 100,
+  3: 200,
+  4: 300,
+  5: 500,
+  6: 700,
+  7: 1000,
+  8: 1300,
+  9: 1600,
+  10: 2000
+};
 
-  // Check if this is the first load (armies array was empty before)
-  if (armies.length > 0) {
-    // Find the user's army
-    const userArmy = armies.find(a => a.username === room.party.client.username);
-    if (userArmy) {
-      // Load the user's army
-      loadArmy(userArmy);
-    }
-  }
-});
-
-// Subscribe to social data collection
-room.collection('social').subscribe((updatedSocial) => {
-  // Reset the social data map
-  Object.keys(socialDataMap).forEach(key => delete socialDataMap[key]);
-  // Populate the social data map
-  updatedSocial.forEach((sd) => {
-    socialDataMap[sd.username] = sd;
-  });
-
-  allSocialData = updatedSocial.slice(); // Store all social data
-
-  // Get the current user's social data
-  socialData = socialDataMap[room.party.client.username];
-  if (socialData) {
-    updateSocialLists();
-    updateSocialFeed(); // Update social feed when social data is available
+// Function to update hero stats display
+function updateHeroStatsDisplay() {
+  if (!heroStats) return;
+  
+  const heroStatsCard = document.getElementById('hero-stats-card');
+  if (!heroStatsCard) return;
+  
+  // Update username
+  const usernameElement = heroStatsCard.querySelector('.hero-username');
+  usernameElement.textContent = room.party.client.username;
+  
+  // Update level
+  const levelElement = heroStatsCard.querySelector('.hero-level');
+  levelElement.textContent = `Level ${heroStats.level}`;
+  
+  // Update talent points
+  const talentPointsElement = heroStatsCard.querySelector('.talent-points');
+  talentPointsElement.textContent = `Talent Points: ${heroStats.talentPoints}`;
+  
+  // Update experience bar
+  const expBar = heroStatsCard.querySelector('.exp-bar');
+  const currentLevelExp = expRequirements[heroStats.level] || 0;
+  const nextLevelExp = expRequirements[heroStats.level + 1] || Infinity;
+  
+  if (nextLevelExp === Infinity) {
+    // Max level reached
+    expBar.style.width = '100%';
   } else {
-    // Create initial social data if none exists
-    room.collection('social').create({
+    const expForCurrentLevel = heroStats.experience - currentLevelExp;
+    const expNeededForNextLevel = nextLevelExp - currentLevelExp;
+    const percentage = Math.min(100, (expForCurrentLevel / expNeededForNextLevel) * 100);
+    expBar.style.width = `${percentage}%`;
+  }
+}
+
+// Add function to gain experience
+function gainExperience(amount) {
+  if (!heroStats) return;
+  
+  heroStats.experience += amount;
+  
+  // Check if level up has occurred
+  while (heroStats.level < 10 && 
+         expRequirements[heroStats.level + 1] && 
+         heroStats.experience >= expRequirements[heroStats.level + 1]) {
+    heroStats.level += 1;
+    heroStats.talentPoints += 1;
+    
+    // Show level up notification
+    addNotification(`Level Up! You are now level ${heroStats.level} with ${heroStats.talentPoints} talent points.`);
+  }
+  
+  // Update hero stats in the database
+  saveHeroStats();
+  
+  // Update display
+  updateHeroStatsDisplay();
+}
+
+// Function to save hero stats to database
+function saveHeroStats() {
+  if (!heroStats) return;
+  
+  if (heroStats.id) {
+    room.collection('heroStats').update(heroStats.id, {
       username: room.party.client.username,
+      experience: heroStats.experience,
+      level: heroStats.level,
+      talentPoints: heroStats.talentPoints
+    }).catch(err => {
+      console.error('Error updating hero stats:', err);
+    });
+  } else {
+    room.collection('heroStats').create({
+      username: room.party.client.username,
+      experience: heroStats.experience,
+      level: heroStats.level,
+      talentPoints: heroStats.talentPoints
+    }).then(data => {
+      heroStats.id = data.id;
+    }).catch(err => {
+      console.error('Error creating hero stats:', err);
+    });
+  }
+}
+
+function handleSocialUpdate(result, opponentUsername) {
+  if (!socialData || !opponentUsername) return;
+
+  let opponentSocialData = socialDataMap[opponentUsername];
+  if (!opponentSocialData) {
+    room.collection('social').create({
+      username: opponentUsername,
       followers: [],
       following: []
     }).then(data => {
       socialDataMap[data.username] = data;
-      socialData = data;
-      updateSocialLists();
-      updateSocialFeed();
+      updateSocialData(result, opponentUsername, opponentSocialData);
+      
+      // Add notification for battle result only if the relationship changed
+      if (result === 'win') {
+        if (!socialData.followers.includes(opponentUsername)) {
+          addNotification(`${opponentUsername} became your follower after losing the battle!`);
+        }
+      } else {
+        addNotification(`You became a follower of ${opponentUsername} after losing the battle.`);
+      }
     }).catch(err => {
-      console.error('Error creating social data:', err);
+      console.error('Error creating opponent social data:', err);
+    });
+  } else {
+    updateSocialData(result, opponentUsername, opponentSocialData);
+    
+    // Add notification for battle result only if the relationship changed
+    if (result === 'win') {
+      if (!socialData.followers.includes(opponentUsername)) {
+        addNotification(`${opponentUsername} became your follower after losing the battle!`);
+      }
+    } else {
+      addNotification(`You became a follower of ${opponentUsername} after losing the battle.`);
+    }
+  }
+}
+
+function updateSocialData(result, opponentUsername, opponentSocialData) {
+  if (!socialData || !opponentSocialData) return;
+
+  if (result === 'win') {
+    // User won, opponent becomes follower of user
+    if (!socialData.followers.includes(opponentUsername)) {
+      // Update user's followers list
+      socialData.followers.push(opponentUsername);
+    }
+
+    // Update opponent's following list
+    if (!opponentSocialData.following.includes(room.party.client.username)) {
+      opponentSocialData.following.push(room.party.client.username);
+    }
+
+    // Update player's social data
+    room.collection('social').update(socialData.id, {
+      followers: socialData.followers,
+    }).catch(err => {
+      console.error('Error updating user\'s social data:', err);
+    });
+
+    // Update opponent's social data
+    room.collection('social').update(opponentSocialData.id, {
+      following: opponentSocialData.following,
+    }).catch(err => {
+      console.error('Error updating opponent\'s social data:', err);
+    });
+  } else {
+    // User lost, user becomes follower of opponent
+    if (!socialData.following.includes(opponentUsername)) {
+      // Update user's following list
+      socialData.following.push(opponentUsername);
+    }
+
+    // Update opponent's followers list
+    if (!opponentSocialData.followers.includes(room.party.client.username)) {
+      opponentSocialData.followers.push(room.party.client.username);
+    }
+
+    // Update player's social data
+    room.collection('social').update(socialData.id, {
+      following: socialData.following,
+    }).catch(err => {
+      console.error('Error updating user\'s social data:', err);
+    });
+
+    // Update opponent's social data
+    room.collection('social').update(opponentSocialData.id, {
+      followers: opponentSocialData.followers,
+    }).catch(err => {
+      console.error('Error updating opponent\'s social data:', err);
     });
   }
 
-  checkForSocialChanges();
-  updateFollowersBattleButton();
-});
-
-// Subscribe to 'post' collection
-room.collection('post').subscribe((updatedPosts) => {
-  // Update the posts array
-  posts = updatedPosts;
-  updateSocialFeed();
-});
+  // Update UI
+  updateSocialLists();
+}
 
 function showUnfollowPrompt(targetUsername) {
   // Create modal div
@@ -1638,373 +1792,85 @@ function startBattleWithUnfollow(targetUsername) {
   });
 }
 
-function handleSocialUpdate(result, opponentUsername) {
-  if (!socialData || !opponentUsername) return;
+// Subscribe to the 'army' collection
+room.collection('army').subscribe((updatedArmies) => {
+  armies.length = 0;
+  armies.push(...updatedArmies);
+  updateArmyList();
+  updateOnlineBattleButton(); // Add this line
 
-  let opponentSocialData = socialDataMap[opponentUsername];
-  if (!opponentSocialData) {
+  // Check if this is the first load (armies array was empty before)
+  if (armies.length > 0) {
+    // Find the user's army
+    const userArmy = armies.find(a => a.username === room.party.client.username);
+    if (userArmy) {
+      // Load the user's army
+      loadArmy(userArmy);
+    }
+  }
+});
+
+// Subscribe to social data collection
+room.collection('social').subscribe((updatedSocial) => {
+  // Reset the social data map
+  Object.keys(socialDataMap).forEach(key => delete socialDataMap[key]);
+  // Populate the social data map
+  updatedSocial.forEach((sd) => {
+    socialDataMap[sd.username] = sd;
+  });
+
+  allSocialData = updatedSocial.slice(); // Store all social data
+
+  // Get the current user's social data
+  socialData = socialDataMap[room.party.client.username];
+  if (socialData) {
+    updateSocialLists();
+    updateSocialFeed(); // Update social feed when social data is available
+  } else {
+    // Create initial social data if none exists
     room.collection('social').create({
-      username: opponentUsername,
+      username: room.party.client.username,
       followers: [],
       following: []
     }).then(data => {
       socialDataMap[data.username] = data;
-      updateSocialData(result, opponentUsername, opponentSocialData);
-      
-      // Add notification for battle result only if the relationship changed
-      if (result === 'win') {
-        if (!socialData.followers.includes(opponentUsername)) {
-          addNotification(`${opponentUsername} became your follower after losing the battle!`);
-        }
-      } else {
-        addNotification(`You became a follower of ${opponentUsername} after losing the battle.`);
-      }
+      socialData = data;
+      updateSocialLists();
+      updateSocialFeed();
     }).catch(err => {
-      console.error('Error creating opponent social data:', err);
-    });
-  } else {
-    updateSocialData(result, opponentUsername, opponentSocialData);
-    
-    // Add notification for battle result only if the relationship changed
-    if (result === 'win') {
-      if (!socialData.followers.includes(opponentUsername)) {
-        addNotification(`${opponentUsername} became your follower after losing the battle!`);
-      }
-    } else {
-      addNotification(`You became a follower of ${opponentUsername} after losing the battle.`);
-    }
-  }
-}
-
-function updateSocialData(result, opponentUsername, opponentSocialData) {
-  if (!socialData || !opponentSocialData) return;
-
-  if (result === 'win') {
-    // User won, opponent becomes follower of user
-    if (!socialData.followers.includes(opponentUsername)) {
-      // Update user's followers list
-      socialData.followers.push(opponentUsername);
-    }
-
-    // Update opponent's following list
-    if (!opponentSocialData.following.includes(room.party.client.username)) {
-      opponentSocialData.following.push(room.party.client.username);
-    }
-
-    // Update player's social data
-    room.collection('social').update(socialData.id, {
-      followers: socialData.followers,
-    }).catch(err => {
-      console.error('Error updating user\'s social data:', err);
-    });
-
-    // Update opponent's social data
-    room.collection('social').update(opponentSocialData.id, {
-      following: opponentSocialData.following,
-    }).catch(err => {
-      console.error('Error updating opponent\'s social data:', err);
-    });
-  } else {
-    // User lost, user becomes follower of opponent
-    if (!socialData.following.includes(opponentUsername)) {
-      // Update user's following list
-      socialData.following.push(opponentUsername);
-    }
-
-    // Update opponent's followers list
-    if (!opponentSocialData.followers.includes(room.party.client.username)) {
-      opponentSocialData.followers.push(room.party.client.username);
-    }
-
-    // Update player's social data
-    room.collection('social').update(socialData.id, {
-      following: socialData.following,
-    }).catch(err => {
-      console.error('Error updating user\'s social data:', err);
-    });
-
-    // Update opponent's social data
-    room.collection('social').update(opponentSocialData.id, {
-      followers: opponentSocialData.followers,
-    }).catch(err => {
-      console.error('Error updating opponent\'s social data:', err);
+      console.error('Error creating social data:', err);
     });
   }
 
-  // Update UI
-  updateSocialLists();
-}
-
-function updateSocialFeed() {
-  const socialFeed = document.getElementById('social-feed');
-  if (!socialFeed || !socialData) return;
-
-  // Collect our own posts' ids
-  const ourPostIds = posts
-    .filter(post => post.author === room.party.client.username)
-    .map(post => post.id);
-
-  // Filter posts to include:
-  // - Posts authored by ourselves or people we follow
-  // - Replies to our posts, regardless of the author
-  const relevantUsernames = [room.party.client.username, ...socialData.following];
-  const filteredPosts = posts.filter(post =>
-    relevantUsernames.includes(post.author) ||
-    (post.parent_id && ourPostIds.includes(post.parent_id))
-  );
-
-  // Build a mapping from post id to post
-  const postsById = {};
-  filteredPosts.forEach(post => {
-    postsById[post.id] = post;
-  });
-
-  // Group replies by parent_id
-  const repliesByParentId = {};
-  filteredPosts.forEach(post => {
-    if (post.parent_id) {
-      if (!repliesByParentId[post.parent_id]) {
-        repliesByParentId[post.parent_id] = [];
-      }
-      repliesByParentId[post.parent_id].push(post);
-    }
-  });
-
-  // Get top-level posts (parent_id == null)
-  const topLevelPosts = filteredPosts.filter(post => !post.parent_id);
-
-  // Sort top-level posts by created_at descending
-  topLevelPosts.sort((a, b) => new Date(b.created_at) - new Date(a.created_at));
-
-  // Clear existing feed
-  socialFeed.innerHTML = '';
-
-  // Display posts and their replies
-  topLevelPosts.forEach(post => {
-    const postEntry = createPostEntry(post);
-
-    // Append replies, if any
-    const replies = repliesByParentId[post.id];
-    if (replies) {
-      replies.sort((a, b) => new Date(a.created_at) - new Date(b.created_at)); // Sort replies ascending
-      const repliesContainer = document.createElement('div');
-      repliesContainer.className = 'post-replies';
-      replies.forEach(reply => {
-        const replyEntry = createPostEntry(reply, true);
-        repliesContainer.appendChild(replyEntry);
-      });
-      postEntry.appendChild(repliesContainer);
-    }
-
-    socialFeed.appendChild(postEntry);
-  });
-}
-
-// New helper function to create post entries
-function createPostEntry(post, isReply = false) {
-  const postEntry = document.createElement('div');
-  postEntry.className = isReply ? 'post-entry reply-entry' : 'post-entry';
-
-  const postAuthor = document.createElement('div');
-  postAuthor.className = 'post-author';
-  postAuthor.textContent = post.author;
-
-  const postContent = document.createElement('div');
-  postContent.className = 'post-content';
-  postContent.textContent = post.content;
-
-  const postTimestamp = document.createElement('div');
-  postTimestamp.className = 'post-timestamp';
-  postTimestamp.textContent = new Date(post.created_at).toLocaleString();
-
-  postEntry.appendChild(postAuthor);
-  postEntry.appendChild(postContent);
-  postEntry.appendChild(postTimestamp);
-
-  // If the post is not by the current user and is not a reply, add a Reply button
-  if (!isReply && post.author !== room.party.client.username) {
-    const replyButton = document.createElement('button');
-    replyButton.className = 'reply-button';
-    replyButton.textContent = 'Reply';
-    replyButton.addEventListener('click', () => {
-      showReplyModal(post.id, post.author);
-    });
-    postEntry.appendChild(replyButton);
-  }
-
-  return postEntry;
-}
-
-// Function to show reply modal
-function showReplyModal(parentId, parentAuthor) {
-  // Create modal element
-  const modal = document.createElement('div');
-  modal.className = 'modal';
-  modal.innerHTML = `
-    <div class="modal-content">
-      <p>Replying to ${parentAuthor}</p>
-      <textarea id="reply-textarea" placeholder="Enter your reply..." rows="5" cols="30"></textarea>
-      <br>
-      <button id="submit-reply-button">Reply</button>
-      <button id="cancel-reply-button">Cancel</button>
-    </div>
-  `;
-  document.body.appendChild(modal);
-
-  // Event listeners for buttons
-  modal.querySelector('#submit-reply-button').addEventListener('click', () => {
-    const content = modal.querySelector('#reply-textarea').value.trim();
-    if (content.length === 0) {
-      alert("Reply cannot be empty.");
-      return;
-    }
-    createPost(content, parentId);
-    document.body.removeChild(modal);
-  });
-
-  modal.querySelector('#cancel-reply-button').addEventListener('click', () => {
-    document.body.removeChild(modal);
-  });
-}
-
-function createPost(content, parentId = null) {
-  room.collection('post').create({
-    content: content,
-    author: room.party.client.username,
-    created_at: new Date().toISOString(),
-    parent_id: parentId,
-  }).then(() => {
-    // Post created successfully
-  }).catch((error) => {
-    console.error('Error creating post:', error);
-    alert('Failed to create post.');
-  });
-}
-
-// Event handler for post button
-document.getElementById('post-button').addEventListener('click', () => {
-  showPostModal();
+  checkForSocialChanges();
+  updateFollowersBattleButton();
 });
 
-function showPostModal() {
-  // Create modal element
-  const modal = document.createElement('div');
-  modal.className = 'modal';
-  modal.innerHTML = `
-    <div class="modal-content">
-      <textarea id="post-textarea" placeholder="Enter your message..." rows="5" cols="30"></textarea>
-      <br>
-      <button id="submit-post-button">Post</button>
-      <button id="cancel-post-button">Cancel</button>
-    </div>
-  `;
-  document.body.appendChild(modal);
+// Subscribe to 'post' collection
+room.collection('post').subscribe((updatedPosts) => {
+  // Update the posts array
+  posts = updatedPosts;
+  updateSocialFeed();
+});
 
-  // Event listeners for buttons
-  modal.querySelector('#submit-post-button').addEventListener('click', () => {
-    const content = modal.querySelector('#post-textarea').value.trim();
-    if (content.length === 0) {
-      alert("Post cannot be empty.");
-      return;
-    }
-    createPost(content);
-    document.body.removeChild(modal);
-  });
-
-  modal.querySelector('#cancel-post-button').addEventListener('click', () => {
-    document.body.removeChild(modal);
-  });
-}
-
-function showLeaderboards() {
-  // Prepare the leaderboard data
-  const leaderboardData = allSocialData.map(user => {
-    const armyData = armies.find(a => a.username === user.username);
-    return {
-      username: user.username,
-      followersCount: user.followers.length,
-      army: armyData
+// Subscribe to hero stats collection
+room.collection('heroStats').subscribe((updatedHeroStats) => {
+  const userStats = updatedHeroStats.find(stats => stats.username === room.party.client.username);
+  if (userStats) {
+    heroStats = userStats;
+  } else {
+    // Create initial hero stats if none exists
+    heroStats = {
+      username: room.party.client.username,
+      experience: 0,
+      level: 1,
+      talentPoints: 0
     };
-  });
-
-  // Sort by followers count descending
-  leaderboardData.sort((a, b) => b.followersCount - a.followersCount);
-
-  // Take top 100
-  const top100 = leaderboardData.slice(0, 100);
-
-  // Create modal div
-  const modal = document.createElement('div');
-  modal.className = 'modal';
-  modal.innerHTML = `
-    <div class="modal-content">
-      <h2>Leaderboard</h2>
-      <div id="leaderboard-list">
-        <!-- Leaderboard entries will go here -->
-      </div>
-      <button id="close-leaderboard-button">Close</button>
-    </div>
-  `;
-  document.body.appendChild(modal);
-
-  // Fill the leaderboard list
-  const leaderboardList = modal.querySelector('#leaderboard-list');
-  leaderboardList.innerHTML = '';
-
-  top100.forEach((user, index) => {
-    // Create a div for each entry
-    const entry = document.createElement('div');
-    entry.className = 'leaderboard-entry';
-
-    let armyHTML = '';
-    if (user.army && user.army.army) {
-      const armyUnitsDiv = document.createElement('div');
-      armyUnitsDiv.className = 'army-units';
-
-      Object.entries(user.army.army).forEach(([unitName, count]) => {
-        const unitDiv = document.createElement('div');
-        unitDiv.className = 'army-unit';
-
-        const img = document.createElement('img');
-        img.src = getUnitSprite(unitName);
-
-        const countSpan = document.createElement('span');
-        countSpan.textContent = `x${count}`;
-
-        unitDiv.appendChild(img);
-        unitDiv.appendChild(countSpan);
-        armyUnitsDiv.appendChild(unitDiv);
-      });
-
-      armyHTML = armyUnitsDiv.outerHTML;
-    } else {
-      armyHTML = '<p>No saved army</p>';
-    }
-
-    entry.innerHTML = `
-      <div class="leaderboard-rank">${index + 1}</div>
-      <div class="leaderboard-info">
-        <div class="leaderboard-username">${user.username}</div>
-        <div class="leaderboard-followers">Followers: ${user.followersCount}</div>
-      </div>
-      ${armyHTML}
-    `;
-
-    leaderboardList.appendChild(entry);
-  });
-
-  // Close button event listener
-  modal.querySelector('#close-leaderboard-button').addEventListener('click', () => {
-    document.body.removeChild(modal);
-  });
-
-  // Add click handler to close when clicking outside modal content
-  modal.addEventListener('click', (e) => {
-    if (e.target === modal) {
-      document.body.removeChild(modal);
-    }
-  });
-}
+    saveHeroStats();
+  }
+  
+  updateHeroStatsDisplay();
+});
 
 setupSocialLists();
 
