@@ -2142,6 +2142,11 @@ function addExperience(amount) {
 function saveHeroData() {
   if (!heroData) return;
   
+  // Skip saving if all values are default
+  if (heroData.level === 1 && heroData.experience === 0 && heroData.talent_points === 0) {
+    return;
+  }
+  
   if (heroData.id) {
     // Update existing hero data
     room.collection('hero').update(heroData.id, {
@@ -2167,12 +2172,12 @@ function saveHeroData() {
             talent_points: heroData.talent_points
           });
         } else {
-          // Only create if no entry exists
+          // Only create if no entry exists AND values aren't default
           room.collection('hero').create({
             username: room.party.client.username,
-            level: 1,
-            experience: 0,
-            talent_points: 0
+            level: heroData.level,
+            experience: heroData.experience,
+            talent_points: heroData.talent_points
           }).then(data => {
             heroData = data;
             updateHeroStats();
@@ -2200,18 +2205,13 @@ room.collection('hero').filter({ username: room.party.client.username }).subscri
       }
     }
   } else {
-    // Create initial hero data if none exists
-    room.collection('hero').create({
+    // Create initial hero data object but don't save it to the database
+    heroData = {
       username: room.party.client.username,
       level: 1,
       experience: 0,
       talent_points: 0
-    }).then(data => {
-      heroData = data;
-      updateHeroStats();
-    }).catch(err => {
-      console.error('Error creating hero data:', err);
-    });
+    };
   }
   
   updateHeroStats();
