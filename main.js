@@ -2076,56 +2076,6 @@ observer.observe(mainMenuElement, {
 // Initialize gold display when the game starts
 updateGoldDisplay();
 
-function updateHeroStats() {
-  if (!heroData) return;
-  
-  const usernameElement = document.getElementById('hero-username');
-  const levelElement = document.getElementById('hero-level');
-  const talentPointsElement = document.getElementById('hero-talent-points');
-  const expFillElement = document.getElementById('hero-exp-fill');
-  const expCurrentElement = document.getElementById('hero-exp-current');
-  const expNextElement = document.getElementById('hero-exp-next');
-  
-  // Update displayed values
-  usernameElement.textContent = room.party.client.username;
-  levelElement.textContent = heroData.level;
-  talentPointsElement.textContent = heroData.talent_points;
-  
-  // Calculate experience progress
-  const currentExp = heroData.experience;
-  const nextLevelExp = experiencePerLevel[heroData.level + 1] || 999999;
-  const prevLevelExp = experiencePerLevel[heroData.level] || 0;
-  const expNeeded = nextLevelExp - prevLevelExp;
-  const expProgress = currentExp - prevLevelExp;
-  const expPercentage = Math.min(100, (expProgress / expNeeded) * 100);
-  
-  // Update experience bar and text
-  expFillElement.style.width = `${expPercentage}%`;
-  expCurrentElement.textContent = expProgress;
-  expNextElement.textContent = expNeeded;
-}
-
-function addExperience(amount) {
-  if (!heroData) return;
-  
-  // Add experience
-  heroData.experience += amount;
-  
-  // Check for level up
-  const nextLevel = heroData.level + 1;
-  if (nextLevel <= 10 && heroData.experience >= experiencePerLevel[nextLevel]) {
-    heroData.level = nextLevel;
-    heroData.talent_points += 1;
-    addNotification(`Level Up! You are now level ${nextLevel} and gained a talent point!`);
-  }
-  
-  // Save to database
-  saveHeroData();
-  
-  // Update UI
-  updateHeroStats();
-}
-
 function saveHeroData() {
   if (!heroData) return;
   
@@ -2177,6 +2127,56 @@ room.collection('hero').filter({ username: room.party.client.username }).subscri
   
   updateHeroStats();
 });
+
+function updateHeroStats() {
+  if (!heroData) return;
+  
+  const usernameElement = document.getElementById('hero-username');
+  const levelElement = document.getElementById('hero-level');
+  const talentPointsElement = document.getElementById('hero-talent-points');
+  const expFillElement = document.getElementById('hero-exp-fill');
+  const expCurrentElement = document.getElementById('hero-exp-current');
+  const expNextElement = document.getElementById('hero-exp-next');
+  
+  // Update displayed values
+  usernameElement.textContent = room.party.client.username;
+  levelElement.textContent = heroData.level;
+  talentPointsElement.textContent = heroData.talent_points;
+  
+  // Calculate experience progress
+  const currentExp = heroData.experience;
+  const nextLevelExp = experiencePerLevel[heroData.level + 1] || 999999;
+  const prevLevelExp = experiencePerLevel[heroData.level] || 0;
+  const expNeeded = nextLevelExp - prevLevelExp;
+  const expProgress = currentExp - prevLevelExp;
+  const expPercentage = Math.min(100, (expProgress / expNeeded) * 100);
+  
+  // Update experience bar and text
+  expFillElement.style.width = `${expPercentage}%`;
+  expCurrentElement.textContent = expProgress;
+  expNextElement.textContent = expNeeded;
+}
+
+function addExperience(amount) {
+  if (!heroData) return;
+  
+  // Add experience
+  heroData.experience += amount;
+  
+  // Check for level up
+  const nextLevel = heroData.level + 1;
+  if (nextLevel <= 10 && heroData.experience >= experiencePerLevel[nextLevel]) {
+    heroData.level = nextLevel;
+    heroData.talent_points += 1;
+    addNotification(`Level Up! You are now level ${nextLevel} and gained a talent point!`);
+  }
+  
+  // Save to database
+  saveHeroData();
+  
+  // Update UI
+  updateHeroStats();
+}
 
 // Initialize hero stats when the game starts
 updateHeroStats();
