@@ -1906,6 +1906,65 @@ observer.observe(mainMenuElement, {
 // Initialize gold display when the game starts
 updateGoldDisplay();
 
+function showLeaderboards() {
+  // Create modal div
+  const modal = document.createElement('div');
+  modal.className = 'modal';
+  
+  // Sort users by follower count
+  const sortedUsers = [...Object.values(socialDataMap)].sort((a, b) => 
+    b.followers.length - a.followers.length
+  );
+  
+  // Create content
+  let content = `
+    <div class="modal-content">
+      <h2>Leaderboards</h2>
+      <div class="leaderboard-list">
+  `;
+  
+  sortedUsers.forEach((user, index) => {
+    const army = armies.find(a => a.username === user.username);
+    content += `
+      <div class="leaderboard-entry">
+        <div class="leaderboard-rank">${index + 1}</div>
+        <div class="leaderboard-info">
+          <div class="leaderboard-username">${user.username}</div>
+          <div class="leaderboard-followers">Followers: ${user.followers.length}</div>
+        </div>
+    `;
+    
+    if (army && army.army) {
+      content += `<div class="army-units">`;
+      Object.entries(army.army).forEach(([unitName, count]) => {
+        content += `
+          <div class="army-unit">
+            <img src="${getUnitSprite(unitName)}">
+            <span>x${count}</span>
+          </div>
+        `;
+      });
+      content += `</div>`;
+    }
+    
+    content += `</div>`;
+  });
+  
+  content += `
+      </div>
+      <button id="close-leaderboard">Close</button>
+    </div>
+  `;
+  
+  modal.innerHTML = content;
+  document.body.appendChild(modal);
+  
+  // Add close button handler
+  document.getElementById('close-leaderboard').addEventListener('click', () => {
+    document.body.removeChild(modal);
+  });
+}
+
 function updateSocialFeed() {
   const feedContainer = document.getElementById('social-feed');
   if (!feedContainer) return;
