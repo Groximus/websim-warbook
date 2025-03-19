@@ -152,104 +152,6 @@ export class Battle {
     `;
     document.body.appendChild(this.resultDisplay);
 
-    // Team health bars container
-    this.teamHealthBars = document.createElement('div');
-    this.teamHealthBars.style.cssText = `
-      position: absolute;
-      top: 20px;
-      left: 0;
-      right: 0;
-      display: flex;
-      justify-content: space-between;
-      padding: 0 20px;
-      z-index: 1002;
-    `;
-
-    // Player team health
-    this.playerTeamHealth = document.createElement('div');
-    this.playerTeamHealth.style.cssText = `
-      width: 300px;
-    `;
-    
-    this.playerTeamName = document.createElement('div');
-    this.playerTeamName.style.cssText = `
-      color: white;
-      font-size: 18px;
-      margin-bottom: 5px;
-    `;
-    this.playerTeamName.textContent = options.playerUsername || options.username || 'Player';
-    
-    this.playerHealthBarContainer = document.createElement('div');
-    this.playerHealthBarContainer.style.cssText = `
-      width: 100%;
-      height: 20px;
-      background: #500;
-      border-radius: 4px;
-      overflow: hidden;
-    `;
-    
-    this.playerHealthBar = document.createElement('div');
-    this.playerHealthBar.style.cssText = `
-      width: 100%;
-      height: 100%;
-      background: #00f000;
-      transition: width 0.3s ease;
-    `;
-    
-    this.playerHealthBarContainer.appendChild(this.playerHealthBar);
-    this.playerTeamHealth.appendChild(this.playerTeamName);
-    this.playerTeamHealth.appendChild(this.playerHealthBarContainer);
-
-    // Enemy team health
-    this.enemyTeamHealth = document.createElement('div');
-    this.enemyTeamHealth.style.cssText = `
-      width: 300px;
-      text-align: right;
-    `;
-    
-    this.enemyTeamName = document.createElement('div');
-    this.enemyTeamName.style.cssText = `
-      color: white;
-      font-size: 18px;
-      margin-bottom: 5px;
-    `;
-    this.enemyTeamName.textContent = options.opponentUsername || 'Enemy';
-    
-    this.enemyHealthBarContainer = document.createElement('div');
-    this.enemyHealthBarContainer.style.cssText = `
-      width: 100%;
-      height: 20px;
-      background: #500;
-      border-radius: 4px;
-      overflow: hidden;
-    `;
-    
-    this.enemyHealthBar = document.createElement('div');
-    this.enemyHealthBar.style.cssText = `
-      width: 100%;
-      height: 100%;
-      background: #f00;
-      transition: width 0.3s ease;
-    `;
-    
-    this.enemyHealthBarContainer.appendChild(this.enemyHealthBar);
-    this.enemyTeamHealth.appendChild(this.enemyTeamName);
-    this.enemyTeamHealth.appendChild(this.enemyHealthBarContainer);
-
-    this.teamHealthBars.appendChild(this.playerTeamHealth);
-    this.teamHealthBars.appendChild(this.enemyTeamHealth);
-    document.getElementById('battle-phase').appendChild(this.teamHealthBars);
-
-    // Initialize team health tracking
-    this.maxTeamHealth = {
-      player: 0,
-      ai: 0
-    };
-    this.currentTeamHealth = {
-      player: 0,
-      ai: 0
-    };
-
     // Initialize paused state
     this.isPaused = false;
 
@@ -348,60 +250,35 @@ export class Battle {
     document.addEventListener('visibilitychange', this.handleVisibilityChange);
   }
 
-  updateTeamHealthBars() {
-    // Calculate current total health for each team
-    this.currentTeamHealth.player = this.gameState.activeUnits.player.reduce(
-      (sum, unit) => sum + unit.stats.health, 
-      0
-    );
-    
-    this.currentTeamHealth.ai = this.gameState.activeUnits.ai.reduce(
-      (sum, unit) => sum + unit.stats.health,
-      0
-    );
+  updateAllVolumes() {
+    const safeVolume = Math.min(1, Math.max(0, 0.3 * this.baseVolume));
 
-    // Update health bars
-    if (this.maxTeamHealth.player > 0) {
-      const playerHealthPercent = (this.currentTeamHealth.player / this.maxTeamHealth.player) * 100;
-      this.playerHealthBar.style.width = `${playerHealthPercent}%`;
+    if (this.backgroundMusic) {
+      this.backgroundMusic.volume = safeVolume;
     }
 
-    if (this.maxTeamHealth.ai > 0) {
-      const aiHealthPercent = (this.currentTeamHealth.ai / this.maxTeamHealth.ai) * 100;
-      this.enemyHealthBar.style.width = `${aiHealthPercent}%`;
+    Object.values(this.unitSounds).forEach(sounds => {
+      Object.values(sounds).forEach(audio => {
+        audio.volume = safeVolume;
+      });
+    });
+  }
+
+  handleVisibilityChange() {
+    if (document.hidden) {
+      this.isPaused = true;
+    } else {
+      this.isPaused = false;
+      this.lastTimestamp = null;
     }
   }
 
-  spawnUnit(unit, side) {
-    const y = 100 + Math.random() * 400;
-    const spawnedUnit = {
-      ...unit,
-      stats: {
-        ...unit.stats,
-        possibleActions: unit.stats.possibleActions.map(action => ({ ...action })),
-        range: this.isFollowersBattle ? unit.stats.range * 0.25 : unit.stats.range
-      },
-      x: side === 'player' ? 50 : this.canvas.width - 50,
-      y,
-      currentTarget: null,
-      currentAction: null,
-      side,
-      effects: []
-    };
-
-    spawnedUnit.actionCharges = {};
-    for (const action of spawnedUnit.stats.possibleActions) {
-      if (action.charges) {
-        spawnedUnit.actionCharges[action.name] = action.charges;
-      }
-    }
-
-    // Update max team health when spawning units
-    this.maxTeamHealth[side] += spawnedUnit.stats.baseHealth;
-    this.currentTeamHealth[side] += spawnedUnit.stats.health;
-
-    this.gameState.activeUnits[side].push(spawnedUnit);
-    this.updateTeamHealthBars();
+  setupHUDToggle() {
+    const hudToggle = document.getElementById('hud-toggle');
+    hudToggle.addEventListener('click', () => {
+      this.showHUD = !this.showHUD;
+      hudToggle.textContent = `Show HUD: ${this.showHUD ? 'ON' : 'OFF'}`;
+    });
   }
 
   start() {
@@ -445,6 +322,34 @@ export class Battle {
 
     scheduleNextSpawn('player');
     scheduleNextSpawn('ai');
+  }
+
+  spawnUnit(unit, side) {
+    const y = 100 + Math.random() * 400;
+    const spawnedUnit = {
+      ...unit,
+      stats: {
+        ...unit.stats,
+        possibleActions: unit.stats.possibleActions.map(action => ({ ...action })),
+        // Scale down unit range in followers battle
+        range: this.isFollowersBattle ? unit.stats.range * 0.25 : unit.stats.range
+      },
+      x: side === 'player' ? 50 : this.canvas.width - 50,
+      y,
+      currentTarget: null,
+      currentAction: null,
+      side,
+      effects: []
+    };
+
+    spawnedUnit.actionCharges = {};
+    for (const action of spawnedUnit.stats.possibleActions) {
+      if (action.charges) {
+        spawnedUnit.actionCharges[action.name] = action.charges;
+      }
+    }
+
+    this.gameState.activeUnits[side].push(spawnedUnit);
   }
 
   animate(timestamp) {
@@ -816,9 +721,6 @@ export class Battle {
   }
 
   render() {
-    // Update team health bars
-    this.updateTeamHealthBars();
-
     this.ctx.clearRect(0, 0, this.canvas.width, this.canvas.height);
 
     let allUnits = [
@@ -1174,16 +1076,13 @@ export class Battle {
     `;
     this.resultDisplay.style.display = 'block';
 
-    const cleanup = () => {
+    document.getElementById('back-to-menu-button').addEventListener('click', () => {
       this.resultDisplay.style.display = 'none';
-      this.teamHealthBars.remove();
       this.onBattleEnd(this.battleResult);
       this.timerDisplay.remove();
       this.resultDisplay.remove();
       this.gameOver = true;
-    };
-
-    document.getElementById('back-to-menu-button').addEventListener('click', cleanup);
+    });
   }
 
   playDamageSound(unit) {
@@ -1335,36 +1234,5 @@ export class Battle {
     }
 
     unit.currentAction = { name: "Walk" };
-  }
-
-  handleVisibilityChange() {
-    if (document.hidden) {
-      this.isPaused = true;
-    } else {
-      this.isPaused = false;
-      this.lastTimestamp = null;
-    }
-  }
-
-  setupHUDToggle() {
-    const hudToggle = document.getElementById('hud-toggle');
-    hudToggle.addEventListener('click', () => {
-      this.showHUD = !this.showHUD;
-      hudToggle.textContent = `Show HUD: ${this.showHUD ? 'ON' : 'OFF'}`;
-    });
-  }
-
-  updateAllVolumes() {
-    const safeVolume = Math.min(1, Math.max(0, 0.3 * this.baseVolume));
-
-    if (this.backgroundMusic) {
-      this.backgroundMusic.volume = safeVolume;
-    }
-
-    Object.values(this.unitSounds).forEach(sounds => {
-      Object.values(sounds).forEach(audio => {
-        audio.volume = safeVolume;
-      });
-    });
   }
 }

@@ -515,11 +515,8 @@ function startBattle(canvas, opponentUsername = null, options = {}) {
   document.querySelector('.main-title').classList.add('hidden'); // Hide title during battle
   document.querySelector('.social-lists').classList.add('hidden'); // Hide social lists during battle
   const isOnlineBattle = opponentUsername !== null;
-  
-  const battleOptions = {
-    ...options,
+  battle = new Battle(canvas, gameState, {
     opponentUsername,
-    playerUsername: room.party.client.username,
     isOnlineBattle,
     isFollowersBattle: options.isFollowersBattle || false,
     onBattleEnd: options.onBattleEnd || function(battleResult) {
@@ -543,9 +540,7 @@ function startBattle(canvas, opponentUsername = null, options = {}) {
       updateGoldDisplay();
       updatePlayerArmyToolbar('main-menu');
     }
-  };
-
-  battle = new Battle(canvas, gameState, battleOptions);
+  });
   battle.start();
 }
 
@@ -1636,6 +1631,7 @@ function startBattleWithUnfollow(targetUsername) {
       // Return to main menu
       battlePhase.classList.add('hidden');
       mainMenu.classList.remove('hidden');
+      document.querySelector('.social-lists').classList.remove('hidden'); // Show social lists again
       updateGoldDisplay();
       updatePlayerArmyToolbar('main-menu');
     },
