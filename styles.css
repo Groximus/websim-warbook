@@ -212,7 +212,7 @@ body {
 /* Adjust gold displays */
 .global-gold {
   position: fixed;
-  top: 250px;
+  top: 170px;
   right: 20px;
   font-size: 24px;
   background: rgba(212, 163, 115, 0.8);
@@ -231,10 +231,10 @@ body {
 /* Adjust army list */
 .army-list {
   position: fixed;
-  top: 350px;
+  top: 270px;
   right: 20px;
   width: 185px;
-  max-height: calc(100vh - 370px);
+  max-height: calc(100vh - 290px);
   overflow-y: auto;
   background: rgba(212, 163, 115, 0.8);
   padding: 15px;
@@ -1208,7 +1208,7 @@ body {
   
   /* When hero stats is visible but gold is hidden, move army list up */
   .hero-stats:not(.hidden) + .global-gold.hidden + .army-list {
-    top: 250px;
+    top: 170px;  
   }
   
   /* When both hero stats and gold are hidden, move army list to top */
