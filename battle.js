@@ -688,12 +688,18 @@ export class Battle {
 
     let closestEnemy = enemies[0];
     let closestDistance = this.getDistance(unit, enemies[0]);
+    let farthestEnemy = enemies[0];
+    let farthestDistance = this.getDistance(unit, enemies[0]);
 
     for (const enemy of enemies) {
       const distance = this.getDistance(unit, enemy);
       if (distance < closestDistance) {
         closestDistance = distance;
         closestEnemy = enemy;
+      }
+      if (distance > farthestDistance) {
+        farthestDistance = distance;
+        farthestEnemy = enemy;
       }
     }
 
@@ -1058,7 +1064,7 @@ export class Battle {
       : (this.isOnlineBattle ? 10 : 5);
 
     let timeBonus = 0;
-    if (this.options?.isFollowersBattle) {
+    if (this.options && this.options.isFollowersBattle) {
       const bonusPerFiveSeconds = this.battleResult === 'win' ? 2 : 1;
       timeBonus = Math.floor(this.timer / 5) * bonusPerFiveSeconds;
     }
