@@ -1476,7 +1476,6 @@ const expRequirements = {
   10: 2000
 };
 
-// Function to update hero stats display
 function updateHeroStatsDisplay() {
   if (!heroStats) return;
   
@@ -1511,7 +1510,6 @@ function updateHeroStatsDisplay() {
   }
 }
 
-// Add function to gain experience
 function gainExperience(amount) {
   if (!heroStats) return;
   
@@ -1535,7 +1533,6 @@ function gainExperience(amount) {
   updateHeroStatsDisplay();
 }
 
-// Function to save hero stats to database
 function saveHeroStats() {
   if (!heroStats) return;
   
