@@ -178,7 +178,7 @@ document.getElementById('followers-battle-button').addEventListener('click', () 
   if (!document.getElementById('followers-battle-button').disabled) {
     mainMenu.classList.add('hidden');
     followersEnemySelect.classList.remove('hidden');
-    document.querySelector('.main-title').classList.remove('hidden');
+    document.querySelector('.main-title').classList.remove('hidden'); // Show title
     setupFollowersBattleSelection();
   }
 });
