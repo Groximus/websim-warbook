@@ -1064,14 +1064,13 @@ function setupFollowersBattleSelection() {
         isFollowersBattle: true,
         onBattleEnd: (battleResult) => {
           // Calculate rewards like in Battle.showResult()
-          let goldReward = battleResult === 'win' ? 10 : 5;
-
+          
           // Calculate time bonus for followers battle
           const bonusPerFiveSeconds = battleResult === 'win' ? 2 : 1;
           const timeBonus = Math.floor(battle.timer / 5) * bonusPerFiveSeconds;
 
           // Add total rewards
-          const totalReward = goldReward + timeBonus;
+          const totalReward = battleResult === 'win' ? 10 + timeBonus : 5 + timeBonus;
           gameState.playerGold += totalReward;
 
           // Handle social relationship updates
@@ -1906,3 +1905,38 @@ observer.observe(mainMenuElement, {
 
 // Initialize gold display when the game starts
 updateGoldDisplay();
+
+function updateSocialFeed() {
+  const feedContainer = document.getElementById('social-feed');
+  if (!feedContainer) return;
+  
+  // Sort posts by creation time, newest first
+  const sortedPosts = [...posts].sort((a, b) => 
+    new Date(b.created_at) - new Date(a.created_at)
+  );
+  
+  feedContainer.innerHTML = '';
+  sortedPosts.forEach(post => {
+    const postDiv = document.createElement('div');
+    postDiv.className = 'post-entry';
+    postDiv.innerHTML = `
+      <div class="post-author">${post.author.username}</div>
+      <div class="post-content">${post.content || ''}</div>
+      <div class="post-timestamp">${new Date(post.created_at).toLocaleString()}</div>
+    `;
+    feedContainer.appendChild(postDiv);
+  });
+  
+  // Add event listener for post button
+  document.getElementById('post-button').addEventListener('click', () => {
+    const content = prompt('Enter your post:');
+    if (content && content.trim()) {
+      room.collection('post').create({
+        content: content.trim(),
+        author: { username: room.party.client.username }
+      }).catch(err => {
+        console.error('Error creating post:', err);
+      });
+    }
+  });
+}
