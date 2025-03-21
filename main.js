@@ -2200,8 +2200,7 @@ function saveHeroData() {
     // Create new hero data - first check if one already exists
     room.collection('hero')
       .filter({ username: room.party.client.username })
-      .getList()
-      .then(existingData => {
+      .subscribe(existingData => {
         if (existingData.length > 0) {
           // Update existing entry instead of creating a new one
           heroData = existingData[0];
@@ -2222,9 +2221,6 @@ function saveHeroData() {
             updateHeroStats();
           });
         }
-      })
-      .catch(err => {
-        console.error('Error checking for existing hero data:', err);
       });
   }
 }
