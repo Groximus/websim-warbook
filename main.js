@@ -1793,14 +1793,16 @@ function updateSocialData(result, opponentUsername, opponentSocialData) {
 
 function showLeaderboards() {
   // Prepare the leaderboard data
-  const leaderboardData = allSocialData.map(user => {
-    const armyData = armies.find(a => a.username === user.username);
-    return {
-      username: user.username,
-      followersCount: user.followers?.length || 0,
-      army: armyData
-    };
-  });
+  const leaderboardData = allSocialData
+    .filter(user => user !== undefined && user !== null) 
+    .map(user => {
+      const armyData = armies.find(a => a.username === user.username);
+      return {
+        username: user.username,
+        followersCount: user.followers ? user.followers.length : 0, 
+        army: armyData
+      };
+    });
 
   // Sort by followers count descending
   leaderboardData.sort((a, b) => b.followersCount - a.followersCount);
@@ -1864,6 +1866,7 @@ function showLeaderboards() {
       </div>
       ${armyHTML}
     `;
+
     leaderboardList.appendChild(entry);
   });
 
@@ -2392,35 +2395,3 @@ document.addEventListener('DOMContentLoaded', function() {
   // Add event listener for talents button
   document.getElementById('talents-button').addEventListener('click', showTalentsModal);
 });
-
-function updateSocialFeed() {
-  const socialFeed = document.getElementById('social-feed');
-  if (!socialFeed) return;
-
-  // Sort posts by creation time, newest first
-  const sortedPosts = [...posts].sort((a, b) => 
-    new Date(b.created_at) - new Date(a.created_at)
-  );
-
-  // Render posts
-  socialFeed.innerHTML = sortedPosts.length > 0 
-    ? sortedPosts.map(post => `
-      <div class="post-entry">
-        <div class="post-author">${post.author.username}</div>
-        <div class="post-content">${post.content}</div>
-        <div class="post-timestamp">${new Date(post.created_at).toLocaleString()}</div>
-      </div>
-    `).join('')
-    : '<div class="no-posts">No posts yet</div>';
-
-  // Add click event to post button
-  document.getElementById('post-button').addEventListener('click', () => {
-    const content = prompt('Enter your post:');
-    if (content && content.trim()) {
-      room.collection('post').create({
-        content: content.trim(),
-        author: { username: room.party.client.username }
-      }).catch(err => console.error('Error creating post:', err));
-    }
-  });
-}
