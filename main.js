@@ -2387,7 +2387,7 @@ function showTalentsModal() {
   
   // Reset talents button
   modal.querySelector('#reset-talents-button').addEventListener('click', () => {
-    // Reset all talents to 0
+    // Reset all talents to 0 and update available points display
     for (const talent in currentState) {
       currentState[talent] = 0;
     }
@@ -2423,6 +2423,17 @@ function showTalentsModal() {
 }
 
 function saveTalents(talents) {
+  // Calculate how many points were already spent
+  const previouslySpent = (talentData?.magical_resistances || 0) + 
+                         (talentData?.tougher_fighters || 0) + 
+                         (talentData?.marksmanship || 0);
+  
+  // Calculate total points spent now
+  const totalSpent = talents.magical_resistances + talents.tougher_fighters + talents.marksmanship;
+  
+  // Only subtract the newly spent points
+  const newlySpent = totalSpent - previouslySpent;
+  
   if (!talentData || !talentData.id) {
     // Create new talent data
     room.collection('talents').create({
@@ -2452,10 +2463,9 @@ function saveTalents(talents) {
     });
   }
   
-  // Calculate and update talent points spent
-  const spentPoints = talents.magical_resistances + talents.tougher_fighters + talents.marksmanship;
+  // Update hero talent points
   if (heroData) {
-    heroData.talent_points -= spentPoints;
+    heroData.talent_points -= newlySpent;
     saveHeroData();
   }
 }
