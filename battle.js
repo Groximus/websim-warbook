@@ -382,18 +382,18 @@ export class Battle {
       unit.stats.range = Math.floor(unit.stats.range * rangeBonus);
     }
     
-    // Apply Improve Armours talent
+    // Apply Improve Armours talent (increases armor for all units)
     if (talents.improve_armours > 0) {
       unit.stats.armor += talents.improve_armours * 10;
     }
     
-    // Apply Medium Units Tactics (for medium size units)
+    // Apply Medium Units Tactics talent (for medium sized units)
     if (talents.medium_units_tactics > 0 && unit.stats.size === "medium") {
       const bonus = 1 + (talents.medium_units_tactics * 0.05);
       unit.stats.baseHealth = Math.floor(unit.stats.baseHealth * bonus);
       unit.stats.health = unit.stats.baseHealth;
       
-      // Increase damage of all actions
+      // Increase damage of all actions for medium units
       unit.stats.possibleActions.forEach(action => {
         if (action.damage) {
           action.damage = Math.floor(action.damage * bonus);
@@ -401,19 +401,20 @@ export class Battle {
       });
     }
     
-    // Apply Small Units Frenzy (for small size units)
+    // Apply Small Units Frenzy talent (for small sized units)
     if (talents.small_units_frenzy > 0 && unit.stats.size === "small") {
+      // Increase damage but decrease health
       const damageBonus = 1 + (talents.small_units_frenzy * 0.05);
       const healthPenalty = 1 - (talents.small_units_frenzy * 0.05);
       
-      // Increase damage of all actions
+      // Apply to all damage actions
       unit.stats.possibleActions.forEach(action => {
         if (action.damage) {
           action.damage = Math.floor(action.damage * damageBonus);
         }
       });
       
-      // Decrease health
+      // Apply health penalty
       unit.stats.baseHealth = Math.floor(unit.stats.baseHealth * healthPenalty);
       unit.stats.health = unit.stats.baseHealth;
     }
