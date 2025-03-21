@@ -1,3 +1,161 @@
+// ... existing code ...
+function updateSocialFeed() {
+  // Sort posts by creation time (newest first)
+  const sortedPosts = [...posts].sort((a, b) => 
+    new Date(b.created_at) - new Date(a.created_at)
+  );
+
+  // Get the social feed container
+  const socialFeed = document.getElementById('social-feed');
+  if (!socialFeed) return;
+
+  // Helper function to sanitize content
+  function sanitizeHTML(text) {
+    const element = document.createElement('div');
+    element.textContent = text;
+    return element.innerHTML;
+  }
+
+  // Add posts to the feed
+  sortedPosts.forEach(post => {
+    const postElement = document.createElement('div');
+    postElement.className = 'post-entry';
+    
+    const formattedDate = new Date(post.created_at).toLocaleString();
+    const safeUsername = sanitizeHTML(post.username || post.author?.username || 'Unknown');
+    const safeContent = sanitizeHTML(post.content || post.message || '');
+    
+    postElement.innerHTML = `
+      <div class="post-author">${safeUsername}</div>
+      <div class="post-content">${safeContent}</div>
+      <div class="post-timestamp">${formattedDate}</div>
+    `;
+    
+    socialFeed.appendChild(postElement);
+  });
+
+  // Add post button functionality
+  document.getElementById('post-button').addEventListener('click', () => {
+    const content = prompt('Enter your post:');
+    if (content && content.trim()) {
+      room.collection('post').create({
+        username: room.party.client.username,
+        content: content.trim(),
+        created_at: new Date().toISOString()
+      }).then(() => {
+        // Post will be added through subscription
+      }).catch(err => {
+        console.error('Error creating post:', err);
+      });
+    }
+  });
+}
+// ... existing code ...
+
+// ... existing code ...
+function showLeaderboards() {
+  // Prepare the leaderboard data
+  const leaderboardData = allSocialData
+    .filter(user => user !== undefined && user !== null) 
+    .map(user => {
+      const armyData = armies.find(a => a.username === user.username);
+      return {
+        username: user.username,
+        followersCount: user.followers ? user.followers.length : 0, 
+        army: armyData
+      };
+    });
+
+  // Sort by followers count descending
+  leaderboardData.sort((a, b) => b.followersCount - a.followersCount);
+
+  // Take top 100
+  const top100 = leaderboardData.slice(0, 100);
+
+  // Helper function to sanitize content
+  function sanitizeHTML(text) {
+    const element = document.createElement('div');
+    element.textContent = text;
+    return element.innerHTML;
+  }
+
+  // Create modal div
+  const modal = document.createElement('div');
+  modal.className = 'modal';
+  modal.innerHTML = `
+    <div class="modal-content">
+      <h2>Leaderboard</h2>
+      <div id="leaderboard-list">
+        <!-- Leaderboard entries will go here -->
+      </div>
+      <button id="close-leaderboard-button">Close</button>
+    </div>
+  `;
+  document.body.appendChild(modal);
+
+  // Fill the leaderboard list
+  const leaderboardList = modal.querySelector('#leaderboard-list');
+  leaderboardList.innerHTML = '';
+
+  top100.forEach((user, index) => {
+    // Create a div for each entry
+    const entry = document.createElement('div');
+    entry.className = 'leaderboard-entry';
+    
+    const safeUsername = sanitizeHTML(user.username || 'Unknown');
+
+    let armyHTML = '';
+    if (user.army && user.army.army) {
+      const armyUnitsDiv = document.createElement('div');
+      armyUnitsDiv.className = 'army-units';
+
+      Object.entries(user.army.army).forEach(([unitName, count]) => {
+        const safeUnitName = sanitizeHTML(unitName);
+        const unitDiv = document.createElement('div');
+        unitDiv.className = 'army-unit';
+
+        const img = document.createElement('img');
+        img.src = getUnitSprite(safeUnitName);
+
+        const countSpan = document.createElement('span');
+        countSpan.textContent = `x${count}`;
+
+        unitDiv.appendChild(img);
+        unitDiv.appendChild(countSpan);
+        armyUnitsDiv.appendChild(unitDiv);
+      });
+
+      armyHTML = armyUnitsDiv.outerHTML;
+    } else {
+      armyHTML = '<p>No saved army</p>';
+    }
+
+    entry.innerHTML = `
+      <div class="leaderboard-rank">${index + 1}</div>
+      <div class="leaderboard-info">
+        <div class="leaderboard-username">${safeUsername}</div>
+        <div class="leaderboard-followers">Followers: ${user.followersCount}</div>
+      </div>
+      ${armyHTML}
+    `;
+
+    leaderboardList.appendChild(entry);
+  });
+
+  // Close button event listener
+  modal.querySelector('#close-leaderboard-button').addEventListener('click', () => {
+    document.body.removeChild(modal);
+  });
+
+  // Add click handler to close when clicking outside modal content
+  modal.addEventListener('click', (e) => {
+    if (e.target === modal) {
+      document.body.removeChild(modal);
+    }
+  });
+}
+// ... existing code ...
+
 import { GameState } from './gameState.js';
 import { Battle } from './battle.js';
 import { UNITS } from './units.js';
@@ -756,54 +914,10 @@ Actions:`;
   }
 }
 
-function findClosestArmies(prioritizeNonFollowers = true) {
-  const playerArmy = armies.find(a => a.username === room.party.client.username);
-  if (!playerArmy || !socialData) return [];
-
-  const playerTotalGold = playerArmy.totalGold;
-  
-  // First, split armies into followers and non-followers
-  const nonFollowerArmies = armies.filter(a => 
-    a.username !== room.party.client.username && 
-    !socialData.followers.includes(a.username)
-  );
-
-  const followerArmies = armies.filter(a => 
-    a.username !== room.party.client.username && 
-    socialData.followers.includes(a.username)
-  );
-
-  // Sort each group by gold difference
-  const sortByGoldDiff = (a, b) => {
-    const diffA = Math.abs(a.totalGold - playerTotalGold);
-    const diffB = Math.abs(b.totalGold - playerTotalGold);
-    return diffA - diffB;
-  };
-
-  const sortedNonFollowers = nonFollowerArmies.sort(sortByGoldDiff);
-  const sortedFollowers = followerArmies.sort(sortByGoldDiff);
-
-  if (!prioritizeNonFollowers) {
-    // Combine and sort all armies by gold difference if not prioritizing
-    return [...sortedNonFollowers, ...sortedFollowers].sort(sortByGoldDiff).slice(0, 3);
-  }
-
-  // Prioritize non-followers, then fill remaining slots with followers if needed
-  const result = [...sortedNonFollowers];
-  if (result.length < 3) {
-    result.push(...sortedFollowers.slice(0, 3 - result.length));
-  } else {
-    result.length = 3;
-  }
-
-  return result;
-}
-
 function setupOnlineBattleSelection() {
-  const enemyArmies = document.querySelector('#online-battle-select .enemy-armies');
+  const enemyArmies = document.getElementById('online-battle-select').querySelector('.enemy-armies');
   enemyArmies.innerHTML = '';
   updatePlayerArmyToolbar('online');
-  let tooltip = null;
 
   // Check if toggle already exists
   if (!document.getElementById('prioritize-toggle-checkbox')) {
@@ -1102,6 +1216,7 @@ function setupFollowersBattleSelection() {
         isFollowersBattle: true,
         onBattleEnd: (battleResult) => {
           // Calculate rewards like in Battle.showResult()
+          
           let goldReward = battleResult === 'win' ? 10 : 5;
 
           // Calculate time bonus for followers battle
@@ -1810,6 +1925,13 @@ function showLeaderboards() {
   // Take top 100
   const top100 = leaderboardData.slice(0, 100);
 
+  // Helper function to sanitize content
+  function sanitizeHTML(text) {
+    const element = document.createElement('div');
+    element.textContent = text;
+    return element.innerHTML;
+  }
+
   // Create modal div
   const modal = document.createElement('div');
   modal.className = 'modal';
@@ -1832,6 +1954,8 @@ function showLeaderboards() {
     // Create a div for each entry
     const entry = document.createElement('div');
     entry.className = 'leaderboard-entry';
+    
+    const safeUsername = sanitizeHTML(user.username || 'Unknown');
 
     let armyHTML = '';
     if (user.army && user.army.army) {
@@ -1839,11 +1963,12 @@ function showLeaderboards() {
       armyUnitsDiv.className = 'army-units';
 
       Object.entries(user.army.army).forEach(([unitName, count]) => {
+        const safeUnitName = sanitizeHTML(unitName);
         const unitDiv = document.createElement('div');
         unitDiv.className = 'army-unit';
 
         const img = document.createElement('img');
-        img.src = getUnitSprite(unitName);
+        img.src = getUnitSprite(safeUnitName);
 
         const countSpan = document.createElement('span');
         countSpan.textContent = `x${count}`;
@@ -1861,7 +1986,7 @@ function showLeaderboards() {
     entry.innerHTML = `
       <div class="leaderboard-rank">${index + 1}</div>
       <div class="leaderboard-info">
-        <div class="leaderboard-username">${user.username}</div>
+        <div class="leaderboard-username">${safeUsername}</div>
         <div class="leaderboard-followers">Followers: ${user.followersCount}</div>
       </div>
       ${armyHTML}
@@ -2409,16 +2534,25 @@ function updateSocialFeed() {
   // Clear existing content
   socialFeed.innerHTML = '';
 
+  // Helper function to sanitize content
+  function sanitizeHTML(text) {
+    const element = document.createElement('div');
+    element.textContent = text;
+    return element.innerHTML;
+  }
+
   // Add posts to the feed
   sortedPosts.forEach(post => {
     const postElement = document.createElement('div');
     postElement.className = 'post-entry';
     
     const formattedDate = new Date(post.created_at).toLocaleString();
+    const safeUsername = sanitizeHTML(post.username || post.author?.username || 'Unknown');
+    const safeContent = sanitizeHTML(post.content || post.message || '');
     
     postElement.innerHTML = `
-      <div class="post-author">${post.username || post.author?.username || 'Unknown'}</div>
-      <div class="post-content">${post.content || post.message || ''}</div>
+      <div class="post-author">${safeUsername}</div>
+      <div class="post-content">${safeContent}</div>
       <div class="post-timestamp">${formattedDate}</div>
     `;
     
