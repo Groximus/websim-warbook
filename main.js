@@ -2395,3 +2395,49 @@ document.addEventListener('DOMContentLoaded', function() {
   // Add event listener for talents button
   document.getElementById('talents-button').addEventListener('click', showTalentsModal);
 });
+
+function updateSocialFeed() {
+  // Sort posts by creation time (newest first)
+  const sortedPosts = [...posts].sort((a, b) => 
+    new Date(b.created_at) - new Date(a.created_at)
+  );
+
+  // Get the social feed container
+  const socialFeed = document.getElementById('social-feed');
+  if (!socialFeed) return;
+
+  // Clear existing content
+  socialFeed.innerHTML = '';
+
+  // Add posts to the feed
+  sortedPosts.forEach(post => {
+    const postElement = document.createElement('div');
+    postElement.className = 'post-entry';
+    
+    const formattedDate = new Date(post.created_at).toLocaleString();
+    
+    postElement.innerHTML = `
+      <div class="post-author">${post.username || post.author?.username || 'Unknown'}</div>
+      <div class="post-content">${post.content || post.message || ''}</div>
+      <div class="post-timestamp">${formattedDate}</div>
+    `;
+    
+    socialFeed.appendChild(postElement);
+  });
+
+  // Add post button functionality
+  document.getElementById('post-button').addEventListener('click', () => {
+    const content = prompt('Enter your post:');
+    if (content && content.trim()) {
+      room.collection('post').create({
+        username: room.party.client.username,
+        content: content.trim(),
+        created_at: new Date().toISOString()
+      }).then(() => {
+        // Post will be added through subscription
+      }).catch(err => {
+        console.error('Error creating post:', err);
+      });
+    }
+  });
+}
