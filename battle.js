@@ -12,6 +12,10 @@ export class Battle {
     this.canvas.width = 1200;
     this.canvas.height = 600;
 
+    // Store talent data
+    this.playerTalents = options.talentData || null;
+    this.opponentTalents = options.opponentTalents || null;
+
     this.effectDurations = {
       "stun": 2.0,
       "poison": 3.0
@@ -342,6 +346,13 @@ export class Battle {
       effects: []
     };
 
+    // Apply talents based on side
+    if (side === 'player' && this.playerTalents) {
+      this.applyTalents(spawnedUnit, this.playerTalents);
+    } else if (side === 'ai' && this.opponentTalents) {
+      this.applyTalents(spawnedUnit, this.opponentTalents);
+    }
+
     spawnedUnit.actionCharges = {};
     for (const action of spawnedUnit.stats.possibleActions) {
       if (action.charges) {
@@ -350,6 +361,26 @@ export class Battle {
     }
 
     this.gameState.activeUnits[side].push(spawnedUnit);
+  }
+
+  applyTalents(unit, talents) {
+    // Apply Magical Resistances talent
+    if (talents.magical_resistances > 0) {
+      unit.stats.protection += talents.magical_resistances * 10;
+    }
+    
+    // Apply Tougher Fighters talent (for units with range < 125)
+    if (talents.tougher_fighters > 0 && unit.stats.range < 125) {
+      const healthBonus = 1 + (talents.tougher_fighters * 0.1);
+      unit.stats.baseHealth = Math.floor(unit.stats.baseHealth * healthBonus);
+      unit.stats.health = unit.stats.baseHealth;
+    }
+    
+    // Apply Marksmanship talent (for units with range >= 125)
+    if (talents.marksmanship > 0 && unit.stats.range >= 125) {
+      const rangeBonus = 1 + (talents.marksmanship * 0.05);
+      unit.stats.range = Math.floor(unit.stats.range * rangeBonus);
+    }
   }
 
   animate(timestamp) {

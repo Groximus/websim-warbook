@@ -1216,3 +1216,144 @@ body {
     top: 20px;
   }
 }
+
+.hero-stats .talents-button {
+  display: block;
+  margin: 10px auto 5px;
+  padding: 5px 15px;
+  background: #d4a373;
+  color: #3b2d1f;
+  border: 1px solid #8c6b4f;
+  border-radius: 8px;
+  cursor: pointer;
+  font-size: 16px;
+}
+
+.hero-stats .talents-button:hover {
+  background: #e0ac69;
+}
+
+.hero-stats .talents-button:disabled {
+  background: #888;
+  color: #555;
+  cursor: not-allowed;
+}
+
+/* Talent modal styles */
+.talents-modal {
+  width: 500px;
+  max-width: 90vw;
+}
+
+.talent-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin: 15px 0;
+  padding: 10px;
+  background: rgba(255, 255, 255, 0.2);
+  border-radius: 8px;
+}
+
+.talent-name {
+  font-weight: bold;
+  width: 30%;
+}
+
+.talent-description {
+  flex-grow: 1;
+  font-size: 14px;
+  padding: 0 10px;
+}
+
+.talent-controls {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.talent-value {
+  font-size: 20px;
+  font-weight: bold;
+  width: 20px;
+  text-align: center;
+}
+
+.talent-minus, .talent-plus {
+  width: 30px;
+  height: 30px;
+  font-size: 20px;
+  line-height: 1;
+  padding: 0;
+}
+
+.talent-buttons {
+  display: flex;
+  justify-content: space-between;
+  margin-top: 20px;
+}
+
+.talent-buttons button {
+  padding: 10px 15px;
+}
+
+/* Battle talents display */
+.battle-talents-display {
+  position: fixed;
+  bottom: 80px;
+  left: 50%;
+  transform: translateX(-50%);
+  background: rgba(212, 163, 115, 0.9);
+  padding: 10px 20px;
+  border-radius: 8px;
+  z-index: 1000;
+  color: #3b2d1f;
+  display: flex;
+  gap: 10px;
+  border: 2px solid #8c6b4f;
+}
+
+.battle-talents-container {
+  display: flex;
+  gap: 30px;
+}
+
+.player-talents, .opponent-talents {
+  display: flex;
+  flex-direction: column;
+}
+
+.talent-header {
+  font-weight: bold;
+  margin-bottom: 5px;
+}
+
+.talent-list {
+  display: flex;
+  gap: 10px;
+}
+
+.talent-item {
+  background: rgba(255, 255, 255, 0.5);
+  padding: 3px 8px;
+  border-radius: 4px;
+  font-size: 14px;
+}
+
+/* For mobile */
+@media screen and (max-width: 768px) {
+  .battle-talents-display {
+    width: 90%;
+    font-size: 12px;
+    padding: 5px 10px;
+  }
+  
+  .battle-talents-container {
+    gap: 15px;
+  }
+  
+  .talent-item {
+    font-size: 12px;
+    padding: 2px 5px;
+  }
+}

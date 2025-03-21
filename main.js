@@ -15,6 +15,8 @@ const socialDataMap = {};
 let socialData = null;
 let posts = [];
 let heroData = null; // Add hero data variable
+let talentData = null; // Add talent data variable
+let allTalentData = [];
 
 // Experience required per level
 const experiencePerLevel = {
@@ -530,10 +532,22 @@ function startBattle(canvas, opponentUsername = null, options = {}) {
   document.querySelector('.main-title').classList.add('hidden'); // Hide title during battle
   document.querySelector('.social-lists').classList.add('hidden'); // Hide social lists during battle
   const isOnlineBattle = opponentUsername !== null;
+  
+  // Get opponent's talent data if this is an online battle
+  let opponentTalents = null;
+  if (isOnlineBattle) {
+    const opponentTalentRecord = allTalentData.find(t => t.username === opponentUsername);
+    if (opponentTalentRecord) {
+      opponentTalents = opponentTalentRecord;
+    }
+  }
+  
   battle = new Battle(canvas, gameState, {
     opponentUsername,
     isOnlineBattle,
     isFollowersBattle: options.isFollowersBattle || false,
+    talentData: talentData,
+    opponentTalents: opponentTalents,
     onBattleEnd: options.onBattleEnd || function(battleResult) {
       // Gold rewards are now handled in Battle.showResult()
       
@@ -573,6 +587,10 @@ function startBattle(canvas, opponentUsername = null, options = {}) {
       updatePlayerArmyToolbar('main-menu');
     }
   });
+  
+  // Create talents display for battle
+  displayBattleTalents(talentData, opponentTalents);
+  
   battle.start();
 }
 
@@ -2087,6 +2105,24 @@ setTimeout(() => {
         }
       }
     });
+
+  // Load talent data
+  room.collection('talents')
+    .filter({ username: room.party.client.username })
+    .subscribe((existingTalents) => {
+      if (existingTalents.length > 0) {
+        talentData = existingTalents[0];
+        console.log('Loaded talent data:', talentData);
+      } else {
+        // Initialize default talent data
+        talentData = {
+          username: room.party.client.username,
+          magical_resistances: 0,
+          tougher_fighters: 0,
+          marksmanship: 0
+        };
+      }
+    });
 }, 1000);
 
 function updateHeroStats() {
@@ -2116,6 +2152,12 @@ function updateHeroStats() {
   expFillElement.style.width = `${expPercentage}%`;
   expCurrentElement.textContent = expProgress;
   expNextElement.textContent = expNeeded;
+
+  // Enable/disable talents button based on talent points
+  const talentsButton = document.getElementById('talents-button');
+  if (talentsButton) {
+    talentsButton.disabled = heroData.talent_points <= 0;
+  }
 }
 
 function addExperience(amount) {
@@ -2215,4 +2257,284 @@ room.collection('hero').filter({ username: room.party.client.username }).subscri
   }
   
   updateHeroStats();
+});
+
+function showTalentsModal() {
+  if (!heroData) return;
+  
+  // Create modal element
+  const modal = document.createElement('div');
+  modal.className = 'modal';
+  
+  // Calculate available talent points
+  const availablePoints = heroData.talent_points || 0;
+  const spentPoints = (talentData?.magical_resistances || 0) + 
+                      (talentData?.tougher_fighters || 0) + 
+                      (talentData?.marksmanship || 0);
+  
+  modal.innerHTML = `
+    <div class="modal-content talents-modal">
+      <h2>Talent Points</h2>
+      <p>Available Points: <span id="available-talent-points">${availablePoints}</span></p>
+      
+      <div class="talent-row">
+        <span class="talent-name">Magical Resistances:</span>
+        <span class="talent-description">Each point increases magic resistance by +10</span>
+        <div class="talent-controls">
+          <button class="talent-minus" data-talent="magical_resistances">-</button>
+          <span class="talent-value" id="magical_resistances-value">${talentData?.magical_resistances || 0}</span>
+          <button class="talent-plus" data-talent="magical_resistances">+</button>
+        </div>
+      </div>
+      
+      <div class="talent-row">
+        <span class="talent-name">Tougher Fighters:</span>
+        <span class="talent-description">Each point increases health of melee units by 10%</span>
+        <div class="talent-controls">
+          <button class="talent-minus" data-talent="tougher_fighters">-</button>
+          <span class="talent-value" id="tougher_fighters-value">${talentData?.tougher_fighters || 0}</span>
+          <button class="talent-plus" data-talent="tougher_fighters">+</button>
+        </div>
+      </div>
+      
+      <div class="talent-row">
+        <span class="talent-name">Marksmanship:</span>
+        <span class="talent-description">Each point increases range of ranged units by 5%</span>
+        <div class="talent-controls">
+          <button class="talent-minus" data-talent="marksmanship">-</button>
+          <span class="talent-value" id="marksmanship-value">${talentData?.marksmanship || 0}</span>
+          <button class="talent-plus" data-talent="marksmanship">+</button>
+        </div>
+      </div>
+      
+      <div class="talent-buttons">
+        <button id="reset-talents-button">Reset Talent Points</button>
+        <button id="save-talents-button">Save</button>
+        <button id="cancel-talents-button">Cancel</button>
+      </div>
+    </div>
+  `;
+  
+  document.body.appendChild(modal);
+  
+  // Store the initial state for comparison later
+  const initialTalentState = {
+    magical_resistances: talentData?.magical_resistances || 0,
+    tougher_fighters: talentData?.tougher_fighters || 0,
+    marksmanship: talentData?.marksmanship || 0
+  };
+  
+  // Current state during editing
+  const currentState = { ...initialTalentState };
+  
+  // Function to update UI based on current state
+  function updateTalentUI() {
+    // Update talent values
+    for (const talent in currentState) {
+      const valueElement = document.getElementById(`${talent}-value`);
+      if (valueElement) {
+        valueElement.textContent = currentState[talent];
+      }
+    }
+    
+    // Calculate and update available points
+    const spentPoints = Object.values(currentState).reduce((a, b) => a + b, 0);
+    const availableElement = document.getElementById('available-talent-points');
+    if (availableElement) {
+      availableElement.textContent = heroData.talent_points - spentPoints;
+    }
+    
+    // Enable/disable buttons based on constraints
+    const availablePointsRemaining = heroData.talent_points - spentPoints;
+    
+    // Handle plus buttons
+    const plusButtons = modal.querySelectorAll('.talent-plus');
+    plusButtons.forEach(button => {
+      const talent = button.getAttribute('data-talent');
+      // Disable if at max points (3) or no points left
+      button.disabled = currentState[talent] >= 3 || availablePointsRemaining <= 0;
+    });
+    
+    // Handle minus buttons
+    const minusButtons = modal.querySelectorAll('.talent-minus');
+    minusButtons.forEach(button => {
+      const talent = button.getAttribute('data-talent');
+      // Disable if at 0 points
+      button.disabled = currentState[talent] <= 0;
+    });
+  }
+  
+  // Initialize UI state
+  updateTalentUI();
+  
+  // Add event listeners for talent buttons
+  modal.querySelectorAll('.talent-plus').forEach(button => {
+    button.addEventListener('click', () => {
+      const talent = button.getAttribute('data-talent');
+      if (currentState[talent] < 3) {
+        currentState[talent]++;
+        updateTalentUI();
+      }
+    });
+  });
+  
+  modal.querySelectorAll('.talent-minus').forEach(button => {
+    button.addEventListener('click', () => {
+      const talent = button.getAttribute('data-talent');
+      if (currentState[talent] > 0) {
+        currentState[talent]--;
+        updateTalentUI();
+      }
+    });
+  });
+  
+  // Reset talents button
+  modal.querySelector('#reset-talents-button').addEventListener('click', () => {
+    // Reset all talents to 0
+    for (const talent in currentState) {
+      currentState[talent] = 0;
+    }
+    updateTalentUI();
+  });
+  
+  // Save button
+  modal.querySelector('#save-talents-button').addEventListener('click', () => {
+    // Calculate total points allocated
+    const totalAllocated = Object.values(currentState).reduce((a, b) => a + b, 0);
+    
+    // Check if we have enough points
+    if (totalAllocated <= heroData.talent_points) {
+      // Save to database
+      saveTalents(currentState);
+      document.body.removeChild(modal);
+    } else {
+      alert('You have allocated more points than available!');
+    }
+  });
+  
+  // Cancel button
+  modal.querySelector('#cancel-talents-button').addEventListener('click', () => {
+    document.body.removeChild(modal);
+  });
+  
+  // Add click handler to close when clicking outside modal content
+  modal.addEventListener('click', (e) => {
+    if (e.target === modal) {
+      document.body.removeChild(modal);
+    }
+  });
+}
+
+function saveTalents(talents) {
+  if (!talentData) {
+    // Create new talent data
+    room.collection('talents').create({
+      username: room.party.client.username,
+      magical_resistances: talents.magical_resistances,
+      tougher_fighters: talents.tougher_fighters,
+      marksmanship: talents.marksmanship
+    }).then(data => {
+      talentData = data;
+      console.log('Created new talent data:', talentData);
+    }).catch(err => {
+      console.error('Error creating talent data:', err);
+    });
+  } else {
+    // Update existing talent data
+    room.collection('talents').update(talentData.id, {
+      magical_resistances: talents.magical_resistances,
+      tougher_fighters: talents.tougher_fighters,
+      marksmanship: talents.marksmanship
+    }).then(() => {
+      talentData.magical_resistances = talents.magical_resistances;
+      talentData.tougher_fighters = talents.tougher_fighters;
+      talentData.marksmanship = talents.marksmanship;
+      console.log('Updated talent data:', talentData);
+    }).catch(err => {
+      console.error('Error updating talent data:', err);
+    });
+  }
+}
+
+function displayBattleTalents(playerTalents, opponentTalents) {
+  // Remove any existing talents display
+  const existingDisplay = document.getElementById('battle-talents-display');
+  if (existingDisplay) {
+    existingDisplay.remove();
+  }
+  
+  // Create the talents display element
+  const talentsDisplay = document.createElement('div');
+  talentsDisplay.id = 'battle-talents-display';
+  talentsDisplay.className = 'battle-talents-display';
+  
+  // Format player talents
+  const playerTalentText = formatTalentText(playerTalents, "Your");
+  
+  // Format opponent talents if available
+  let opponentTalentText = '';
+  if (opponentTalents) {
+    opponentTalentText = formatTalentText(opponentTalents, "Opponent's");
+  }
+  
+  talentsDisplay.innerHTML = `
+    <div class="battle-talents-container">
+      <div class="player-talents">
+        ${playerTalentText}
+      </div>
+      ${opponentTalentText ? `
+        <div class="opponent-talents">
+          ${opponentTalentText}
+        </div>
+      ` : ''}
+    </div>
+  `;
+  
+  // Append to the battle phase
+  document.getElementById('battle-phase').appendChild(talentsDisplay);
+}
+
+function formatTalentText(talents, prefix) {
+  if (!talents) return '';
+  
+  const talentItems = [];
+  
+  if (talents.magical_resistances > 0) {
+    talentItems.push(`Magic Resist +${talents.magical_resistances * 10}`);
+  }
+  
+  if (talents.tougher_fighters > 0) {
+    talentItems.push(`Melee HP +${talents.tougher_fighters * 10}%`);
+  }
+  
+  if (talents.marksmanship > 0) {
+    talentItems.push(`Range +${talents.marksmanship * 5}%`);
+  }
+  
+  if (talentItems.length === 0) {
+    return `<div class="talent-header">${prefix} Talents: None</div>`;
+  }
+  
+  return `
+    <div class="talent-header">${prefix} Talents:</div>
+    <div class="talent-list">
+      ${talentItems.map(item => `<div class="talent-item">${item}</div>`).join('')}
+    </div>
+  `;
+}
+
+// Subscribe to the talents collection
+room.collection('talents').subscribe((updatedTalents) => {
+  allTalentData = updatedTalents;
+  
+  // Find current user's talents
+  const userTalents = updatedTalents.find(t => t.username === room.party.client.username);
+  if (userTalents) {
+    talentData = userTalents;
+  }
+});
+
+document.addEventListener('DOMContentLoaded', function() {
+  // Add event listener for talents button
+  document.getElementById('talents-button').addEventListener('click', showTalentsModal);
 });
