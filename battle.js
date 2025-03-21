@@ -381,6 +381,42 @@ export class Battle {
       const rangeBonus = 1 + (talents.marksmanship * 0.05);
       unit.stats.range = Math.floor(unit.stats.range * rangeBonus);
     }
+    
+    // Apply Improve Armours talent
+    if (talents.improve_armours > 0) {
+      unit.stats.armor += talents.improve_armours * 10;
+    }
+    
+    // Apply Medium Units Tactics (for medium size units)
+    if (talents.medium_units_tactics > 0 && unit.stats.size === "medium") {
+      const bonus = 1 + (talents.medium_units_tactics * 0.05);
+      unit.stats.baseHealth = Math.floor(unit.stats.baseHealth * bonus);
+      unit.stats.health = unit.stats.baseHealth;
+      
+      // Increase damage of all actions
+      unit.stats.possibleActions.forEach(action => {
+        if (action.damage) {
+          action.damage = Math.floor(action.damage * bonus);
+        }
+      });
+    }
+    
+    // Apply Small Units Frenzy (for small size units)
+    if (talents.small_units_frenzy > 0 && unit.stats.size === "small") {
+      const damageBonus = 1 + (talents.small_units_frenzy * 0.05);
+      const healthPenalty = 1 - (talents.small_units_frenzy * 0.05);
+      
+      // Increase damage of all actions
+      unit.stats.possibleActions.forEach(action => {
+        if (action.damage) {
+          action.damage = Math.floor(action.damage * damageBonus);
+        }
+      });
+      
+      // Decrease health
+      unit.stats.baseHealth = Math.floor(unit.stats.baseHealth * healthPenalty);
+      unit.stats.health = unit.stats.baseHealth;
+    }
   }
 
   animate(timestamp) {

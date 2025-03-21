@@ -356,12 +356,12 @@ Actions:`;
       if (action.chainDamage) text += `\n  Chains to nearby targets`;
       if (action.areaEffect) text += `\n  AOE attack: Hits all enemies in range`;
 
-      if (action.name === "Smashing Tree") {
-        text += `\n  Bonus damage:\n    +50% vs medium units\n    +100% vs small units`;
+      if (action.name === "Huge Sword") {
+        text += `\n  Bonus damage:\n    +100% vs medium units\n    +50% vs big units`;
       }
 
-            if (action.name === "Huge Sword") {
-        text += `\n  Bonus damage:\n    +100% vs medium units\n    +50% vs big units`;
+            if (action.name === "Smashing Tree") {
+        text += `\n  Bonus damage:\n    +50% vs medium units\n    +100% vs small units`;
       }
 
       if (unit.name === 'Lancer' && action.name === 'Charge') {
@@ -551,7 +551,6 @@ function startBattle(canvas, opponentUsername = null, options = {}) {
     onBattleEnd: options.onBattleEnd || function(battleResult) {
       // Gold rewards are now handled in Battle.showResult()
       
-      // Add experience equal to gold earned
       let goldReward = battleResult === 'win' 
         ? (isOnlineBattle ? 20 : 10) 
         : (isOnlineBattle ? 10 : 5);
@@ -563,6 +562,13 @@ function startBattle(canvas, opponentUsername = null, options = {}) {
       }
 
       const totalReward = goldReward + timeBonus;
+      
+      // Apply pillage talent if battle is won
+      if (battleResult === 'win' && talentData && talentData.pillage > 0) {
+        const pillageBonus = Math.floor(totalReward * (talentData.pillage * 0.10));
+        gameState.playerGold += pillageBonus;
+        addNotification(`Pillage talent provided ${pillageBonus} extra gold!`);
+      }
       
       // Add experience equal to gold earned
       addExperience(totalReward);
@@ -2119,7 +2125,11 @@ setTimeout(() => {
           username: room.party.client.username,
           magical_resistances: 0,
           tougher_fighters: 0,
-          marksmanship: 0
+          marksmanship: 0,
+          pillage: 0,
+          improve_armours: 0,
+          medium_units_tactics: 0,
+          small_units_frenzy: 0
         };
       }
     });
@@ -2261,7 +2271,11 @@ function showTalentsModal() {
   // Calculate available talent points as level minus 1 minus spent points
   const spentPoints = (talentData?.magical_resistances || 0) + 
                       (talentData?.tougher_fighters || 0) + 
-                      (talentData?.marksmanship || 0);
+                      (talentData?.marksmanship || 0) + 
+                      (talentData?.pillage || 0) + 
+                      (talentData?.improve_armours || 0) + 
+                      (talentData?.medium_units_tactics || 0) + 
+                      (talentData?.small_units_frenzy || 0);
   const availablePoints = Math.max(0, (heroData.level - 1) - spentPoints);
   
   modal.innerHTML = `
@@ -2299,112 +2313,68 @@ function showTalentsModal() {
         </div>
       </div>
       
+      <div class="talent-row">
+        <span class="talent-name">Pillage:</span>
+        <span class="talent-description">Each point increases gold from victories by 10%</span>
+        <div class="talent-controls">
+          <button class="talent-minus" data-talent="pillage">-</button>
+          <span class="talent-value" id="pillage-value">${talentData?.pillage || 0}</span>
+          <button class="talent-plus" data-talent="pillage">+</button>
+        </div>
+      </div>
+      
+      <div class="talent-row">
+        <span class="talent-name">Improve Armours:</span>
+        <span class="talent-description">Each point increases armor of units by +10</span>
+        <div class="talent-controls">
+          <button class="talent-minus" data-talent="improve_armours">-</button>
+          <span class="talent-value" id="improve_armours-value">${talentData?.improve_armours || 0}</span>
+          <button class="talent-plus" data-talent="improve_armours">+</button>
+        </div>
+      </div>
+      
+      <div class="talent-row">
+        <span class="talent-name">Medium Units Tactics:</span>
+        <span class="talent-description">Each point increases health and damage of medium units by 5%</span>
+        <div class="talent-controls">
+          <button class="talent-minus" data-talent="medium_units_tactics">-</button>
+          <span class="talent-value" id="medium_units_tactics-value">${talentData?.medium_units_tactics || 0}</span>
+          <button class="talent-plus" data-talent="medium_units_tactics">+</button>
+        </div>
+      </div>
+      
+      <div class="talent-row">
+        <span class="talent-name">Small Units Frenzy:</span>
+        <span class="talent-description">Each point increases damage by 5% but decreases health by 5% for small units</span>
+        <div class="talent-controls">
+          <button class="talent-minus" data-talent="small_units_frenzy">-</button>
+          <span class="talent-value" id="small_units_frenzy-value">${talentData?.small_units_frenzy || 0}</span>
+          <button class="talent-plus" data-talent="small_units_frenzy">+</button>
+        </div>
+      </div>
+      
       <div class="talent-buttons">
         <button id="save-talents-button">Save</button>
         <button id="cancel-talents-button">Cancel</button>
       </div>
     </div>
   `;
-  
-  document.body.appendChild(modal);
+  // ... existing code ...
   
   // Store the initial state for comparison later
   const initialTalentState = {
     magical_resistances: talentData?.magical_resistances || 0,
     tougher_fighters: talentData?.tougher_fighters || 0,
-    marksmanship: talentData?.marksmanship || 0
+    marksmanship: talentData?.marksmanship || 0,
+    pillage: talentData?.pillage || 0,
+    improve_armours: talentData?.improve_armours || 0,
+    medium_units_tactics: talentData?.medium_units_tactics || 0,
+    small_units_frenzy: talentData?.small_units_frenzy || 0
   };
   
   // Current state during editing
   const currentState = { ...initialTalentState };
-  
-  // Function to update UI based on current state
-  function updateTalentUI() {
-    // Update talent values
-    for (const talent in currentState) {
-      const valueElement = document.getElementById(`${talent}-value`);
-      if (valueElement) {
-        valueElement.textContent = currentState[talent];
-      }
-    }
-    
-    // Calculate and update available points based on level minus 1 minus spent points
-    const spentPoints = Object.values(currentState).reduce((a, b) => a + b, 0);
-    const availableElement = document.getElementById('available-talent-points');
-    if (availableElement) {
-      availableElement.textContent = Math.max(0, (heroData.level - 1) - spentPoints);
-    }
-    
-    // Enable/disable buttons based on constraints
-    const availablePointsRemaining = Math.max(0, (heroData.level - 1) - spentPoints);
-    
-    // Handle plus buttons
-    const plusButtons = modal.querySelectorAll('.talent-plus');
-    plusButtons.forEach(button => {
-      const talent = button.getAttribute('data-talent');
-      // Disable if at max points (3) or no points left
-      button.disabled = currentState[talent] >= 3 || availablePointsRemaining <= 0;
-    });
-    
-    // Handle minus buttons
-    const minusButtons = modal.querySelectorAll('.talent-minus');
-    minusButtons.forEach(button => {
-      const talent = button.getAttribute('data-talent');
-      // Disable if at 0 points
-      button.disabled = currentState[talent] <= 0;
-    });
-  }
-  
-  // Initialize UI state
-  updateTalentUI();
-  
-  // Add event listeners for talent buttons
-  modal.querySelectorAll('.talent-plus').forEach(button => {
-    button.addEventListener('click', () => {
-      const talent = button.getAttribute('data-talent');
-      if (currentState[talent] < 3) {
-        currentState[talent]++;
-        updateTalentUI();
-      }
-    });
-  });
-  
-  modal.querySelectorAll('.talent-minus').forEach(button => {
-    button.addEventListener('click', () => {
-      const talent = button.getAttribute('data-talent');
-      if (currentState[talent] > 0) {
-        currentState[talent]--;
-        updateTalentUI();
-      }
-    });
-  });
-  
-  // Save button
-  modal.querySelector('#save-talents-button').addEventListener('click', () => {
-    // Calculate total points allocated
-    const totalAllocated = Object.values(currentState).reduce((a, b) => a + b, 0);
-    
-    // Check if we have enough points
-    if (totalAllocated <= heroData.level - 1) {
-      // Save to database
-      saveTalents(currentState);
-      document.body.removeChild(modal);
-    } else {
-      alert('You have allocated more points than available!');
-    }
-  });
-  
-  // Cancel button
-  modal.querySelector('#cancel-talents-button').addEventListener('click', () => {
-    document.body.removeChild(modal);
-  });
-  
-  // Add click handler to close when clicking outside modal content
-  modal.addEventListener('click', (e) => {
-    if (e.target === modal) {
-      document.body.removeChild(modal);
-    }
-  });
+  // ... existing code ...
 }
 
 function saveTalents(talents) {
@@ -2414,7 +2384,11 @@ function saveTalents(talents) {
       username: room.party.client.username,
       magical_resistances: talents.magical_resistances,
       tougher_fighters: talents.tougher_fighters,
-      marksmanship: talents.marksmanship
+      marksmanship: talents.marksmanship,
+      pillage: talents.pillage,
+      improve_armours: talents.improve_armours,
+      medium_units_tactics: talents.medium_units_tactics,
+      small_units_frenzy: talents.small_units_frenzy
     }).then(data => {
       talentData = data;
       console.log('Created new talent data:', talentData);
@@ -2426,15 +2400,79 @@ function saveTalents(talents) {
     room.collection('talents').update(talentData.id, {
       magical_resistances: talents.magical_resistances,
       tougher_fighters: talents.tougher_fighters,
-      marksmanship: talents.marksmanship
+      marksmanship: talents.marksmanship,
+      pillage: talents.pillage,
+      improve_armours: talents.improve_armours,
+      medium_units_tactics: talents.medium_units_tactics,
+      small_units_frenzy: talents.small_units_frenzy
     }).then(() => {
       talentData.magical_resistances = talents.magical_resistances;
       talentData.tougher_fighters = talents.tougher_fighters;
       talentData.marksmanship = talents.marksmanship;
+      talentData.pillage = talents.pillage;
+      talentData.improve_armours = talents.improve_armours;
+      talentData.medium_units_tactics = talents.medium_units_tactics;
+      talentData.small_units_frenzy = talents.small_units_frenzy;
       console.log('Updated talent data:', talentData);
     }).catch(err => {
       console.error('Error updating talent data:', err);
     });
+  }
+}
+
+function applyTalents(unit, talents) {
+  // Apply Magical Resistances talent
+  if (talents.magical_resistances > 0) {
+    unit.stats.protection += talents.magical_resistances * 10;
+  }
+  
+  // Apply Tougher Fighters talent (for units with range < 125)
+  if (talents.tougher_fighters > 0 && unit.stats.range < 125) {
+    const healthBonus = 1 + (talents.tougher_fighters * 0.1);
+    unit.stats.baseHealth = Math.floor(unit.stats.baseHealth * healthBonus);
+    unit.stats.health = unit.stats.baseHealth;
+  }
+  
+  // Apply Marksmanship talent (for units with range >= 125)
+  if (talents.marksmanship > 0 && unit.stats.range >= 125) {
+    const rangeBonus = 1 + (talents.marksmanship * 0.05);
+    unit.stats.range = Math.floor(unit.stats.range * rangeBonus);
+  }
+  
+  // Apply Improve Armours talent
+  if (talents.improve_armours > 0) {
+    unit.stats.armor += talents.improve_armours * 10;
+  }
+  
+  // Apply Medium Units Tactics (for medium size units)
+  if (talents.medium_units_tactics > 0 && unit.stats.size === "medium") {
+    const bonus = 1 + (talents.medium_units_tactics * 0.05);
+    unit.stats.baseHealth = Math.floor(unit.stats.baseHealth * bonus);
+    unit.stats.health = unit.stats.baseHealth;
+    
+    // Increase damage of all actions
+    unit.stats.possibleActions.forEach(action => {
+      if (action.damage) {
+        action.damage = Math.floor(action.damage * bonus);
+      }
+    });
+  }
+  
+  // Apply Small Units Frenzy (for small size units)
+  if (talents.small_units_frenzy > 0 && unit.stats.size === "small") {
+    const damageBonus = 1 + (talents.small_units_frenzy * 0.05);
+    const healthPenalty = 1 - (talents.small_units_frenzy * 0.05);
+    
+    // Increase damage of all actions
+    unit.stats.possibleActions.forEach(action => {
+      if (action.damage) {
+        action.damage = Math.floor(action.damage * damageBonus);
+      }
+    });
+    
+    // Decrease health
+    unit.stats.baseHealth = Math.floor(unit.stats.baseHealth * healthPenalty);
+    unit.stats.health = unit.stats.baseHealth;
   }
 }
 
@@ -2491,6 +2529,22 @@ function formatTalentText(talents, prefix) {
   
   if (talents.marksmanship > 0) {
     talentItems.push(`Range +${talents.marksmanship * 5}%`);
+  }
+  
+  if (talents.pillage > 0) {
+    talentItems.push(`Victory Gold +${talents.pillage * 10}%`);
+  }
+
+  if (talents.improve_armours > 0) {
+    talentItems.push(`Armor +${talents.improve_armours * 10}`);
+  }
+
+  if (talents.medium_units_tactics > 0) {
+    talentItems.push(`Medium Units +${talents.medium_units_tactics * 5}%`);
+  }
+
+  if (talents.small_units_frenzy > 0) {
+    talentItems.push(`Small Units DMG+${talents.small_units_frenzy * 5}% HP-${talents.small_units_frenzy * 5}%`);
   }
   
   if (talentItems.length === 0) {
