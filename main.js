@@ -2138,7 +2138,13 @@ function updateHeroStats() {
   // Update displayed values
   usernameElement.textContent = room.party.client.username;
   levelElement.textContent = heroData.level;
-  talentPointsElement.textContent = heroData.talent_points;
+  
+  // Calculate available talent points as level minus 1 minus spent points
+  const spentPoints = (talentData?.magical_resistances || 0) + 
+                      (talentData?.tougher_fighters || 0) + 
+                      (talentData?.marksmanship || 0);
+  const availableTalentPoints = Math.max(0, (heroData.level - 1) - spentPoints);
+  talentPointsElement.textContent = availableTalentPoints;
   
   // Calculate experience progress
   const currentExp = heroData.experience;
@@ -2153,8 +2159,6 @@ function updateHeroStats() {
   expCurrentElement.textContent = expProgress;
   expNextElement.textContent = expNeeded;
 
-  // Enable/disable talents button based on talent points
-  // Removed the disabled check on talents button
 }
 
 function addExperience(amount) {
@@ -2167,7 +2171,6 @@ function addExperience(amount) {
   const nextLevel = heroData.level + 1;
   if (nextLevel <= 10 && heroData.experience >= experiencePerLevel[nextLevel]) {
     heroData.level = nextLevel;
-    heroData.talent_points += 1;
     addNotification(`Level Up! You are now level ${nextLevel} and gained a talent point!`);
   }
   
@@ -2182,7 +2185,7 @@ function saveHeroData() {
   if (!heroData) return;
   
   // Skip saving if all values are default
-  if (heroData.level === 1 && heroData.experience === 0 && heroData.talent_points === 0) {
+  if (heroData.level === 1 && heroData.experience === 0) {
     return;
   }
   
@@ -2191,8 +2194,7 @@ function saveHeroData() {
     room.collection('hero').update(heroData.id, {
       username: room.party.client.username,
       level: heroData.level,
-      experience: heroData.experience,
-      talent_points: heroData.talent_points
+      experience: heroData.experience
     }).catch(err => {
       console.error('Error updating hero data:', err);
     });
@@ -2206,16 +2208,14 @@ function saveHeroData() {
           heroData = existingData[0];
           room.collection('hero').update(heroData.id, {
             level: heroData.level,
-            experience: heroData.experience,
-            talent_points: heroData.talent_points
+            experience: heroData.experience
           });
         } else {
           // Only create if no entry exists AND values aren't default
           room.collection('hero').create({
             username: room.party.client.username,
             level: heroData.level,
-            experience: heroData.experience,
-            talent_points: heroData.talent_points
+            experience: heroData.experience
           }).then(data => {
             heroData = data;
             updateHeroStats();
@@ -2244,8 +2244,7 @@ room.collection('hero').filter({ username: room.party.client.username }).subscri
     heroData = {
       username: room.party.client.username,
       level: 1,
-      experience: 0,
-      talent_points: 0
+      experience: 0
     };
   }
   
@@ -2259,11 +2258,11 @@ function showTalentsModal() {
   const modal = document.createElement('div');
   modal.className = 'modal';
   
-  // Calculate available talent points
-  const availablePoints = heroData.talent_points || 0;
+  // Calculate available talent points as level minus 1 minus spent points
   const spentPoints = (talentData?.magical_resistances || 0) + 
                       (talentData?.tougher_fighters || 0) + 
                       (talentData?.marksmanship || 0);
+  const availablePoints = Math.max(0, (heroData.level - 1) - spentPoints);
   
   modal.innerHTML = `
     <div class="modal-content talents-modal">
@@ -2329,15 +2328,15 @@ function showTalentsModal() {
       }
     }
     
-    // Calculate and update available points
+    // Calculate and update available points based on level minus 1 minus spent points
     const spentPoints = Object.values(currentState).reduce((a, b) => a + b, 0);
     const availableElement = document.getElementById('available-talent-points');
     if (availableElement) {
-      availableElement.textContent = heroData.talent_points - spentPoints;
+      availableElement.textContent = Math.max(0, (heroData.level - 1) - spentPoints);
     }
     
     // Enable/disable buttons based on constraints
-    const availablePointsRemaining = heroData.talent_points - spentPoints;
+    const availablePointsRemaining = Math.max(0, (heroData.level - 1) - spentPoints);
     
     // Handle plus buttons
     const plusButtons = modal.querySelectorAll('.talent-plus');
@@ -2386,7 +2385,7 @@ function showTalentsModal() {
     const totalAllocated = Object.values(currentState).reduce((a, b) => a + b, 0);
     
     // Check if we have enough points
-    if (totalAllocated <= heroData.talent_points) {
+    if (totalAllocated <= heroData.level - 1) {
       // Save to database
       saveTalents(currentState);
       document.body.removeChild(modal);
@@ -2436,13 +2435,6 @@ function saveTalents(talents) {
     }).catch(err => {
       console.error('Error updating talent data:', err);
     });
-  }
-  
-  // Calculate and update talent points spent
-  const spentPoints = talents.magical_resistances + talents.tougher_fighters + talents.marksmanship;
-  if (heroData) {
-    heroData.talent_points -= spentPoints;
-    saveHeroData();
   }
 }
 
