@@ -2200,7 +2200,8 @@ function saveHeroData() {
     // Create new hero data - first check if one already exists
     room.collection('hero')
       .filter({ username: room.party.client.username })
-      .subscribe(existingData => {
+      .getList()
+      .then(existingData => {
         if (existingData.length > 0) {
           // Update existing entry instead of creating a new one
           heroData = existingData[0];
@@ -2221,6 +2222,9 @@ function saveHeroData() {
             updateHeroStats();
           });
         }
+      })
+      .catch(err => {
+        console.error('Error checking for existing hero data:', err);
       });
   }
 }
@@ -2301,7 +2305,6 @@ function showTalentsModal() {
       </div>
       
       <div class="talent-buttons">
-        <button id="reset-talents-button">Reset Talent Points</button>
         <button id="save-talents-button">Save</button>
         <button id="cancel-talents-button">Cancel</button>
       </div>
@@ -2381,15 +2384,6 @@ function showTalentsModal() {
     });
   });
   
-  // Reset talents button
-  modal.querySelector('#reset-talents-button').addEventListener('click', () => {
-    // Reset all talents to 0 and update available points display
-    for (const talent in currentState) {
-      currentState[talent] = 0;
-    }
-    updateTalentUI();
-  });
-  
   // Save button
   modal.querySelector('#save-talents-button').addEventListener('click', () => {
     // Calculate total points allocated
@@ -2419,17 +2413,6 @@ function showTalentsModal() {
 }
 
 function saveTalents(talents) {
-  // Calculate how many points were already spent
-  const previouslySpent = (talentData?.magical_resistances || 0) + 
-                         (talentData?.tougher_fighters || 0) + 
-                         (talentData?.marksmanship || 0);
-  
-  // Calculate total points spent now
-  const totalSpent = talents.magical_resistances + talents.tougher_fighters + talents.marksmanship;
-  
-  // Only subtract the newly spent points
-  const newlySpent = totalSpent - previouslySpent;
-  
   if (!talentData || !talentData.id) {
     // Create new talent data
     room.collection('talents').create({
@@ -2459,9 +2442,10 @@ function saveTalents(talents) {
     });
   }
   
-  // Update hero talent points
+  // Calculate and update talent points spent
+  const spentPoints = talents.magical_resistances + talents.tougher_fighters + talents.marksmanship;
   if (heroData) {
-    heroData.talent_points -= newlySpent;
+    heroData.talent_points -= spentPoints;
     saveHeroData();
   }
 }
