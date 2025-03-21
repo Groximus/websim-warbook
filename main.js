@@ -194,7 +194,7 @@ document.getElementById('followers-battle-button').addEventListener('click', () 
   if (!document.getElementById('followers-battle-button').disabled) {
     mainMenu.classList.add('hidden');
     followersEnemySelect.classList.remove('hidden');
-    document.querySelector('.main-title').classList.remove('hidden');
+    document.querySelector('.main-title').classList.remove('hidden'); // Show title
     setupFollowersBattleSelection();
   }
 });
@@ -2197,11 +2197,10 @@ function saveHeroData() {
       console.error('Error updating hero data:', err);
     });
   } else {
-    // Create new hero data - first check if one already exists
+    // Create new hero data - check if one already exists using subscribe instead of getList().then
     room.collection('hero')
       .filter({ username: room.party.client.username })
-      .getList()
-      .then(existingData => {
+      .subscribe(existingData => {
         if (existingData.length > 0) {
           // Update existing entry instead of creating a new one
           heroData = existingData[0];
@@ -2222,9 +2221,6 @@ function saveHeroData() {
             updateHeroStats();
           });
         }
-      })
-      .catch(err => {
-        console.error('Error checking for existing hero data:', err);
       });
   }
 }
