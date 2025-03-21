@@ -1233,12 +1233,6 @@ body {
   background: #e0ac69;
 }
 
-.hero-stats .talents-button:disabled {
-  background: #888;
-  color: #555;
-  cursor: not-allowed;
-}
-
 /* Talent modal styles */
 .talents-modal {
   width: 500px;

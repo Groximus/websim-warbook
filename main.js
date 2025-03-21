@@ -2154,10 +2154,7 @@ function updateHeroStats() {
   expNextElement.textContent = expNeeded;
 
   // Enable/disable talents button based on talent points
-  const talentsButton = document.getElementById('talents-button');
-  if (talentsButton) {
-    talentsButton.disabled = heroData.talent_points <= 0;
-  }
+  // Removed the disabled check on talents button
 }
 
 function addExperience(amount) {
