@@ -2426,7 +2426,7 @@ function showTalentsModal() {
 }
 
 function saveTalents(talents) {
-  if (!talentData) {
+  if (!talentData || !talentData.id) {
     // Create new talent data
     room.collection('talents').create({
       username: room.party.client.username,
@@ -2453,6 +2453,13 @@ function saveTalents(talents) {
     }).catch(err => {
       console.error('Error updating talent data:', err);
     });
+  }
+  
+  // Calculate and update talent points spent
+  const spentPoints = talents.magical_resistances + talents.tougher_fighters + talents.marksmanship;
+  if (heroData) {
+    heroData.talent_points -= spentPoints;
+    saveHeroData();
   }
 }
 
