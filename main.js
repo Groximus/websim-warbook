@@ -21,11 +21,11 @@ let allTalentData = [];
 // Experience required per level
 const experiencePerLevel = {
   1: 0,       // Default
-  2: 100,
-  3: 200,
+  2: 50,
+  3: 150,
   4: 300,
   5: 500,
-  6: 700,
+  6: 725,
   7: 1000,
   8: 1300,
   9: 1600,
