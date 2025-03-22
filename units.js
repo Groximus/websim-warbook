@@ -1,8 +1,8 @@
 const ABILITIES = {
   walk: { name: "Walk", chance: 100 },
   charge: { name: "Charge", chance: 100 },
-  slash: { name: "Slash", chance: 60, damage: 30, type: "physical", duration: 1.8 },
-  shieldBash: { name: "Shield Bash", chance: 40, damage: 15, type: "physical", effect: "stun", duration: 1.3 },
+  slash: { name: "Slash", chance: 65, damage: 25, type: "physical", duration: 1.8 },
+  shieldBash: { name: "Shield Bash", chance: 35, damage: 15, type: "physical", effect: "stun", duration: 1.5 },
   shoot: { name: "Shoot", chance: 100, damage: 40, type: "physical", duration: 2.5 },
   rageStrike: { name: "Rage Strike", chance: 60, damage: 50, type: "physical", duration: 2.0 },
   bloodFrenzy: { name: "Blood Frenzy", chance: 40, damage: 65, type: "physical", duration: 2.0 },
@@ -81,7 +81,7 @@ export const UNITS = {
       movementSpeed: 55,
       baseHealth: 140,
       health: 140,
-      armor: 50,
+      armor: 45,
       protection: 20,
       range: 50,
       size: "small"
