@@ -130,7 +130,7 @@ export class Battle {
     this.timerDisplay = document.createElement('div');
     this.timerDisplay.style.cssText = `
       position: fixed;
-      top: 250px;
+      top: 305px;
       right: 20px;
       font-size: 24px;
       background: rgba(212, 163, 115, 0.8);
