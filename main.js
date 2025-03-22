@@ -1768,6 +1768,42 @@ function updateSocialData(result, opponentUsername, opponentSocialData) {
   updateSocialLists();
 }
 
+function findClosestArmies(prioritizeNonFollowers = true) {
+  if (!armies || !socialData) return [];
+
+  // Get current user's army total gold
+  const userArmy = armies.find(a => a.username === room.party.client.username);
+  if (!userArmy) return [];
+  
+  const userTotalGold = userArmy.totalGold || calculateTotalGold(userArmy);
+
+  // Filter out user's own army
+  const otherArmies = armies.filter(a => a.username !== room.party.client.username);
+  
+  // Calculate closest armies by gold difference
+  otherArmies.forEach(army => {
+    const totalGold = army.totalGold || calculateTotalGold(army);
+    army.goldDifference = Math.abs(totalGold - userTotalGold);
+    army.isFollower = socialData.followers.includes(army.username);
+  });
+
+  // First, filter out followers if prioritizeNonFollowers is true
+  let filteredArmies = otherArmies;
+  if (prioritizeNonFollowers) {
+    const nonFollowers = otherArmies.filter(army => !army.isFollower);
+    // Only use non-followers if we have some, otherwise use all armies
+    if (nonFollowers.length > 0) {
+      filteredArmies = nonFollowers;
+    }
+  }
+
+  // Sort by gold difference
+  filteredArmies.sort((a, b) => a.goldDifference - b.goldDifference);
+
+  // Return top 3 armies
+  return filteredArmies.slice(0, 3);
+}
+
 function updateSocialFeed() {
   const socialFeed = document.getElementById('social-feed');
   if (!socialFeed || !socialData) return;
@@ -1873,6 +1909,7 @@ function showReplyModal(parentId, parentAuthor) {
   // Create modal element
   const modal = document.createElement('div');
   modal.className = 'modal';
+  
   modal.innerHTML = `
     <div class="modal-content">
       <p>Replying to ${parentAuthor}</p>
@@ -2631,40 +2668,4 @@ function displayBattleTalents(playerTalents, opponentTalents) {
   
   // Append to the battle phase
   document.getElementById('battle-phase').appendChild(talentsDisplay);
-}
-
-function findClosestArmies(prioritizeNonFollowers = true) {
-  if (!armies || !socialData) return [];
-
-  // Get current user's army total gold
-  const userArmy = armies.find(a => a.username === room.party.client.username);
-  if (!userArmy) return [];
-  
-  const userTotalGold = userArmy.totalGold || calculateTotalGold(userArmy);
-
-  // Filter out user's own army
-  const otherArmies = armies.filter(a => a.username !== room.party.client.username);
-  
-  // Calculate closest armies by gold difference
-  otherArmies.forEach(army => {
-    const totalGold = army.totalGold || calculateTotalGold(army);
-    army.goldDifference = Math.abs(totalGold - userTotalGold);
-    army.isFollower = socialData.following.includes(army.username);
-  });
-
-  // First, filter out followers if prioritizeNonFollowers is true
-  let filteredArmies = otherArmies;
-  if (prioritizeNonFollowers) {
-    const nonFollowers = otherArmies.filter(army => !army.isFollower);
-    // Only use non-followers if we have some, otherwise use all armies
-    if (nonFollowers.length > 0) {
-      filteredArmies = nonFollowers;
-    }
-  }
-
-  // Sort by gold difference
-  filteredArmies.sort((a, b) => a.goldDifference - b.goldDifference);
-
-  // Return top 3 armies
-  return filteredArmies.slice(0, 3);
 }
