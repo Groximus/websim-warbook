@@ -9,11 +9,11 @@ const ABILITIES = {
   lightningBolt: { name: "Lightning Bolt", chance: 65, damage: 35, type: "magical", duration: 2.2 },
   chainLightning: { name: "Chain Lightning", chance: 35, damage: 25, type: "magical", chainDamage: true, duration: 2.2 },
   swiftStrike: { name: "Swift Strike", chance: 60, damage: 35, type: "physical", duration: 1.2 },
-  naturesFury: { name: "Nature's Fury", chance: 40, damage: 50, type: "magical", duration: 1.5 },
+  naturesFury: { name: "Nature's Fury", chance: 40, damage: 50, type: "magical", duration: 1.4 },
   preciseShot: { name: "Precise Shot", chance: 70, damage: 25, type: "physical", duration: 2.0 },
   poisonArrow: { name: "Poison Arrow", chance: 30, damage: 15, type: "physical", effect: "poison", duration: 1.1 },
-  thrust: { name: "Thrust", chance: 100, damage: 50, type: "physical", duration: 2.2 },
-  clawAttack: { name: "Claw Attack", chance: 60, damage: 35, type: "physical", duration: 1.7 },
+  thrust: { name: "Thrust", chance: 100, damage: 45, type: "physical", duration: 2.2 },
+  clawAttack: { name: "Claw Attack", chance: 60, damage: 40, type: "physical", duration: 1.7 },
   tailSwipe: { 
     name: "Tail Swipe", 
     chance: 40, 
@@ -58,7 +58,7 @@ const ABILITIES = {
     chance: 100,
     damage: 46,
     type: "magical",
-    duration: 2.2,
+    duration: 2.1,
     chainDamage: true,
     chainDamagePercentage: 0.5,
     maxChains: 2
@@ -103,7 +103,7 @@ export const UNITS = {
       health: 160,
       armor: 50,
       protection: 15,
-      range: 100,
+      range: 90,
       size: "medium",
       chargeBonus: 0
     }, ["charge", "thrust"], 2)
@@ -184,7 +184,7 @@ export const UNITS = {
       movementSpeed: 56,
       baseHealth: 166,
       health: 166,
-      armor: 16,
+      armor: 26,
       protection: 36,
       range: 66,
       size: "small"
