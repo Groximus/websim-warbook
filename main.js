@@ -1969,6 +1969,7 @@ function showLeaderboards() {
   // Create modal div
   const modal = document.createElement('div');
   modal.className = 'modal';
+  
   modal.innerHTML = `
     <div class="modal-content">
       <h2>Leaderboard</h2>
@@ -2651,15 +2652,19 @@ function findClosestArmies(prioritizeNonFollowers = true) {
     army.isFollower = socialData.following.includes(army.username);
   });
 
-  // Sort by priority (non-followers first if prioritizeNonFollowers) then by gold difference
-  otherArmies.sort((a, b) => {
-    if (prioritizeNonFollowers) {
-      if (a.isFollower && !b.isFollower) return 1;
-      if (!a.isFollower && b.isFollower) return -1;
+  // First, filter out followers if prioritizeNonFollowers is true
+  let filteredArmies = otherArmies;
+  if (prioritizeNonFollowers) {
+    const nonFollowers = otherArmies.filter(army => !army.isFollower);
+    // Only use non-followers if we have some, otherwise use all armies
+    if (nonFollowers.length > 0) {
+      filteredArmies = nonFollowers;
     }
-    return a.goldDifference - b.goldDifference;
-  });
+  }
+
+  // Sort by gold difference
+  filteredArmies.sort((a, b) => a.goldDifference - b.goldDifference);
 
   // Return top 3 armies
-  return otherArmies.slice(0, 3);
+  return filteredArmies.slice(0, 3);
 }
