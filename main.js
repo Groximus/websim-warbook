@@ -2342,7 +2342,7 @@ function showTalentsModal() {
       
       <div class="talent-row">
         <span class="talent-name">Ogre Protection:</span>
-        <span class="talent-description">Each point increases Orc Ogre armor and magic resistance by +15</span>
+        <span class="talent-description">Each point increases Orc Ogre's armor and magic resistance by +10</span>
         <div class="talent-controls">
           <button class="talent-minus" data-talent="ogre_protection">-</button>
           <span class="talent-value" id="ogre_protection-value">${talentData?.ogre_protection || 0}</span>
@@ -2352,7 +2352,7 @@ function showTalentsModal() {
       
       <div class="talent-row">
         <span class="talent-name">Knight's Training:</span>
-        <span class="talent-description">Each point reduces Knight action duration by 12%</span>
+        <span class="talent-description">Each point decreases Knight's action duration by 10%</span>
         <div class="talent-controls">
           <button class="talent-minus" data-talent="knights_training">-</button>
           <span class="talent-value" id="knights_training-value">${talentData?.knights_training || 0}</span>
@@ -2489,9 +2489,11 @@ function saveTalents(talents) {
       ogre_protection: talents.ogre_protection,
       knights_training: talents.knights_training
     }).then(data => {
-      // ... existing code ...
+      talentData = data;
+      console.log('Created new talent data:', talentData);
+      updateHeroStats(); // Update hero stats after saving
     }).catch(err => {
-      // ... existing code ...
+      console.error('Error creating talent data:', err);
     });
   } else {
     // Update existing talent data
@@ -2515,9 +2517,10 @@ function saveTalents(talents) {
       talentData.small_units_frenzy = talents.small_units_frenzy;
       talentData.ogre_protection = talents.ogre_protection;
       talentData.knights_training = talents.knights_training;
-      // ... existing code ...
+      console.log('Updated talent data:', talentData);
+      updateHeroStats(); // Update hero stats after saving
     }).catch(err => {
-      // ... existing code ...
+      console.error('Error updating talent data:', err);
     });
   }
 }
@@ -2556,17 +2559,23 @@ function formatTalentText(talents, prefix) {
   }
   
   if (talents.ogre_protection > 0) {
-    talentItems.push(`Ogre DEF +${talents.ogre_protection * 15}`);
+    talentItems.push(`Ogre DEF +${talents.ogre_protection * 10}`);
   }
   
   if (talents.knights_training > 0) {
-    talentItems.push(`Knight SPD +${talents.knights_training * 12}%`);
+    talentItems.push(`Knight SPD +${talents.knights_training * 10}%`);
   }
   
   if (talentItems.length === 0) {
     return `<div class="talent-header">${prefix} Talents: None</div>`;
   }
-  // ... existing code ...
+  
+  return `
+    <div class="talent-header">${prefix} Talents:</div>
+    <div class="talent-list">
+      ${talentItems.map(item => `<div class="talent-item">${item}</div>`).join('')}
+    </div>
+  `;
 }
 
 // Subscribe to the talents collection

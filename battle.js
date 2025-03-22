@@ -421,18 +421,16 @@ export class Battle {
     
     // Apply Ogre Protection talent (for Orc Ogre units)
     if (talents.ogre_protection > 0 && unit.name === "Orc Ogre") {
-      const protectionBonus = talents.ogre_protection * 15;
-      unit.stats.armor += protectionBonus;
-      unit.stats.protection += protectionBonus;
+      unit.stats.armor += talents.ogre_protection * 10;
+      unit.stats.protection += talents.ogre_protection * 10;
     }
     
     // Apply Knight's Training talent (for Knight units)
     if (talents.knights_training > 0 && unit.name === "Knight") {
-      const durationBonus = 1 - (talents.knights_training * 0.12);
-      // Apply to all Knight actions
+      const durationReduction = 1 - (talents.knights_training * 0.1);
       unit.stats.possibleActions.forEach(action => {
         if (action.duration) {
-          action.duration *= durationBonus;
+          action.duration *= durationReduction;
         }
       });
     }
