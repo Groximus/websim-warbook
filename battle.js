@@ -381,6 +381,43 @@ export class Battle {
       const rangeBonus = 1 + (talents.marksmanship * 0.05);
       unit.stats.range = Math.floor(unit.stats.range * rangeBonus);
     }
+    
+    // Apply Improve Armours talent (for all units)
+    if (talents.improve_armours > 0) {
+      unit.stats.armor += talents.improve_armours * 10;
+    }
+    
+    // Apply Medium Units Tactics talent (for medium-sized units)
+    if (talents.medium_units_tactics > 0 && unit.stats.size === "medium") {
+      const mediumBonus = 1 + (talents.medium_units_tactics * 0.05);
+      // Apply to health
+      unit.stats.baseHealth = Math.floor(unit.stats.baseHealth * mediumBonus);
+      unit.stats.health = unit.stats.baseHealth;
+      
+      // Apply to damage for all actions
+      unit.stats.possibleActions.forEach(action => {
+        if (action.damage) {
+          action.damage = Math.floor(action.damage * mediumBonus);
+        }
+      });
+    }
+    
+    // Apply Small Units Frenzy talent (for small-sized units)
+    if (talents.small_units_frenzy > 0 && unit.stats.size === "small") {
+      const damageFrenzyBonus = 1 + (talents.small_units_frenzy * 0.05);
+      const healthPenalty = 1 - (talents.small_units_frenzy * 0.05);
+      
+      // Apply damage bonus
+      unit.stats.possibleActions.forEach(action => {
+        if (action.damage) {
+          action.damage = Math.floor(action.damage * damageFrenzyBonus);
+        }
+      });
+      
+      // Apply health penalty
+      unit.stats.baseHealth = Math.floor(unit.stats.baseHealth * healthPenalty);
+      unit.stats.health = unit.stats.baseHealth;
+    }
   }
 
   animate(timestamp) {
@@ -1095,13 +1132,22 @@ export class Battle {
       timeBonus = Math.floor(this.timer / 5) * bonusPerFiveSeconds;
     }
 
-    const totalReward = goldReward + timeBonus;
+    let totalReward = goldReward + timeBonus;
+    
+    // Apply Pillage talent bonus if player won
+    let pillageBonus = 0;
+    if (this.battleResult === 'win' && this.playerTalents && this.playerTalents.pillage > 0) {
+      pillageBonus = Math.floor(totalReward * (this.playerTalents.pillage * 0.1));
+      totalReward += pillageBonus;
+    }
+    
     this.gameState.playerGold += totalReward;
 
     this.resultDisplay.innerHTML = `
       <h2>${this.battleResult === 'win' ? 'Victory!' : 'Defeat!'}</h2>
       <p>Base reward: ${goldReward} gold</p>
       ${timeBonus > 0 ? `<p>Time bonus: ${timeBonus} gold</p>` : ''}
+      ${pillageBonus > 0 ? `<p>Pillage bonus: ${pillageBonus} gold</p>` : ''}
       <p>Total reward: ${totalReward} gold!</p>
       <button id="back-to-menu-button">Back to Menu</button>
     `;

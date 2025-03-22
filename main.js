@@ -562,7 +562,12 @@ function startBattle(canvas, opponentUsername = null, options = {}) {
         timeBonus = Math.floor(battle.timer / 5) * bonusPerFiveSeconds;
       }
 
-      const totalReward = goldReward + timeBonus;
+      // Apply Pillage talent bonus to gold if player won
+      let totalReward = goldReward + timeBonus;
+      if (battleResult === 'win' && talentData && talentData.pillage > 0) {
+        const pillageBonus = Math.floor(totalReward * (talentData.pillage * 0.1));
+        totalReward += pillageBonus;
+      }
       
       // Add experience equal to gold earned
       addExperience(totalReward);
@@ -2119,7 +2124,11 @@ setTimeout(() => {
           username: room.party.client.username,
           magical_resistances: 0,
           tougher_fighters: 0,
-          marksmanship: 0
+          marksmanship: 0,
+          pillage: 0,
+          improve_armours: 0,
+          medium_units_tactics: 0,
+          small_units_frenzy: 0
         };
       }
     });
@@ -2142,7 +2151,11 @@ function updateHeroStats() {
   // Calculate available talent points as level minus 1 minus spent points
   const spentPoints = (talentData?.magical_resistances || 0) + 
                       (talentData?.tougher_fighters || 0) + 
-                      (talentData?.marksmanship || 0);
+                      (talentData?.marksmanship || 0) +
+                      (talentData?.pillage || 0) +
+                      (talentData?.improve_armours || 0) +
+                      (talentData?.medium_units_tactics || 0) +
+                      (talentData?.small_units_frenzy || 0);
   const availableTalentPoints = Math.max(0, (heroData.level - 1) - spentPoints);
   talentPointsElement.textContent = availableTalentPoints;
   
@@ -2261,7 +2274,11 @@ function showTalentsModal() {
   // Calculate available talent points as level minus 1 minus spent points
   const spentPoints = (talentData?.magical_resistances || 0) + 
                       (talentData?.tougher_fighters || 0) + 
-                      (talentData?.marksmanship || 0);
+                      (talentData?.marksmanship || 0) +
+                      (talentData?.pillage || 0) +
+                      (talentData?.improve_armours || 0) +
+                      (talentData?.medium_units_tactics || 0) +
+                      (talentData?.small_units_frenzy || 0);
   const availablePoints = Math.max(0, (heroData.level - 1) - spentPoints);
   
   modal.innerHTML = `
@@ -2299,6 +2316,46 @@ function showTalentsModal() {
         </div>
       </div>
       
+      <div class="talent-row">
+        <span class="talent-name">Pillage:</span>
+        <span class="talent-description">Each point increases gold from victories by 10%</span>
+        <div class="talent-controls">
+          <button class="talent-minus" data-talent="pillage">-</button>
+          <span class="talent-value" id="pillage-value">${talentData?.pillage || 0}</span>
+          <button class="talent-plus" data-talent="pillage">+</button>
+        </div>
+      </div>
+      
+      <div class="talent-row">
+        <span class="talent-name">Improve Armours:</span>
+        <span class="talent-description">Each point increases armor of all units by +10</span>
+        <div class="talent-controls">
+          <button class="talent-minus" data-talent="improve_armours">-</button>
+          <span class="talent-value" id="improve_armours-value">${talentData?.improve_armours || 0}</span>
+          <button class="talent-plus" data-talent="improve_armours">+</button>
+        </div>
+      </div>
+      
+      <div class="talent-row">
+        <span class="talent-name">Medium Units Tactics:</span>
+        <span class="talent-description">Each point increases health and damage of medium units by 5%</span>
+        <div class="talent-controls">
+          <button class="talent-minus" data-talent="medium_units_tactics">-</button>
+          <span class="talent-value" id="medium_units_tactics-value">${talentData?.medium_units_tactics || 0}</span>
+          <button class="talent-plus" data-talent="medium_units_tactics">+</button>
+        </div>
+      </div>
+      
+      <div class="talent-row">
+        <span class="talent-name">Small Units Frenzy:</span>
+        <span class="talent-description">Each point increases damage of small units by 5% but decreases health by 5%</span>
+        <div class="talent-controls">
+          <button class="talent-minus" data-talent="small_units_frenzy">-</button>
+          <span class="talent-value" id="small_units_frenzy-value">${talentData?.small_units_frenzy || 0}</span>
+          <button class="talent-plus" data-talent="small_units_frenzy">+</button>
+        </div>
+      </div>
+      
       <div class="talent-buttons">
         <button id="save-talents-button">Save</button>
         <button id="cancel-talents-button">Cancel</button>
@@ -2312,7 +2369,11 @@ function showTalentsModal() {
   const initialTalentState = {
     magical_resistances: talentData?.magical_resistances || 0,
     tougher_fighters: talentData?.tougher_fighters || 0,
-    marksmanship: talentData?.marksmanship || 0
+    marksmanship: talentData?.marksmanship || 0,
+    pillage: talentData?.pillage || 0,
+    improve_armours: talentData?.improve_armours || 0,
+    medium_units_tactics: talentData?.medium_units_tactics || 0,
+    small_units_frenzy: talentData?.small_units_frenzy || 0
   };
   
   // Current state during editing
@@ -2414,7 +2475,11 @@ function saveTalents(talents) {
       username: room.party.client.username,
       magical_resistances: talents.magical_resistances,
       tougher_fighters: talents.tougher_fighters,
-      marksmanship: talents.marksmanship
+      marksmanship: talents.marksmanship,
+      pillage: talents.pillage,
+      improve_armours: talents.improve_armours,
+      medium_units_tactics: talents.medium_units_tactics,
+      small_units_frenzy: talents.small_units_frenzy
     }).then(data => {
       talentData = data;
       console.log('Created new talent data:', talentData);
@@ -2426,17 +2491,86 @@ function saveTalents(talents) {
     room.collection('talents').update(talentData.id, {
       magical_resistances: talents.magical_resistances,
       tougher_fighters: talents.tougher_fighters,
-      marksmanship: talents.marksmanship
+      marksmanship: talents.marksmanship,
+      pillage: talents.pillage,
+      improve_armours: talents.improve_armours,
+      medium_units_tactics: talents.medium_units_tactics,
+      small_units_frenzy: talents.small_units_frenzy
     }).then(() => {
       talentData.magical_resistances = talents.magical_resistances;
       talentData.tougher_fighters = talents.tougher_fighters;
       talentData.marksmanship = talents.marksmanship;
+      talentData.pillage = talents.pillage;
+      talentData.improve_armours = talents.improve_armours;
+      talentData.medium_units_tactics = talents.medium_units_tactics;
+      talentData.small_units_frenzy = talents.small_units_frenzy;
       console.log('Updated talent data:', talentData);
     }).catch(err => {
       console.error('Error updating talent data:', err);
     });
   }
 }
+
+function formatTalentText(talents, prefix) {
+  if (!talents) return '';
+  
+  const talentItems = [];
+  
+  if (talents.magical_resistances > 0) {
+    talentItems.push(`Magic Resist +${talents.magical_resistances * 10}`);
+  }
+  
+  if (talents.tougher_fighters > 0) {
+    talentItems.push(`Melee HP +${talents.tougher_fighters * 10}%`);
+  }
+  
+  if (talents.marksmanship > 0) {
+    talentItems.push(`Range +${talents.marksmanship * 5}%`);
+  }
+  
+  if (talents.pillage > 0) {
+    talentItems.push(`Gold +${talents.pillage * 10}%`);
+  }
+  
+  if (talents.improve_armours > 0) {
+    talentItems.push(`Armor +${talents.improve_armours * 10}`);
+  }
+  
+  if (talents.medium_units_tactics > 0) {
+    talentItems.push(`Medium Units +${talents.medium_units_tactics * 5}%`);
+  }
+  
+  if (talents.small_units_frenzy > 0) {
+    talentItems.push(`Small DMG +${talents.small_units_frenzy * 5}%`);
+  }
+  
+  if (talentItems.length === 0) {
+    return `<div class="talent-header">${prefix} Talents: None</div>`;
+  }
+  
+  return `
+    <div class="talent-header">${prefix} Talents:</div>
+    <div class="talent-list">
+      ${talentItems.map(item => `<div class="talent-item">${item}</div>`).join('')}
+    </div>
+  `;
+}
+
+// Subscribe to the talents collection
+room.collection('talents').subscribe((updatedTalents) => {
+  allTalentData = updatedTalents;
+  
+  // Find current user's talents
+  const userTalents = updatedTalents.find(t => t.username === room.party.client.username);
+  if (userTalents) {
+    talentData = userTalents;
+  }
+});
+
+document.addEventListener('DOMContentLoaded', function() {
+  // Add event listener for talents button
+  document.getElementById('talents-button').addEventListener('click', showTalentsModal);
+});
 
 function displayBattleTalents(playerTalents, opponentTalents) {
   // Remove any existing talents display
@@ -2475,48 +2609,3 @@ function displayBattleTalents(playerTalents, opponentTalents) {
   // Append to the battle phase
   document.getElementById('battle-phase').appendChild(talentsDisplay);
 }
-
-function formatTalentText(talents, prefix) {
-  if (!talents) return '';
-  
-  const talentItems = [];
-  
-  if (talents.magical_resistances > 0) {
-    talentItems.push(`Magic Resist +${talents.magical_resistances * 10}`);
-  }
-  
-  if (talents.tougher_fighters > 0) {
-    talentItems.push(`Melee HP +${talents.tougher_fighters * 10}%`);
-  }
-  
-  if (talents.marksmanship > 0) {
-    talentItems.push(`Range +${talents.marksmanship * 5}%`);
-  }
-  
-  if (talentItems.length === 0) {
-    return `<div class="talent-header">${prefix} Talents: None</div>`;
-  }
-  
-  return `
-    <div class="talent-header">${prefix} Talents:</div>
-    <div class="talent-list">
-      ${talentItems.map(item => `<div class="talent-item">${item}</div>`).join('')}
-    </div>
-  `;
-}
-
-// Subscribe to the talents collection
-room.collection('talents').subscribe((updatedTalents) => {
-  allTalentData = updatedTalents;
-  
-  // Find current user's talents
-  const userTalents = updatedTalents.find(t => t.username === room.party.client.username);
-  if (userTalents) {
-    talentData = userTalents;
-  }
-});
-
-document.addEventListener('DOMContentLoaded', function() {
-  // Add event listener for talents button
-  document.getElementById('talents-button').addEventListener('click', showTalentsModal);
-});
