@@ -551,21 +551,28 @@ function startBattle(canvas, opponentUsername = null, options = {}) {
     onBattleEnd: options.onBattleEnd || function(battleResult) {
       // Gold rewards are now handled in Battle.showResult()
       
-      // Calculate the same gold rewards for experience
+      // Calculate gold earned for XP purposes
       let goldReward = 0;
       
       if (battleResult === 'win') {
-        if (options.isFollowersBattle) {
+        if (isOnlineBattle) {
+          // Calculate 2% of opponent's army cost
+          const enemyArmyCost = battle.calculateEnemyArmyCost();
+          goldReward = Math.round(enemyArmyCost * 0.02);
+        } else if (options.isFollowersBattle) {
+          // Keep the existing reward for followers battles
           goldReward = 10;
-        } else if (isOnlineBattle) {
-          const enemyArmyCost = battle.calculateEnemyArmyCost();
-          goldReward = Math.ceil(enemyArmyCost * 0.02);
         } else {
+          // Calculate 1% of opponent's army cost for practice battles
           const enemyArmyCost = battle.calculateEnemyArmyCost();
-          goldReward = Math.ceil(enemyArmyCost * 0.01);
+          goldReward = Math.round(enemyArmyCost * 0.01);
         }
       } else {
+        // Keep existing rewards for losses
         goldReward = isOnlineBattle ? 10 : 5;
+        if (options.isFollowersBattle) {
+          goldReward = 5;
+        }
       }
 
       let timeBonus = 0;
@@ -574,7 +581,7 @@ function startBattle(canvas, opponentUsername = null, options = {}) {
         timeBonus = Math.floor(battle.timer / 5) * bonusPerFiveSeconds;
       }
 
-      // Apply Pillage talent bonus to gold if player won
+      // Calculate total reward
       let totalReward = goldReward + timeBonus;
       if (battleResult === 'win' && talentData && talentData.pillage > 0) {
         const pillageBonus = Math.floor(totalReward * (talentData.pillage * 0.1));
@@ -765,49 +772,6 @@ Actions:`;
     });
     enemyArmies.insertAdjacentElement('afterend', backButton);
   }
-}
-
-function findClosestArmies(prioritizeNonFollowers = true) {
-  const playerArmy = armies.find(a => a.username === room.party.client.username);
-  if (!playerArmy || !socialData) return [];
-
-  const playerTotalGold = playerArmy.totalGold;
-  
-  // First, split armies into followers and non-followers
-  const nonFollowerArmies = armies.filter(a => 
-    a.username !== room.party.client.username && 
-    !socialData.followers.includes(a.username)
-  );
-
-  const followerArmies = armies.filter(a => 
-    a.username !== room.party.client.username && 
-    socialData.followers.includes(a.username)
-  );
-
-  // Sort each group by gold difference
-  const sortByGoldDiff = (a, b) => {
-    const diffA = Math.abs(a.totalGold - playerTotalGold);
-    const diffB = Math.abs(b.totalGold - playerTotalGold);
-    return diffA - diffB;
-  };
-
-  const sortedNonFollowers = nonFollowerArmies.sort(sortByGoldDiff);
-  const sortedFollowers = followerArmies.sort(sortByGoldDiff);
-
-  if (!prioritizeNonFollowers) {
-    // Combine and sort all armies by gold difference if not prioritizing
-    return [...sortedNonFollowers, ...sortedFollowers].sort(sortByGoldDiff).slice(0, 3);
-  }
-
-  // Prioritize non-followers, then fill remaining slots with followers if needed
-  const result = [...sortedNonFollowers];
-  if (result.length < 3) {
-    result.push(...sortedFollowers.slice(0, 3 - result.length));
-  } else {
-    result.length = 3;
-  }
-
-  return result;
 }
 
 function setupOnlineBattleSelection() {
@@ -1118,9 +1082,11 @@ function setupFollowersBattleSelection() {
           const bonusPerFiveSeconds = battleResult === 'win' ? 2 : 1;
           const timeBonus = Math.floor(battle.timer / 5) * bonusPerFiveSeconds;
 
-          // Add total rewards
-          const totalReward = battleResult === 'win' ? 10 + timeBonus : 5 + timeBonus;
+          // Calculate gold reward
+          let goldReward = battleResult === 'win' ? 10 : 5;
 
+          // Add total rewards
+          const totalReward = goldReward + timeBonus;
           gameState.playerGold += totalReward;
           
           // Add experience equal to gold earned

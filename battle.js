@@ -1124,23 +1124,25 @@ export class Battle {
   showResult() {
     let goldReward = 0;
     
-    // Calculate reward based on battle type and result
     if (this.battleResult === 'win') {
-      if (this.options?.isFollowersBattle) {
-        // Keep existing rewards for followers battles
+      if (this.isOnlineBattle) {
+        // Calculate 2% of opponent's army cost
+        const enemyArmyCost = this.calculateEnemyArmyCost();
+        goldReward = Math.round(enemyArmyCost * 0.02);
+      } else if (this.options?.isFollowersBattle) {
+        // Keep the existing reward for followers battles
         goldReward = 10;
-      } else if (this.isOnlineBattle) {
-        // 2% of enemy army cost for online battles
-        const enemyArmyCost = this.calculateEnemyArmyCost();
-        goldReward = Math.ceil(enemyArmyCost * 0.02);
       } else {
-        // 1% of enemy army cost for practice battles
+        // Calculate 1% of opponent's army cost for practice battles
         const enemyArmyCost = this.calculateEnemyArmyCost();
-        goldReward = Math.ceil(enemyArmyCost * 0.01);
+        goldReward = Math.round(enemyArmyCost * 0.01);
       }
     } else {
-      // Keep existing loss rewards
+      // Keep existing rewards for losses
       goldReward = this.isOnlineBattle ? 10 : 5;
+      if (this.options?.isFollowersBattle) {
+        goldReward = 5;
+      }
     }
 
     let timeBonus = 0;
@@ -1178,20 +1180,12 @@ export class Battle {
       this.gameOver = true;
     });
   }
-  
+
   calculateEnemyArmyCost() {
     let totalCost = 0;
-    this.gameState.activeUnits.ai.forEach(unit => {
-      if (unit.cost) {
-        totalCost += unit.cost;
-      }
-    });
-    
-    // If enemy units don't have cost property, estimate based on a default value
-    if (totalCost === 0) {
-      totalCost = this.gameState.activeUnits.ai.length * 100;
+    for (const unit of this.gameState.aiUnits) {
+      totalCost += unit.cost || 0;
     }
-    
     return totalCost;
   }
 
