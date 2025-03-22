@@ -2461,6 +2461,7 @@ function saveTalents(talents) {
     }).then(data => {
       talentData = data;
       console.log('Created new talent data:', talentData);
+      updateHeroStats(); // Update hero stats after saving
     }).catch(err => {
       console.error('Error creating talent data:', err);
     });
@@ -2483,6 +2484,7 @@ function saveTalents(talents) {
       talentData.medium_units_tactics = talents.medium_units_tactics;
       talentData.small_units_frenzy = talents.small_units_frenzy;
       console.log('Updated talent data:', talentData);
+      updateHeroStats(); // Update hero stats after saving
     }).catch(err => {
       console.error('Error updating talent data:', err);
     });
