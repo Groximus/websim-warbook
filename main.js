@@ -1785,194 +1785,13 @@ function updateSocialData(result, opponentUsername, opponentSocialData) {
   updateSocialLists();
 }
 
-function updateSocialFeed() {
-  const socialFeed = document.getElementById('social-feed');
-  if (!socialFeed || !socialData) return;
-
-  // Collect our own posts' ids
-  const ourPostIds = posts
-    .filter(post => post.author === room.party.client.username)
-    .map(post => post.id);
-
-  // Filter posts to include:
-  // - Posts authored by ourselves or people we follow
-  // - Replies to our posts, regardless of the author
-  const relevantUsernames = [room.party.client.username, ...socialData.following];
-  const filteredPosts = posts.filter(post =>
-    relevantUsernames.includes(post.author) ||
-    (post.parent_id && ourPostIds.includes(post.parent_id))
-  );
-
-  // Build a mapping from post id to post
-  const postsById = {};
-  filteredPosts.forEach(post => {
-    postsById[post.id] = post;
-  });
-
-  // Group replies by parent_id
-  const repliesByParentId = {};
-  filteredPosts.forEach(post => {
-    if (post.parent_id) {
-      if (!repliesByParentId[post.parent_id]) {
-        repliesByParentId[post.parent_id] = [];
-      }
-      repliesByParentId[post.parent_id].push(post);
-    }
-  });
-
-  // Get top-level posts (parent_id == null)
-  const topLevelPosts = filteredPosts.filter(post => !post.parent_id);
-
-  // Sort top-level posts by created_at descending
-  topLevelPosts.sort((a, b) => new Date(b.created_at) - new Date(a.created_at));
-
-  // Clear existing feed
-  socialFeed.innerHTML = '';
-
-  // Display posts and their replies
-  topLevelPosts.forEach(post => {
-    const postEntry = createPostEntry(post);
-
-    // Append replies, if any
-    const replies = repliesByParentId[post.id];
-    if (replies) {
-      replies.sort((a, b) => new Date(a.created_at) - new Date(b.created_at)); // Sort replies ascending
-      const repliesContainer = document.createElement('div');
-      repliesContainer.className = 'post-replies';
-      replies.forEach(reply => {
-        const replyEntry = createPostEntry(reply, true);
-        repliesContainer.appendChild(replyEntry);
-      });
-      postEntry.appendChild(repliesContainer);
-    }
-
-    socialFeed.appendChild(postEntry);
-  });
-}
-
-// New helper function to create post entries
-function createPostEntry(post, isReply = false) {
-  const postEntry = document.createElement('div');
-  postEntry.className = isReply ? 'post-entry reply-entry' : 'post-entry';
-
-  const postAuthor = document.createElement('div');
-  postAuthor.className = 'post-author';
-  postAuthor.textContent = post.author;
-
-  const postContent = document.createElement('div');
-  postContent.className = 'post-content';
-  postContent.textContent = post.content;
-
-  const postTimestamp = document.createElement('div');
-  postTimestamp.className = 'post-timestamp';
-  postTimestamp.textContent = new Date(post.created_at).toLocaleString();
-
-  postEntry.appendChild(postAuthor);
-  postEntry.appendChild(postContent);
-  postEntry.appendChild(postTimestamp);
-
-  // If the post is not by the current user and is not a reply, add a Reply button
-  if (!isReply && post.author !== room.party.client.username) {
-    const replyButton = document.createElement('button');
-    replyButton.className = 'reply-button';
-    replyButton.textContent = 'Reply';
-    replyButton.addEventListener('click', () => {
-      showReplyModal(post.id, post.author);
-    });
-    postEntry.appendChild(replyButton);
-  }
-
-  return postEntry;
-}
-
-// Function to show reply modal
-function showReplyModal(parentId, parentAuthor) {
-  // Create modal element
-  const modal = document.createElement('div');
-  modal.className = 'modal';
-  modal.innerHTML = `
-    <div class="modal-content">
-      <p>Replying to ${parentAuthor}</p>
-      <textarea id="reply-textarea" placeholder="Enter your reply..." rows="5" cols="30"></textarea>
-      <br>
-      <button id="submit-reply-button">Reply</button>
-      <button id="cancel-reply-button">Cancel</button>
-    </div>
-  `;
-  document.body.appendChild(modal);
-
-  // Event listeners for buttons
-  modal.querySelector('#submit-reply-button').addEventListener('click', () => {
-    const content = modal.querySelector('#reply-textarea').value.trim();
-    if (content.length === 0) {
-      alert("Reply cannot be empty.");
-      return;
-    }
-    createPost(content, parentId);
-    document.body.removeChild(modal);
-  });
-
-  modal.querySelector('#cancel-reply-button').addEventListener('click', () => {
-    document.body.removeChild(modal);
-  });
-}
-
-function createPost(content, parentId = null) {
-  room.collection('post').create({
-    content: content,
-    author: room.party.client.username,
-    created_at: new Date().toISOString(),
-    parent_id: parentId,
-  }).then(() => {
-    // Post created successfully
-  }).catch((error) => {
-    console.error('Error creating post:', error);
-    alert('Failed to create post.');
-  });
-}
-
-// Event handler for post button
-document.getElementById('post-button').addEventListener('click', () => {
-  showPostModal();
-});
-
-function showPostModal() {
-  // Create modal element
-  const modal = document.createElement('div');
-  modal.className = 'modal';
-  modal.innerHTML = `
-    <div class="modal-content">
-      <textarea id="post-textarea" placeholder="Enter your message..." rows="5" cols="30"></textarea>
-      <br>
-      <button id="submit-post-button">Post</button>
-      <button id="cancel-post-button">Cancel</button>
-    </div>
-  `;
-  document.body.appendChild(modal);
-
-  // Event listeners for buttons
-  modal.querySelector('#submit-post-button').addEventListener('click', () => {
-    const content = modal.querySelector('#post-textarea').value.trim();
-    if (content.length === 0) {
-      alert("Post cannot be empty.");
-      return;
-    }
-    createPost(content);
-    document.body.removeChild(modal);
-  });
-
-  modal.querySelector('#cancel-post-button').addEventListener('click', () => {
-    document.body.removeChild(modal);
-  });
-}
-
 function showLeaderboards() {
   // Prepare the leaderboard data
   const leaderboardData = allSocialData.map(user => {
     const armyData = armies.find(a => a.username === user.username);
     return {
       username: user.username,
-      followersCount: user.followers.length,
+      followersCount: user.followers ? user.followers.length : 0,
       army: armyData
     };
   });
@@ -2035,7 +1854,7 @@ function showLeaderboards() {
       <div class="leaderboard-rank">${index + 1}</div>
       <div class="leaderboard-info">
         <div class="leaderboard-username">${user.username}</div>
-        <div class="leaderboard-followers">Followers: ${user.followers.length}</div>
+        <div class="leaderboard-followers">Followers: ${user.followersCount}</div>
       </div>
       ${armyHTML}
     `;
