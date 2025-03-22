@@ -151,9 +151,9 @@ export const UNITS = {
   elf: {
     melee: createUnit("Bladedancer", 100, {
       movementSpeed: 60,
-      baseHealth: 115,
-      health: 115,
-      armor: 10,
+      baseHealth: 90,
+      health: 90,
+      armor: 0,
       protection: 45,
       range: 60,
       size: "small"
