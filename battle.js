@@ -366,7 +366,7 @@ export class Battle {
   applyTalents(unit, talents) {
     // Apply Magical Resistances talent
     if (talents.magical_resistances > 0) {
-      unit.stats.protection += talents.magical_resistances * 10;
+      unit.stats.protection += talents.magical_resistances * 7;
     }
     
     // Apply Tougher Fighters talent (for units with range < 125)
@@ -384,7 +384,7 @@ export class Battle {
     
     // Apply Improve Armours talent (for all units)
     if (talents.improve_armours > 0) {
-      unit.stats.armor += talents.improve_armours * 10;
+      unit.stats.armor += talents.improve_armours * 7;
     }
     
     // Apply Medium Units Tactics talent (for medium-sized units)
@@ -404,8 +404,8 @@ export class Battle {
     
     // Apply Small Units Frenzy talent (for small-sized units)
     if (talents.small_units_frenzy > 0 && unit.stats.size === "small") {
-      const damageFrenzyBonus = 1 + (talents.small_units_frenzy * 0.05);
-      const healthPenalty = 1 - (talents.small_units_frenzy * 0.05);
+      const damageFrenzyBonus = 1 + (talents.small_units_frenzy * 0.08);
+      const healthPenalty = 1 - (talents.small_units_frenzy * 0.08);
       
       // Apply damage bonus
       unit.stats.possibleActions.forEach(action => {

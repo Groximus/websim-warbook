@@ -2288,7 +2288,7 @@ function showTalentsModal() {
       
       <div class="talent-row">
         <span class="talent-name">Magical Resistances:</span>
-        <span class="talent-description">Each point increases magic resistance by +10</span>
+        <span class="talent-description">Each point increases magic resistance by +7</span>
         <div class="talent-controls">
           <button class="talent-minus" data-talent="magical_resistances">-</button>
           <span class="talent-value" id="magical_resistances-value">${talentData?.magical_resistances || 0}</span>
@@ -2328,7 +2328,7 @@ function showTalentsModal() {
       
       <div class="talent-row">
         <span class="talent-name">Improve Armours:</span>
-        <span class="talent-description">Each point increases armor of all units by +10</span>
+        <span class="talent-description">Each point increases armor of all units by +7</span>
         <div class="talent-controls">
           <button class="talent-minus" data-talent="improve_armours">-</button>
           <span class="talent-value" id="improve_armours-value">${talentData?.improve_armours || 0}</span>
@@ -2348,7 +2348,7 @@ function showTalentsModal() {
       
       <div class="talent-row">
         <span class="talent-name">Small Units Frenzy:</span>
-        <span class="talent-description">Each point increases damage of small units by 5% but decreases health by 5%</span>
+        <span class="talent-description">Each point increases damage of small units by 8% but decreases health by 8%</span>
         <div class="talent-controls">
           <button class="talent-minus" data-talent="small_units_frenzy">-</button>
           <span class="talent-value" id="small_units_frenzy-value">${talentData?.small_units_frenzy || 0}</span>
@@ -2517,7 +2517,7 @@ function formatTalentText(talents, prefix) {
   const talentItems = [];
   
   if (talents.magical_resistances > 0) {
-    talentItems.push(`Magic Resist +${talents.magical_resistances * 10}`);
+    talentItems.push(`Magic Resist +${talents.magical_resistances * 7}`);
   }
   
   if (talents.tougher_fighters > 0) {
@@ -2533,7 +2533,7 @@ function formatTalentText(talents, prefix) {
   }
   
   if (talents.improve_armours > 0) {
-    talentItems.push(`Armor +${talents.improve_armours * 10}`);
+    talentItems.push(`Armor +${talents.improve_armours * 7}`);
   }
   
   if (talents.medium_units_tactics > 0) {
@@ -2541,7 +2541,7 @@ function formatTalentText(talents, prefix) {
   }
   
   if (talents.small_units_frenzy > 0) {
-    talentItems.push(`Small DMG +${talents.small_units_frenzy * 5}%`);
+    talentItems.push(`Small DMG +${talents.small_units_frenzy * 8}%`);
   }
   
   if (talentItems.length === 0) {
