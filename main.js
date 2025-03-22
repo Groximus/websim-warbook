@@ -771,6 +771,45 @@ Actions:`;
   }
 }
 
+function findClosestArmies(prioritizeNonFollowers = true) {
+  if (!socialData || !allSocialData || !armies) return [];
+
+  // Exclude the current user
+  const otherArmies = armies.filter(a => a.username !== room.party.client.username);
+  
+  // Get following list for filtering
+  const following = socialData.following || [];
+  
+  // Sort armies by criteria (prioritizing non-followers if flag is true)
+  let sortedArmies = [...otherArmies];
+  
+  if (prioritizeNonFollowers) {
+    // First show non-following users, then following users
+    sortedArmies.sort((a, b) => {
+      const aIsFollowing = following.includes(a.username);
+      const bIsFollowing = following.includes(b.username);
+      
+      if (aIsFollowing && !bIsFollowing) return 1;
+      if (!aIsFollowing && bIsFollowing) return -1;
+      
+      // If both are following or both are not following, sort by total gold descending
+      const aTotalGold = a.totalGold || calculateTotalGold(a);
+      const bTotalGold = b.totalGold || calculateTotalGold(b);
+      return bTotalGold - aTotalGold;
+    });
+  } else {
+    // Sort purely by total gold
+    sortedArmies.sort((a, b) => {
+      const aTotalGold = a.totalGold || calculateTotalGold(a);
+      const bTotalGold = b.totalGold || calculateTotalGold(b);
+      return bTotalGold - aTotalGold;
+    });
+  }
+  
+  // Take top entries (max 3)
+  return sortedArmies.slice(0, 3);
+}
+
 function setupOnlineBattleSelection() {
   const enemyArmies = document.querySelector('#online-battle-select .enemy-armies');
   enemyArmies.innerHTML = '';
