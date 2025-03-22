@@ -2587,3 +2587,35 @@ function displayBattleTalents(playerTalents, opponentTalents) {
   // Append to the battle phase
   document.getElementById('battle-phase').appendChild(talentsDisplay);
 }
+
+function findClosestArmies(prioritizeNonFollowers = true) {
+  if (!armies || !socialData) return [];
+
+  // Get current user's army total gold
+  const userArmy = armies.find(a => a.username === room.party.client.username);
+  if (!userArmy) return [];
+  
+  const userTotalGold = userArmy.totalGold || calculateTotalGold(userArmy);
+
+  // Filter out user's own army
+  const otherArmies = armies.filter(a => a.username !== room.party.client.username);
+  
+  // Calculate closest armies by gold difference
+  otherArmies.forEach(army => {
+    const totalGold = army.totalGold || calculateTotalGold(army);
+    army.goldDifference = Math.abs(totalGold - userTotalGold);
+    army.isFollower = socialData.following.includes(army.username);
+  });
+
+  // Sort by priority (non-followers first if prioritizeNonFollowers) then by gold difference
+  otherArmies.sort((a, b) => {
+    if (prioritizeNonFollowers) {
+      if (a.isFollower && !b.isFollower) return 1;
+      if (!a.isFollower && b.isFollower) return -1;
+    }
+    return a.goldDifference - b.goldDifference;
+  });
+
+  // Return top 3 armies
+  return otherArmies.slice(0, 3);
+}
