@@ -313,8 +313,8 @@ export class Battle {
         const unit = queue.splice(randomIndex, 1)[0];
         
         // Check if this is a followers battle from options
-        const baseDelay = this.options?.isFollowersBattle ? 3 : 300;
-        const randomDelay = this.options?.isFollowersBattle ? 5 : 500;
+        const baseDelay = this.options?.isFollowersBattle ? 3 : 75; 
+        const randomDelay = this.options?.isFollowersBattle ? 5 : 125; 
         const delay = baseDelay + Math.random() * randomDelay;
 
         setTimeout(() => {
@@ -1122,9 +1122,25 @@ export class Battle {
   }
 
   showResult() {
-    let goldReward = this.battleResult === 'win' 
-      ? (this.isOnlineBattle ? 20 : 10) 
-      : (this.isOnlineBattle ? 10 : 5);
+    let goldReward = 5; 
+    
+    if (this.battleResult === 'win') {
+      if (this.isOnlineBattle) {
+        // 2% of enemy army cost for online battles
+        const enemyArmyCost = this.calculateEnemyArmyCost();
+        goldReward = Math.max(10, Math.floor(enemyArmyCost * 0.02));
+      } else if (this.options?.isFollowersBattle) {
+        // Keep original reward for followers battle
+        goldReward = 10;
+      } else {
+        // 1% of enemy army cost for practice battles
+        const enemyArmyCost = this.calculateEnemyArmyCost();
+        goldReward = Math.max(5, Math.floor(enemyArmyCost * 0.01));
+      }
+    } else {
+      // Keep original rewards for losing
+      goldReward = this.isOnlineBattle ? 10 : 5;
+    }
 
     let timeBonus = 0;
     if (this.options?.isFollowersBattle) {
@@ -1160,6 +1176,15 @@ export class Battle {
       this.resultDisplay.remove();
       this.gameOver = true;
     });
+  }
+
+  // New helper method to calculate enemy army cost
+  calculateEnemyArmyCost() {
+    let totalCost = 0;
+    this.gameState.activeUnits.ai.forEach(unit => {
+      totalCost += unit.cost || 100; // Default to 100 if cost is not specified
+    });
+    return totalCost;
   }
 
   playDamageSound(unit) {
