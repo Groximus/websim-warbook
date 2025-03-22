@@ -1557,6 +1557,47 @@ room.collection('post').subscribe((updatedPosts) => {
   updateSocialFeed();
 });
 
+function updateSocialFeed() {
+  const feedElement = document.getElementById('social-feed');
+  if (!feedElement || !posts) return;
+  
+  // Sort posts by creation time (newest first)
+  const sortedPosts = [...posts].sort((a, b) => 
+    new Date(b.created_at) - new Date(a.created_at)
+  );
+  
+  // Build HTML for the feed
+  feedElement.innerHTML = sortedPosts.map(post => {
+    const date = new Date(post.created_at);
+    const timeString = date.toLocaleString();
+    
+    return `
+      <div class="post-entry">
+        <div class="post-author">${post.username || post.author?.username || 'Unknown'}</div>
+        <div class="post-content">${post.content || post.message || ''}</div>
+        <div class="post-timestamp">${timeString}</div>
+      </div>
+    `;
+  }).join('');
+}
+
+// Add post button handler 
+document.getElementById('post-button').addEventListener('click', () => {
+  const content = prompt('What would you like to post?');
+  if (content && content.trim()) {
+    room.collection('post').create({
+      username: room.party.client.username,
+      content: content.trim(),
+      message: content.trim(),
+      created_at: new Date().toISOString()
+    }).then(() => {
+      updateSocialFeed();
+    }).catch(err => {
+      console.error('Error creating post:', err);
+    });
+  }
+});
+
 function showUnfollowPrompt(targetUsername) {
   // Create modal div
   const modal = document.createElement('div');
