@@ -1557,47 +1557,6 @@ room.collection('post').subscribe((updatedPosts) => {
   updateSocialFeed();
 });
 
-function updateSocialFeed() {
-  const feedElement = document.getElementById('social-feed');
-  if (!feedElement || !posts) return;
-  
-  // Sort posts by creation time (newest first)
-  const sortedPosts = [...posts].sort((a, b) => 
-    new Date(b.created_at) - new Date(a.created_at)
-  );
-  
-  // Build HTML for the feed
-  feedElement.innerHTML = sortedPosts.map(post => {
-    const date = new Date(post.created_at);
-    const timeString = date.toLocaleString();
-    
-    return `
-      <div class="post-entry">
-        <div class="post-author">${post.username || post.author?.username || 'Unknown'}</div>
-        <div class="post-content">${post.content || post.message || ''}</div>
-        <div class="post-timestamp">${timeString}</div>
-      </div>
-    `;
-  }).join('');
-}
-
-// Add post button handler 
-document.getElementById('post-button').addEventListener('click', () => {
-  const content = prompt('What would you like to post?');
-  if (content && content.trim()) {
-    room.collection('post').create({
-      username: room.party.client.username,
-      content: content.trim(),
-      message: content.trim(),
-      created_at: new Date().toISOString()
-    }).then(() => {
-      updateSocialFeed();
-    }).catch(err => {
-      console.error('Error creating post:', err);
-    });
-  }
-});
-
 function showUnfollowPrompt(targetUsername) {
   // Create modal div
   const modal = document.createElement('div');
@@ -1826,6 +1785,187 @@ function updateSocialData(result, opponentUsername, opponentSocialData) {
   updateSocialLists();
 }
 
+function updateSocialFeed() {
+  const socialFeed = document.getElementById('social-feed');
+  if (!socialFeed || !socialData) return;
+
+  // Collect our own posts' ids
+  const ourPostIds = posts
+    .filter(post => post.author === room.party.client.username)
+    .map(post => post.id);
+
+  // Filter posts to include:
+  // - Posts authored by ourselves or people we follow
+  // - Replies to our posts, regardless of the author
+  const relevantUsernames = [room.party.client.username, ...socialData.following];
+  const filteredPosts = posts.filter(post =>
+    relevantUsernames.includes(post.author) ||
+    (post.parent_id && ourPostIds.includes(post.parent_id))
+  );
+
+  // Build a mapping from post id to post
+  const postsById = {};
+  filteredPosts.forEach(post => {
+    postsById[post.id] = post;
+  });
+
+  // Group replies by parent_id
+  const repliesByParentId = {};
+  filteredPosts.forEach(post => {
+    if (post.parent_id) {
+      if (!repliesByParentId[post.parent_id]) {
+        repliesByParentId[post.parent_id] = [];
+      }
+      repliesByParentId[post.parent_id].push(post);
+    }
+  });
+
+  // Get top-level posts (parent_id == null)
+  const topLevelPosts = filteredPosts.filter(post => !post.parent_id);
+
+  // Sort top-level posts by created_at descending
+  topLevelPosts.sort((a, b) => new Date(b.created_at) - new Date(a.created_at));
+
+  // Clear existing feed
+  socialFeed.innerHTML = '';
+
+  // Display posts and their replies
+  topLevelPosts.forEach(post => {
+    const postEntry = createPostEntry(post);
+
+    // Append replies, if any
+    const replies = repliesByParentId[post.id];
+    if (replies) {
+      replies.sort((a, b) => new Date(a.created_at) - new Date(b.created_at)); // Sort replies ascending
+      const repliesContainer = document.createElement('div');
+      repliesContainer.className = 'post-replies';
+      replies.forEach(reply => {
+        const replyEntry = createPostEntry(reply, true);
+        repliesContainer.appendChild(replyEntry);
+      });
+      postEntry.appendChild(repliesContainer);
+    }
+
+    socialFeed.appendChild(postEntry);
+  });
+}
+
+// New helper function to create post entries
+function createPostEntry(post, isReply = false) {
+  const postEntry = document.createElement('div');
+  postEntry.className = isReply ? 'post-entry reply-entry' : 'post-entry';
+
+  const postAuthor = document.createElement('div');
+  postAuthor.className = 'post-author';
+  postAuthor.textContent = post.author;
+
+  const postContent = document.createElement('div');
+  postContent.className = 'post-content';
+  postContent.textContent = post.content;
+
+  const postTimestamp = document.createElement('div');
+  postTimestamp.className = 'post-timestamp';
+  postTimestamp.textContent = new Date(post.created_at).toLocaleString();
+
+  postEntry.appendChild(postAuthor);
+  postEntry.appendChild(postContent);
+  postEntry.appendChild(postTimestamp);
+
+  // If the post is not by the current user and is not a reply, add a Reply button
+  if (!isReply && post.author !== room.party.client.username) {
+    const replyButton = document.createElement('button');
+    replyButton.className = 'reply-button';
+    replyButton.textContent = 'Reply';
+    replyButton.addEventListener('click', () => {
+      showReplyModal(post.id, post.author);
+    });
+    postEntry.appendChild(replyButton);
+  }
+
+  return postEntry;
+}
+
+// Function to show reply modal
+function showReplyModal(parentId, parentAuthor) {
+  // Create modal element
+  const modal = document.createElement('div');
+  modal.className = 'modal';
+  modal.innerHTML = `
+    <div class="modal-content">
+      <p>Replying to ${parentAuthor}</p>
+      <textarea id="reply-textarea" placeholder="Enter your reply..." rows="5" cols="30"></textarea>
+      <br>
+      <button id="submit-reply-button">Reply</button>
+      <button id="cancel-reply-button">Cancel</button>
+    </div>
+  `;
+  document.body.appendChild(modal);
+
+  // Event listeners for buttons
+  modal.querySelector('#submit-reply-button').addEventListener('click', () => {
+    const content = modal.querySelector('#reply-textarea').value.trim();
+    if (content.length === 0) {
+      alert("Reply cannot be empty.");
+      return;
+    }
+    createPost(content, parentId);
+    document.body.removeChild(modal);
+  });
+
+  modal.querySelector('#cancel-reply-button').addEventListener('click', () => {
+    document.body.removeChild(modal);
+  });
+}
+
+function createPost(content, parentId = null) {
+  room.collection('post').create({
+    content: content,
+    author: room.party.client.username,
+    created_at: new Date().toISOString(),
+    parent_id: parentId,
+  }).then(() => {
+    // Post created successfully
+  }).catch((error) => {
+    console.error('Error creating post:', error);
+    alert('Failed to create post.');
+  });
+}
+
+// Event handler for post button
+document.getElementById('post-button').addEventListener('click', () => {
+  showPostModal();
+});
+
+function showPostModal() {
+  // Create modal element
+  const modal = document.createElement('div');
+  modal.className = 'modal';
+  modal.innerHTML = `
+    <div class="modal-content">
+      <textarea id="post-textarea" placeholder="Enter your message..." rows="5" cols="30"></textarea>
+      <br>
+      <button id="submit-post-button">Post</button>
+      <button id="cancel-post-button">Cancel</button>
+    </div>
+  `;
+  document.body.appendChild(modal);
+
+  // Event listeners for buttons
+  modal.querySelector('#submit-post-button').addEventListener('click', () => {
+    const content = modal.querySelector('#post-textarea').value.trim();
+    if (content.length === 0) {
+      alert("Post cannot be empty.");
+      return;
+    }
+    createPost(content);
+    document.body.removeChild(modal);
+  });
+
+  modal.querySelector('#cancel-post-button').addEventListener('click', () => {
+    document.body.removeChild(modal);
+  });
+}
+
 function showLeaderboards() {
   // Prepare the leaderboard data
   const leaderboardData = allSocialData.map(user => {
@@ -1979,11 +2119,7 @@ setTimeout(() => {
           username: room.party.client.username,
           magical_resistances: 0,
           tougher_fighters: 0,
-          marksmanship: 0,
-          pillage: 0,
-          improve_armours: 0,
-          medium_units_tactics: 0,
-          small_units_frenzy: 0
+          marksmanship: 0
         };
       }
     });
@@ -2125,11 +2261,7 @@ function showTalentsModal() {
   // Calculate available talent points as level minus 1 minus spent points
   const spentPoints = (talentData?.magical_resistances || 0) + 
                       (talentData?.tougher_fighters || 0) + 
-                      (talentData?.marksmanship || 0) +
-                      (talentData?.pillage || 0) + 
-                      (talentData?.improve_armours || 0) + 
-                      (talentData?.medium_units_tactics || 0) + 
-                      (talentData?.small_units_frenzy || 0);
+                      (talentData?.marksmanship || 0);
   const availablePoints = Math.max(0, (heroData.level - 1) - spentPoints);
   
   modal.innerHTML = `
@@ -2167,46 +2299,6 @@ function showTalentsModal() {
         </div>
       </div>
       
-      <div class="talent-row">
-        <span class="talent-name">Pillage:</span>
-        <span class="talent-description">Each point increases gold from victories by 10%</span>
-        <div class="talent-controls">
-          <button class="talent-minus" data-talent="pillage">-</button>
-          <span class="talent-value" id="pillage-value">${talentData?.pillage || 0}</span>
-          <button class="talent-plus" data-talent="pillage">+</button>
-        </div>
-      </div>
-      
-      <div class="talent-row">
-        <span class="talent-name">Improve Armours:</span>
-        <span class="talent-description">Each point increases armor of all units by +10</span>
-        <div class="talent-controls">
-          <button class="talent-minus" data-talent="improve_armours">-</button>
-          <span class="talent-value" id="improve_armours-value">${talentData?.improve_armours || 0}</span>
-          <button class="talent-plus" data-talent="improve_armours">+</button>
-        </div>
-      </div>
-      
-      <div class="talent-row">
-        <span class="talent-name">Medium Units Tactics:</span>
-        <span class="talent-description">Each point increases health and damage of medium units by 5%</span>
-        <div class="talent-controls">
-          <button class="talent-minus" data-talent="medium_units_tactics">-</button>
-          <span class="talent-value" id="medium_units_tactics-value">${talentData?.medium_units_tactics || 0}</span>
-          <button class="talent-plus" data-talent="medium_units_tactics">+</button>
-        </div>
-      </div>
-      
-      <div class="talent-row">
-        <span class="talent-name">Small Units Frenzy:</span>
-        <span class="talent-description">Each point increases damage of small units by 5% but decreases health by 5%</span>
-        <div class="talent-controls">
-          <button class="talent-minus" data-talent="small_units_frenzy">-</button>
-          <span class="talent-value" id="small_units_frenzy-value">${talentData?.small_units_frenzy || 0}</span>
-          <button class="talent-plus" data-talent="small_units_frenzy">+</button>
-        </div>
-      </div>
-      
       <div class="talent-buttons">
         <button id="save-talents-button">Save</button>
         <button id="cancel-talents-button">Cancel</button>
@@ -2214,15 +2306,13 @@ function showTalentsModal() {
     </div>
   `;
   
+  document.body.appendChild(modal);
+  
   // Store the initial state for comparison later
   const initialTalentState = {
     magical_resistances: talentData?.magical_resistances || 0,
     tougher_fighters: talentData?.tougher_fighters || 0,
-    marksmanship: talentData?.marksmanship || 0,
-    pillage: talentData?.pillage || 0,
-    improve_armours: talentData?.improve_armours || 0,
-    medium_units_tactics: talentData?.medium_units_tactics || 0,
-    small_units_frenzy: talentData?.small_units_frenzy || 0
+    marksmanship: talentData?.marksmanship || 0
   };
   
   // Current state during editing
@@ -2324,11 +2414,7 @@ function saveTalents(talents) {
       username: room.party.client.username,
       magical_resistances: talents.magical_resistances,
       tougher_fighters: talents.tougher_fighters,
-      marksmanship: talents.marksmanship,
-      pillage: talents.pillage,
-      improve_armours: talents.improve_armours,
-      medium_units_tactics: talents.medium_units_tactics,
-      small_units_frenzy: talents.small_units_frenzy
+      marksmanship: talents.marksmanship
     }).then(data => {
       talentData = data;
       console.log('Created new talent data:', talentData);
@@ -2340,19 +2426,11 @@ function saveTalents(talents) {
     room.collection('talents').update(talentData.id, {
       magical_resistances: talents.magical_resistances,
       tougher_fighters: talents.tougher_fighters,
-      marksmanship: talents.marksmanship,
-      pillage: talents.pillage,
-      improve_armours: talents.improve_armours,
-      medium_units_tactics: talents.medium_units_tactics,
-      small_units_frenzy: talents.small_units_frenzy
+      marksmanship: talents.marksmanship
     }).then(() => {
       talentData.magical_resistances = talents.magical_resistances;
       talentData.tougher_fighters = talents.tougher_fighters;
       talentData.marksmanship = talents.marksmanship;
-      talentData.pillage = talents.pillage;
-      talentData.improve_armours = talents.improve_armours;
-      talentData.medium_units_tactics = talents.medium_units_tactics;
-      talentData.small_units_frenzy = talents.small_units_frenzy;
       console.log('Updated talent data:', talentData);
     }).catch(err => {
       console.error('Error updating talent data:', err);
@@ -2415,22 +2493,6 @@ function formatTalentText(talents, prefix) {
     talentItems.push(`Range +${talents.marksmanship * 5}%`);
   }
   
-  if (talents.pillage > 0) {
-    talentItems.push(`Gold +${talents.pillage * 10}%`);
-  }
-  
-  if (talents.improve_armours > 0) {
-    talentItems.push(`Armor +${talents.improve_armours * 10}`);
-  }
-  
-  if (talents.medium_units_tactics > 0) {
-    talentItems.push(`Medium +${talents.medium_units_tactics * 5}%`);
-  }
-  
-  if (talents.small_units_frenzy > 0) {
-    talentItems.push(`Small DMG +${talents.small_units_frenzy * 5}%`);
-  }
-  
   if (talentItems.length === 0) {
     return `<div class="talent-header">${prefix} Talents: None</div>`;
   }
@@ -2458,37 +2520,3 @@ document.addEventListener('DOMContentLoaded', function() {
   // Add event listener for talents button
   document.getElementById('talents-button').addEventListener('click', showTalentsModal);
 });
-
-// Inside startBattle function, before displaying battle results
-Battle.prototype.showResult = function() {
-  let goldReward = this.battleResult === 'win' 
-    ? (this.isOnlineBattle ? 20 : 10) 
-    : (this.isOnlineBattle ? 10 : 5);
-
-  let timeBonus = 0;
-  if (this.options?.isFollowersBattle) {
-    const bonusPerFiveSeconds = this.battleResult === 'win' ? 2 : 1;
-    timeBonus = Math.floor(this.timer / 5) * bonusPerFiveSeconds;
-  }
-
-  // Apply pillage talent bonus if player won
-  let pillageBonus = 0;
-  if (this.battleResult === 'win' && this.playerTalents && this.playerTalents.pillage > 0) {
-    pillageBonus = Math.floor((goldReward + timeBonus) * (this.playerTalents.pillage * 0.1));
-  }
-
-  const totalReward = goldReward + timeBonus + pillageBonus;
-  this.gameState.playerGold += totalReward;
-
-  this.resultDisplay.innerHTML = `
-    <h2>${this.battleResult === 'win' ? 'Victory!' : 'Defeat!'}</h2>
-    <p>Base reward: ${goldReward} gold</p>
-    ${timeBonus > 0 ? `<p>Time bonus: ${timeBonus} gold</p>` : ''}
-    ${pillageBonus > 0 ? `<p>Pillage bonus: ${pillageBonus} gold</p>` : ''}
-    <p>Total reward: ${totalReward} gold!</p>
-    <button id="back-to-menu-button">Back to Menu</button>
-  `;
-  this.resultDisplay.style.display = 'block';
-
-  // ... existing code ...
-}
