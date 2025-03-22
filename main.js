@@ -2106,7 +2106,9 @@ setTimeout(() => {
           pillage: 0,
           improve_armours: 0,
           medium_units_tactics: 0,
-          small_units_frenzy: 0
+          small_units_frenzy: 0,
+          ogre_protection: 0,
+          knights_training: 0
         };
       }
     });
@@ -2133,7 +2135,9 @@ function updateHeroStats() {
                       (talentData?.pillage || 0) +
                       (talentData?.improve_armours || 0) +
                       (talentData?.medium_units_tactics || 0) +
-                      (talentData?.small_units_frenzy || 0);
+                      (talentData?.small_units_frenzy || 0) +
+                      (talentData?.ogre_protection || 0) +
+                      (talentData?.knights_training || 0);
   const availableTalentPoints = Math.max(0, (heroData.level - 1) - spentPoints);
   talentPointsElement.textContent = availableTalentPoints;
   
@@ -2256,7 +2260,9 @@ function showTalentsModal() {
                       (talentData?.pillage || 0) +
                       (talentData?.improve_armours || 0) +
                       (talentData?.medium_units_tactics || 0) +
-                      (talentData?.small_units_frenzy || 0);
+                      (talentData?.small_units_frenzy || 0) +
+                      (talentData?.ogre_protection || 0) +
+                      (talentData?.knights_training || 0);
   const availablePoints = Math.max(0, (heroData.level - 1) - spentPoints);
   
   modal.innerHTML = `
@@ -2334,6 +2340,26 @@ function showTalentsModal() {
         </div>
       </div>
       
+      <div class="talent-row">
+        <span class="talent-name">Ogre Protection:</span>
+        <span class="talent-description">Each point increases Orc Ogre armor and magic resistance by +15</span>
+        <div class="talent-controls">
+          <button class="talent-minus" data-talent="ogre_protection">-</button>
+          <span class="talent-value" id="ogre_protection-value">${talentData?.ogre_protection || 0}</span>
+          <button class="talent-plus" data-talent="ogre_protection">+</button>
+        </div>
+      </div>
+      
+      <div class="talent-row">
+        <span class="talent-name">Knight's Training:</span>
+        <span class="talent-description">Each point reduces Knight action duration by 12%</span>
+        <div class="talent-controls">
+          <button class="talent-minus" data-talent="knights_training">-</button>
+          <span class="talent-value" id="knights_training-value">${talentData?.knights_training || 0}</span>
+          <button class="talent-plus" data-talent="knights_training">+</button>
+        </div>
+      </div>
+      
       <div class="talent-buttons">
         <button id="save-talents-button">Save</button>
         <button id="cancel-talents-button">Cancel</button>
@@ -2351,7 +2377,9 @@ function showTalentsModal() {
     pillage: talentData?.pillage || 0,
     improve_armours: talentData?.improve_armours || 0,
     medium_units_tactics: talentData?.medium_units_tactics || 0,
-    small_units_frenzy: talentData?.small_units_frenzy || 0
+    small_units_frenzy: talentData?.small_units_frenzy || 0,
+    ogre_protection: talentData?.ogre_protection || 0,
+    knights_training: talentData?.knights_training || 0
   };
   
   // Current state during editing
@@ -2457,13 +2485,13 @@ function saveTalents(talents) {
       pillage: talents.pillage,
       improve_armours: talents.improve_armours,
       medium_units_tactics: talents.medium_units_tactics,
-      small_units_frenzy: talents.small_units_frenzy
+      small_units_frenzy: talents.small_units_frenzy,
+      ogre_protection: talents.ogre_protection,
+      knights_training: talents.knights_training
     }).then(data => {
-      talentData = data;
-      console.log('Created new talent data:', talentData);
-      updateHeroStats(); // Update hero stats after saving
+      // ... existing code ...
     }).catch(err => {
-      console.error('Error creating talent data:', err);
+      // ... existing code ...
     });
   } else {
     // Update existing talent data
@@ -2474,7 +2502,9 @@ function saveTalents(talents) {
       pillage: talents.pillage,
       improve_armours: talents.improve_armours,
       medium_units_tactics: talents.medium_units_tactics,
-      small_units_frenzy: talents.small_units_frenzy
+      small_units_frenzy: talents.small_units_frenzy,
+      ogre_protection: talents.ogre_protection,
+      knights_training: talents.knights_training
     }).then(() => {
       talentData.magical_resistances = talents.magical_resistances;
       talentData.tougher_fighters = talents.tougher_fighters;
@@ -2483,10 +2513,11 @@ function saveTalents(talents) {
       talentData.improve_armours = talents.improve_armours;
       talentData.medium_units_tactics = talents.medium_units_tactics;
       talentData.small_units_frenzy = talents.small_units_frenzy;
-      console.log('Updated talent data:', talentData);
-      updateHeroStats(); // Update hero stats after saving
+      talentData.ogre_protection = talents.ogre_protection;
+      talentData.knights_training = talents.knights_training;
+      // ... existing code ...
     }).catch(err => {
-      console.error('Error updating talent data:', err);
+      // ... existing code ...
     });
   }
 }
@@ -2524,16 +2555,18 @@ function formatTalentText(talents, prefix) {
     talentItems.push(`Small DMG +${talents.small_units_frenzy * 8}%`);
   }
   
+  if (talents.ogre_protection > 0) {
+    talentItems.push(`Ogre DEF +${talents.ogre_protection * 15}`);
+  }
+  
+  if (talents.knights_training > 0) {
+    talentItems.push(`Knight SPD +${talents.knights_training * 12}%`);
+  }
+  
   if (talentItems.length === 0) {
     return `<div class="talent-header">${prefix} Talents: None</div>`;
   }
-  
-  return `
-    <div class="talent-header">${prefix} Talents:</div>
-    <div class="talent-list">
-      ${talentItems.map(item => `<div class="talent-item">${item}</div>`).join('')}
-    </div>
-  `;
+  // ... existing code ...
 }
 
 // Subscribe to the talents collection

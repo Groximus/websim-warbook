@@ -418,6 +418,24 @@ export class Battle {
       unit.stats.baseHealth = Math.floor(unit.stats.baseHealth * healthPenalty);
       unit.stats.health = unit.stats.baseHealth;
     }
+    
+    // Apply Ogre Protection talent (for Orc Ogre units)
+    if (talents.ogre_protection > 0 && unit.name === "Orc Ogre") {
+      const protectionBonus = talents.ogre_protection * 15;
+      unit.stats.armor += protectionBonus;
+      unit.stats.protection += protectionBonus;
+    }
+    
+    // Apply Knight's Training talent (for Knight units)
+    if (talents.knights_training > 0 && unit.name === "Knight") {
+      const durationBonus = 1 - (talents.knights_training * 0.12);
+      // Apply to all Knight actions
+      unit.stats.possibleActions.forEach(action => {
+        if (action.duration) {
+          action.duration *= durationBonus;
+        }
+      });
+    }
   }
 
   animate(timestamp) {
@@ -846,7 +864,7 @@ export class Battle {
         this.ctx.textAlign = 'center';
         this.ctx.fillText(actionText, unit.x, textY);
 
-        textY += 30 * this.sizeScale;
+        textY += 30 * sizeScale;
 
         if (unit.effects.length > 0) {
           const effectsText = unit.effects.map(e => e.name).join(', ');
