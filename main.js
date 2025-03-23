@@ -8,6 +8,131 @@ let battle = null;
 // Initialize WebsimSocket connection
 const room = new WebsimSocket();
 
+// Preload assets
+let preloadComplete = false;
+const assetsToPreload = {
+  images: [],
+  audio: []
+};
+
+function preloadAssets() {
+  // Create a function to preload images and track their loading status
+  function preloadImages() {
+    return new Promise((resolve) => {
+      const unitSpriteMappings = {
+        'Knight': ['swordman.webp', 'swordman-attack.webp', 'swordman-shield.webp'],
+        'Crossbowman': ['crossbowman.webp', 'crossbowman-attack.webp'],
+        'Ranger': ['elfarcher.webp', 'elfarcher-attack.webp'],
+        'Bladedancer': ['bladedancer.webp', 'bladedancer-attack.webp'],
+        'Berserker': ['orcwarrior.webp', 'orcwarrior-attack.webp', 'orcwarrior-attack2.webp'],
+        'Shaman': ['orcshaman.webp', 'orcshaman-attack.webp'],
+        'Lancer': ['Lancer.webp', 'Lancer-attack.webp'],
+        'Swamp Monster': ['swampmonster.webp', 'swampmonster-attack.webp'],
+        'Beast Slayer': ['beastslayer.webp', 'beastslayer-attack.webp'],
+        'Orc Ogre': ['ogre.webp', 'ogre-attack.webp'],
+        'Demon Warrior': ['demonwarrior.webp', 'demonwarrior-attack.webp']
+      };
+      
+      // Collect all sprite paths
+      const sprites = [];
+      for (const spritePaths of Object.values(unitSpriteMappings)) {
+        sprites.push(...spritePaths);
+      }
+      
+      let loadedCount = 0;
+      sprites.forEach(spritePath => {
+        const img = new Image();
+        img.onload = () => {
+          loadedCount++;
+          if (loadedCount === sprites.length) {
+            resolve();
+          }
+        };
+        img.onerror = () => {
+          loadedCount++;
+          console.warn(`Failed to preload image: ${spritePath}`);
+          if (loadedCount === sprites.length) {
+            resolve();
+          }
+        };
+        img.src = spritePath;
+        assetsToPreload.images.push(img);
+      });
+    });
+  }
+  
+  // Create a function to preload audio files and track their loading status
+  function preloadAudio() {
+    return new Promise((resolve) => {
+      const audioFiles = [
+        'https://file.garden/ZvNeJ8o8RW_wobQz/Warbook/swordman-atk.mp3',
+        'https://file.garden/ZvNeJ8o8RW_wobQz/Warbook/swordman-hurt.mp3',
+        'https://file.garden/ZvNeJ8o8RW_wobQz/Warbook/swordman-dead.mp3',
+        'https://file.garden/ZvNeJ8o8RW_wobQz/Warbook/archer-atk.mp3',
+        'https://file.garden/ZvNeJ8o8RW_wobQz/Warbook/orc-atk.mp3',
+        'https://file.garden/ZvNeJ8o8RW_wobQz/Warbook/orc-hurt.mp3',
+        'https://file.garden/ZvNeJ8o8RW_wobQz/Warbook/orc-dead.mp3',
+        'https://file.garden/ZvNeJ8o8RW_wobQz/Warbook/shaman-atk.mp3',
+        'https://file.garden/ZvNeJ8o8RW_wobQz/Warbook/lancer-atk.mp3',
+        'https://file.garden/ZvNeJ8o8RW_wobQz/Warbook/lancer-hurt.mp3',
+        'https://file.garden/ZvNeJ8o8RW_wobQz/Warbook/lancer-dead.mp3',
+        'https://file.garden/ZvNeJ8o8RW_wobQz/Warbook/swamp%20monster-atk.mp3',
+        'https://file.garden/ZvNeJ8o8RW_wobQz/Warbook/swamp%20monster-hurt.mp3',
+        'https://file.garden/ZvNeJ8o8RW_wobQz/Warbook/swamp%20monster-dead.mp3',
+        'https://file.garden/ZvNeJ8o8RW_wobQz/Warbook/ogre-atk.mp3',
+        'https://file.garden/ZvNeJ8o8RW_wobQz/Warbook/ogre-hurt.mp3',
+        'https://file.garden/ZvNeJ8o8RW_wobQz/Warbook/ogre-dead.mp3',
+        'https://file.garden/ZvNeJ8o8RW_wobQz/Warbook/demon-atk.mp3',
+        'https://file.garden/ZvNeJ8o8RW_wobQz/Warbook/demon-hurt.mp3',
+        'https://file.garden/ZvNeJ8o8RW_wobQz/Warbook/demon-dead.mp3',
+        'https://file.garden/ZvNeJ8o8RW_wobQz/Warbook/battlesong3.mp3'
+      ];
+      
+      let loadedCount = 0;
+      audioFiles.forEach(audioPath => {
+        const audio = new Audio();
+        audio.addEventListener('canplaythrough', () => {
+          loadedCount++;
+          if (loadedCount === audioFiles.length) {
+            resolve();
+          }
+        }, { once: true });
+        
+        audio.addEventListener('error', () => {
+          loadedCount++;
+          console.warn(`Failed to preload audio: ${audioPath}`);
+          if (loadedCount === audioFiles.length) {
+            resolve();
+          }
+        }, { once: true });
+        
+        audio.src = audioPath;
+        audio.load();
+        assetsToPreload.audio.push(audio);
+      });
+    });
+  }
+  
+  // Run both preload functions and update UI when done
+  return Promise.all([preloadImages(), preloadAudio()]).then(() => {
+    console.log('All assets preloaded successfully');
+    preloadComplete = true;
+    
+    // Remove loading indicator if you added one
+    const loadingIndicator = document.getElementById('loading-indicator');
+    if (loadingIndicator) {
+      loadingIndicator.remove();
+    }
+    
+    // Now that preloading is done, ensure the initial displays are updated
+    updateGoldDisplay();
+    updatePlayerArmyToolbar('main-menu');
+  });
+}
+
+// Start preloading assets when the document is ready
+document.addEventListener('DOMContentLoaded', preloadAssets);
+
 // Arrays to hold data from the database
 const armies = [];
 let allSocialData = []; // Store all social data

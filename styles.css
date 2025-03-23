@@ -1351,3 +1351,26 @@ body {
     padding: 2px 5px;
   }
 }
+
+/* Add styles for loading indicator */
+.loading-indicator {
+  position: fixed;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  background: rgba(212, 163, 115, 0.9);
+  padding: 20px;
+  border-radius: 8px;
+  z-index: 1500;
+  border: 2px solid #8c6b4f;
+  color: #3b2d1f;
+  font-size: 24px;
+  box-shadow: 0 4px 10px rgba(0, 0, 0, 0.3);
+  animation: pulse 1.5s infinite ease-in-out;
+}
+
+@keyframes pulse {
+  0% { opacity: 0.7; }
+  50% { opacity: 1; }
+  100% { opacity: 0.7; }
+}

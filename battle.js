@@ -100,17 +100,21 @@ export class Battle {
       }
     };
 
+    // Updated to use the preloaded assets instead of loading new ones
     this.sprites = {};
     for (const [unitType, spriteData] of Object.entries(this.unitSprites)) {
       this.sprites[unitType] = {
         idle: new Image()
       };
-      this.sprites[unitType].idle.src = spriteData.idle;
+      // Use the already loaded image if available from the preloaded assets
+      const preloadedIdleImg = window.preloadedAssets?.find(img => img.src.includes(spriteData.idle));
+      this.sprites[unitType].idle.src = preloadedIdleImg ? preloadedIdleImg.src : spriteData.idle;
 
       this.sprites[unitType].actions = {};
       for (const [actionName, actionData] of Object.entries(spriteData.actions)) {
         this.sprites[unitType].actions[actionName] = new Image();
-        this.sprites[unitType].actions[actionName].src = actionData.sprite;
+        const preloadedActionImg = window.preloadedAssets?.find(img => img.src.includes(actionData.sprite));
+        this.sprites[unitType].actions[actionName].src = preloadedActionImg ? preloadedActionImg.src : actionData.sprite;
       }
     }
 
@@ -502,12 +506,12 @@ export class Battle {
       } else {
         if (unit.currentAction?.name === "Charge") {
           unit.currentAction = {
-            name: "Thrust",
+            name": "Thrust",
             duration: this.getDurationForAction(unit, "Thrust"),
             progress: 0,
             damage: unit.stats.possibleActions.find(a => a.name === "Thrust").damage *
                     (1 + unit.stats.chargeBonus / 100),
-            type: "physical"
+            type: physical"
           };
           unit.stats.chargeBonus = 0;
         }
@@ -666,7 +670,8 @@ export class Battle {
     for (let i = 0; i < maxChains - 1; i++) {
       const enemies = this.gameState.activeUnits[enemySide]
         .filter(enemy => !targets.includes(enemy))
-        .sort((a, b) => this.getDistance(currentTarget, a) - this.getDistance(currentTarget, b));
+        .sort((a, b) => this.getDistance(currentTarget, a) - this.getDistance(currentTarget, b))
+        .slice(0, 2);
 
       if (enemies.length === 0) break;
 
@@ -714,7 +719,7 @@ export class Battle {
   calculateDamage(action, target) {
     let damage = action.damage;
 
-    if (action.sizeMultiplier && target.stats.size) {
+    if (action.sizeMultiplier && target.stats {
       const multiplier = action.sizeMultiplier[target.stats.size] || 1;
       damage *= multiplier;
     }
@@ -862,48 +867,47 @@ export class Battle {
         this.ctx.textAlign = 'center';
         this.ctx.fillText(actionText, unit.x, textY);
 
-        textY += 30 * sizeScale;
+      textY += 30 * sizeScale;
 
-        if (unit.effects.length > 0) {
-          const effectsText = unit.effects.map(e => e.name).join(', ');
-          this.ctx.fillStyle = '#ff0';
-          this.ctx.font = `${24 * this.sizeScale}px Arial`;
-          this.ctx.textAlign = 'center';
-          this.ctx.fillText(effectsText, unit.x, textY);
-        }
+      if (unit.effects.length > 0) {
+        const effectsText = unit.effects.map(e => e.name).join(', ');
+        this.ctx.fillStyle = '#ff0';
+        this.ctx.font = `${24 * this.sizeScale}px Arial`;
+        this.ctx.textAlign = 'center';
+        this.ctx.fillText(effectsText, unit.x, textY);
+      }
 
-        const healthPercent = unit.stats.health / unit.stats.baseHealth;
-        const healthBarWidth = 60 * sizeScale;
-        const healthBarHeight = 8 * this.sizeScale;
-        const healthBarY = unit.y - (40 * sizeScale);
+      const healthPercent = unit.stats.health / unit.stats.baseHealth;
+      const healthBarWidth = 60 * sizeScale;
+      const healthBarHeight = 8 * this.sizeScale;
+      const healthBarY = unit.y - (40 * sizeScale);
 
-        this.ctx.fillStyle = '#500';
-        this.ctx.fillRect(unit.x - healthBarWidth / 2, healthBarY, healthBarWidth, healthBarHeight);
+      this.ctx.fillStyle = '#500';
+      this.ctx.fillRect(unit.x - healthBarWidth / 2, healthBarY, healthBarWidth, healthBarHeight);
 
-        const healthColor = side === 'player' ? '#00f000' : '#f00';
-        this.ctx.fillStyle = healthColor;
+      const healthColor = side === 'player' ? '#00f000' : '#f00';
+      this.ctx.fillStyle = healthColor;
+      this.ctx.fillRect(
+        unit.x - healthBarWidth / 2,
+        healthBarY,
+        healthBarWidth * healthPercent,
+        healthBarHeight
+      );
+
+      if (unit.currentAction && unit.currentAction.name !== "Walk") {
+        const actionPercent = unit.currentAction.progress / unit.currentAction.duration;
+        const actionBarY = unit.y - (30 * sizeScale);
+
+        this.ctx.fillStyle = '#553300';
+        this.ctx.fillRect(unit.x - healthBarWidth / 2, actionBarY, healthBarWidth, healthBarHeight);
+
+        this.ctx.fillStyle = '#ffaa00';
         this.ctx.fillRect(
           unit.x - healthBarWidth / 2,
-          healthBarY,
-          healthBarWidth * healthPercent,
+          actionBarY,
+          healthBarWidth * actionPercent,
           healthBarHeight
         );
-
-        if (unit.currentAction && unit.currentAction.name !== "Walk") {
-          const actionPercent = unit.currentAction.progress / unit.currentAction.duration;
-          const actionBarY = unit.y - (30 * sizeScale);
-
-          this.ctx.fillStyle = '#553300';
-          this.ctx.fillRect(unit.x - healthBarWidth / 2, actionBarY, healthBarWidth, healthBarHeight);
-
-          this.ctx.fillStyle = '#ffaa00';
-          this.ctx.fillRect(
-            unit.x - healthBarWidth / 2,
-            actionBarY,
-            healthBarWidth * actionPercent,
-            healthBarHeight
-          );
-        }
       }
     }
   }
@@ -921,7 +925,7 @@ export class Battle {
       "Shield Bash": this.drawMeleeAttackEffect,
       "Rage Strike": this.drawMeleeAttackEffect,
       "Blood Frenzy": this.drawMeleeAttackEffect,
-      "Swift Strike": this.drawMeleeAttackEffect,
+      "Swift Strike: this.drawMeleeAttackEffect,
       "Claw Attack": this.drawMeleeAttackEffect,
       "Tail Swipe": this.drawTailSwipeEffect,
       Shoot: this.drawArrowEffect,
@@ -963,10 +967,11 @@ export class Battle {
 
     this.ctx.beginPath();
     this.ctx.arc(
-      centerX, 
-      centerY, 
-      radius, 
-      progress * Math.PI * 2 - Math.PI, 
+      centerX,
+      centerY,
+      radius,
+      progress * Math.PI *
+      2 - Math.PI,
       (progress + 0.2) * Math.PI * 2 - Math.PI
     );
     this.ctx.stroke();
@@ -1181,8 +1186,8 @@ export class Battle {
     this.resultDisplay.innerHTML = `
       <h2>${this.battleResult === 'win' ? 'Victory!' : 'Defeat!'}</h2>
       <p>Base reward: ${goldReward} gold</p>
-      ${timeBonus > 0 ? `<p>Time bonus: ${timeBonus} gold</p>` : ''}
-      ${pillageBonus > 0 ? `<p>Pillage bonus: ${pillageBonus} gold</p>` : ''}
+      ${timeBonus > 0 ? `<p> Time bonus: ${timeBonus} gold</p>` : ''}
+      ${pillageBonus > 0 ? `<p> Pillage bonus: ${pillageBonus} gold</p>` : ''}
       <p>Total reward: ${totalReward} gold!</p>
       <button id="back-to-menu-button">Back to Menu</button>
     `;
@@ -1220,7 +1225,7 @@ export class Battle {
         unit.stats.health -= 5 * deltaTime; 
       }
 
-      if (effect.duration <= 0) {
+      if (effect.duration <= 0)) {
         unit.effects.splice(i, 1);
       }
     }
@@ -1271,7 +1276,6 @@ export class Battle {
           this.keepUnitInBounds(unit);
           this.keepUnitInBounds(otherUnit);
         }
-      }
     }
   }
 
@@ -1311,7 +1315,7 @@ export class Battle {
     // Disable flank during followers battles
     if (unit.name === "Bladedancer" && unit.actionCharges && unit.actionCharges['Flank'] > 0 && !this.isFollowersBattle) {
       unit.currentAction = {
-        ...unit.stats.possibleActions.find(a => a.name === 'Flank'),
+        ...unit.stats.possibleActions.find(a => a.name === 'Flank),
         duration: unit.stats.possibleActions.find(a => a.name === 'Flank').duration || 0.2,
         progress: 0,
         soundPlayed: false 
