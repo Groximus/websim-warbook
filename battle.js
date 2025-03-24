@@ -506,12 +506,12 @@ export class Battle {
       } else {
         if (unit.currentAction?.name === "Charge") {
           unit.currentAction = {
-            name": "Thrust",
+            name: "Thrust",
             duration: this.getDurationForAction(unit, "Thrust"),
             progress: 0,
             damage: unit.stats.possibleActions.find(a => a.name === "Thrust").damage *
                     (1 + unit.stats.chargeBonus / 100),
-            type: physical"
+            type: "physical"
           };
           unit.stats.chargeBonus = 0;
         }
@@ -719,7 +719,7 @@ export class Battle {
   calculateDamage(action, target) {
     let damage = action.damage;
 
-    if (action.sizeMultiplier && target.stats {
+    if (action.sizeMultiplier && target.stats) {
       const multiplier = action.sizeMultiplier[target.stats.size] || 1;
       damage *= multiplier;
     }
@@ -925,7 +925,7 @@ export class Battle {
       "Shield Bash": this.drawMeleeAttackEffect,
       "Rage Strike": this.drawMeleeAttackEffect,
       "Blood Frenzy": this.drawMeleeAttackEffect,
-      "Swift Strike: this.drawMeleeAttackEffect,
+      "Swift Strike": this.drawMeleeAttackEffect,
       "Claw Attack": this.drawMeleeAttackEffect,
       "Tail Swipe": this.drawTailSwipeEffect,
       Shoot: this.drawArrowEffect,
@@ -1225,7 +1225,7 @@ export class Battle {
         unit.stats.health -= 5 * deltaTime; 
       }
 
-      if (effect.duration <= 0)) {
+      if (effect.duration <= 0) {
         unit.effects.splice(i, 1);
       }
     }
@@ -1276,6 +1276,7 @@ export class Battle {
           this.keepUnitInBounds(unit);
           this.keepUnitInBounds(otherUnit);
         }
+      }
     }
   }
 
@@ -1315,12 +1316,12 @@ export class Battle {
     // Disable flank during followers battles
     if (unit.name === "Bladedancer" && unit.actionCharges && unit.actionCharges['Flank'] > 0 && !this.isFollowersBattle) {
       unit.currentAction = {
-        ...unit.stats.possibleActions.find(a => a.name === 'Flank),
+        ...unit.stats.possibleActions.find(a => a.name === 'Flank'),
         duration: unit.stats.possibleActions.find(a => a.name === 'Flank').duration || 0.2,
         progress: 0,
         soundPlayed: false 
       };
-      unit.actionCharges['Flank'] -=1;
+      unit.actionCharges['Flank'] -= 1;
       return;
     }
 
