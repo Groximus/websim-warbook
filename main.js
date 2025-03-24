@@ -2122,6 +2122,37 @@ Actions:`;
   // Initialize gold display when the game starts
   updateGoldDisplay();
 
+  let heroDataCheckInterval = null;
+
+  function checkAndReloadHeroData() {
+    if (gameState.playerGold > 1000 && (!heroData || heroData.experience === 0)) {
+      room.collection('hero')
+        .filter({ username: room.party.client.username })
+        .getList()
+        .then(existingData => {
+          if (existingData.length > 0) {
+            heroData = existingData[0];
+            updateHeroStats();
+          }
+        });
+
+      // Also check talents
+      room.collection('talents')
+        .filter({ username: room.party.client.username })
+        .getList()
+        .then(existingTalents => {
+          if (existingTalents.length > 0) {
+            talentData = existingTalents[0];
+          }
+        });
+    }
+  }
+
+  // Start the check after initialization
+  setTimeout(() => {
+    heroDataCheckInterval = setInterval(checkAndReloadHeroData, 2000);
+  }, 2000);
+
   setTimeout(() => {
     room.collection('hero')
       .filter({ username: room.party.client.username })
