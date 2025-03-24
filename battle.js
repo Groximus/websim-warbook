@@ -100,21 +100,17 @@ export class Battle {
       }
     };
 
-    // Updated to use the preloaded assets instead of loading new ones
     this.sprites = {};
     for (const [unitType, spriteData] of Object.entries(this.unitSprites)) {
       this.sprites[unitType] = {
         idle: new Image()
       };
-      // Use the already loaded image if available from the preloaded assets
-      const preloadedIdleImg = window.preloadedAssets?.find(img => img.src.includes(spriteData.idle));
-      this.sprites[unitType].idle.src = preloadedIdleImg ? preloadedIdleImg.src : spriteData.idle;
+      this.sprites[unitType].idle.src = spriteData.idle;
 
       this.sprites[unitType].actions = {};
       for (const [actionName, actionData] of Object.entries(spriteData.actions)) {
         this.sprites[unitType].actions[actionName] = new Image();
-        const preloadedActionImg = window.preloadedAssets?.find(img => img.src.includes(actionData.sprite));
-        this.sprites[unitType].actions[actionName].src = preloadedActionImg ? preloadedActionImg.src : actionData.sprite;
+        this.sprites[unitType].actions[actionName].src = actionData.sprite;
       }
     }
 
@@ -670,8 +666,7 @@ export class Battle {
     for (let i = 0; i < maxChains - 1; i++) {
       const enemies = this.gameState.activeUnits[enemySide]
         .filter(enemy => !targets.includes(enemy))
-        .sort((a, b) => this.getDistance(currentTarget, a) - this.getDistance(currentTarget, b))
-        .slice(0, 2);
+        .sort((a, b) => this.getDistance(currentTarget, a) - this.getDistance(currentTarget, b));
 
       if (enemies.length === 0) break;
 
@@ -719,7 +714,7 @@ export class Battle {
   calculateDamage(action, target) {
     let damage = action.damage;
 
-    if (action.sizeMultiplier && target.stats) {
+    if (action.sizeMultiplier && target.stats.size) {
       const multiplier = action.sizeMultiplier[target.stats.size] || 1;
       damage *= multiplier;
     }
@@ -867,47 +862,48 @@ export class Battle {
         this.ctx.textAlign = 'center';
         this.ctx.fillText(actionText, unit.x, textY);
 
-      textY += 30 * sizeScale;
+        textY += 30 * sizeScale;
 
-      if (unit.effects.length > 0) {
-        const effectsText = unit.effects.map(e => e.name).join(', ');
-        this.ctx.fillStyle = '#ff0';
-        this.ctx.font = `${24 * this.sizeScale}px Arial`;
-        this.ctx.textAlign = 'center';
-        this.ctx.fillText(effectsText, unit.x, textY);
-      }
+        if (unit.effects.length > 0) {
+          const effectsText = unit.effects.map(e => e.name).join(', ');
+          this.ctx.fillStyle = '#ff0';
+          this.ctx.font = `${24 * this.sizeScale}px Arial`;
+          this.ctx.textAlign = 'center';
+          this.ctx.fillText(effectsText, unit.x, textY);
+        }
 
-      const healthPercent = unit.stats.health / unit.stats.baseHealth;
-      const healthBarWidth = 60 * sizeScale;
-      const healthBarHeight = 8 * this.sizeScale;
-      const healthBarY = unit.y - (40 * sizeScale);
+        const healthPercent = unit.stats.health / unit.stats.baseHealth;
+        const healthBarWidth = 60 * sizeScale;
+        const healthBarHeight = 8 * this.sizeScale;
+        const healthBarY = unit.y - (40 * sizeScale);
 
-      this.ctx.fillStyle = '#500';
-      this.ctx.fillRect(unit.x - healthBarWidth / 2, healthBarY, healthBarWidth, healthBarHeight);
+        this.ctx.fillStyle = '#500';
+        this.ctx.fillRect(unit.x - healthBarWidth / 2, healthBarY, healthBarWidth, healthBarHeight);
 
-      const healthColor = side === 'player' ? '#00f000' : '#f00';
-      this.ctx.fillStyle = healthColor;
-      this.ctx.fillRect(
-        unit.x - healthBarWidth / 2,
-        healthBarY,
-        healthBarWidth * healthPercent,
-        healthBarHeight
-      );
-
-      if (unit.currentAction && unit.currentAction.name !== "Walk") {
-        const actionPercent = unit.currentAction.progress / unit.currentAction.duration;
-        const actionBarY = unit.y - (30 * sizeScale);
-
-        this.ctx.fillStyle = '#553300';
-        this.ctx.fillRect(unit.x - healthBarWidth / 2, actionBarY, healthBarWidth, healthBarHeight);
-
-        this.ctx.fillStyle = '#ffaa00';
+        const healthColor = side === 'player' ? '#00f000' : '#f00';
+        this.ctx.fillStyle = healthColor;
         this.ctx.fillRect(
           unit.x - healthBarWidth / 2,
-          actionBarY,
-          healthBarWidth * actionPercent,
+          healthBarY,
+          healthBarWidth * healthPercent,
           healthBarHeight
         );
+
+        if (unit.currentAction && unit.currentAction.name !== "Walk") {
+          const actionPercent = unit.currentAction.progress / unit.currentAction.duration;
+          const actionBarY = unit.y - (30 * sizeScale);
+
+          this.ctx.fillStyle = '#553300';
+          this.ctx.fillRect(unit.x - healthBarWidth / 2, actionBarY, healthBarWidth, healthBarHeight);
+
+          this.ctx.fillStyle = '#ffaa00';
+          this.ctx.fillRect(
+            unit.x - healthBarWidth / 2,
+            actionBarY,
+            healthBarWidth * actionPercent,
+            healthBarHeight
+          );
+        }
       }
     }
   }
@@ -967,11 +963,10 @@ export class Battle {
 
     this.ctx.beginPath();
     this.ctx.arc(
-      centerX,
-      centerY,
-      radius,
-      progress * Math.PI *
-      2 - Math.PI,
+      centerX, 
+      centerY, 
+      radius, 
+      progress * Math.PI * 2 - Math.PI, 
       (progress + 0.2) * Math.PI * 2 - Math.PI
     );
     this.ctx.stroke();
@@ -1186,8 +1181,8 @@ export class Battle {
     this.resultDisplay.innerHTML = `
       <h2>${this.battleResult === 'win' ? 'Victory!' : 'Defeat!'}</h2>
       <p>Base reward: ${goldReward} gold</p>
-      ${timeBonus > 0 ? `<p> Time bonus: ${timeBonus} gold</p>` : ''}
-      ${pillageBonus > 0 ? `<p> Pillage bonus: ${pillageBonus} gold</p>` : ''}
+      ${timeBonus > 0 ? `<p>Time bonus: ${timeBonus} gold</p>` : ''}
+      ${pillageBonus > 0 ? `<p>Pillage bonus: ${pillageBonus} gold</p>` : ''}
       <p>Total reward: ${totalReward} gold!</p>
       <button id="back-to-menu-button">Back to Menu</button>
     `;
@@ -1321,7 +1316,7 @@ export class Battle {
         progress: 0,
         soundPlayed: false 
       };
-      unit.actionCharges['Flank'] -= 1;
+      unit.actionCharges['Flank'] -=1;
       return;
     }
 
