@@ -25,6 +25,9 @@ function initializeGame() {
   let talentData = null; // Add talent data variable
   let allTalentData = [];
 
+  // Add event listener for talents button directly
+  document.getElementById('talents-button').addEventListener('click', showTalentsModal);
+
   // Experience required per level
   const experiencePerLevel = {
     1: 0,       // Default
@@ -2632,11 +2635,6 @@ Actions:`;
     if (userTalents) {
       talentData = userTalents;
     }
-  });
-
-  document.addEventListener('DOMContentLoaded', function() {
-    // Add event listener for talents button
-    document.getElementById('talents-button').addEventListener('click', showTalentsModal);
   });
 
   function displayBattleTalents(playerTalents, opponentTalents) {
