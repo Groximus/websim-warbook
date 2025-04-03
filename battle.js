@@ -813,9 +813,14 @@ export class Battle {
       let farthestDistance = -1;
 
       for (const enemy of enemies) {
-        const distance = this.getDistance(unit, enemy);
-        if (distance <= unit.stats.range && distance > farthestDistance) {
-          farthestDistance = distance;
+        // Calculate horizontal distance only for ballista targeting
+        const horizontalDistance = Math.abs(enemy.x - unit.x);
+        
+        // Still check if enemy is within the unit's actual range circle
+        const actualDistance = this.getDistance(unit, enemy);
+        
+        if (actualDistance <= unit.stats.range && horizontalDistance > farthestDistance) {
+          farthestDistance = horizontalDistance;
           farthestEnemyInRange = enemy;
         }
       }
@@ -837,7 +842,7 @@ export class Battle {
       
       return farthestEnemyInRange;
     }
-
+    
     // Default targeting logic
     let closestEnemy = enemies[0];
     let closestDistance = this.getDistance(unit, enemies[0]);
