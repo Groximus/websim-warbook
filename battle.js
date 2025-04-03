@@ -528,14 +528,9 @@ export class Battle {
     if (unit.currentTarget) {
       const dist = this.getDistance(unit, unit.currentTarget);
 
-      // Special handling for Siege Ballista to attack as soon as any enemy is in range
+      // Special handling for Siege Ballista - attack as soon as any enemy is in range
       if (unit.name === "Siege Ballista") {
-        const enemySide = unit.side === 'player' ? 'ai' : 'player';
-        const enemiesInRange = this.gameState.activeUnits[enemySide].some(enemy => 
-          this.getDistance(unit, enemy) <= unit.stats.range
-        );
-        
-        if (enemiesInRange) {
+        if (dist <= unit.stats.range) {
           if (!unit.currentAction || unit.currentAction.name === "Walk") {
             this.selectNewAction(unit);
           }
@@ -547,32 +542,36 @@ export class Battle {
             if (unit.currentAction.progress >= unit.currentAction.duration) {
               this.executeAction(unit);
               unit.currentAction = null;
+              // Find the farthest target again for next attack
+              unit.currentTarget = this.findTarget(unit);
             }
           }
         } else {
           this.moveTowardsTarget(unit, deltaTime);
           unit.currentAction = { name: "Walk" };
         }
-      } else if (dist > unit.stats.range) {
-        // Normal handling for other units
-        if (unit.name === "Lancer") {
-          this.moveTowardsTarget(unit, deltaTime);
-        } else {
-          this.moveTowardsTarget(unit, deltaTime);
-          unit.currentAction = { name: "Walk" };
-        }
       } else {
-        if (!unit.currentAction || unit.currentAction.name === "Walk" || unit.currentAction.name === "Charge") {
-          this.selectNewAction(unit);
-        }
-        if (unit.currentAction && unit.currentAction.name !== "Walk") {
-          if (!this.hasEffect(unit, "stun")) {
-            unit.currentAction.progress += deltaTime;
+        // Normal unit behavior
+        if (dist > unit.stats.range) {
+          if (unit.name === "Lancer") {
+            this.moveTowardsTarget(unit, deltaTime);
+          } else {
+            this.moveTowardsTarget(unit, deltaTime);
+            unit.currentAction = { name: "Walk" };
           }
+        } else {
+          if (!unit.currentAction || unit.currentAction.name === "Walk" || unit.currentAction.name === "Charge") {
+            this.selectNewAction(unit);
+          }
+          if (unit.currentAction && unit.currentAction.name !== "Walk") {
+            if (!this.hasEffect(unit, "stun")) {
+              unit.currentAction.progress += deltaTime;
+            }
 
-          if (unit.currentAction.progress >= unit.currentAction.duration) {
-            this.executeAction(unit);
-            unit.currentAction = null;
+            if (unit.currentAction.progress >= unit.currentAction.duration) {
+              this.executeAction(unit);
+              unit.currentAction = null;
+            }
           }
         }
       }
@@ -808,20 +807,35 @@ export class Battle {
 
     if (enemies.length === 0) return null;
 
-    // Special targeting for Siege Ballista - always target the farthest enemy
+    // Special targeting for Siege Ballista - always target the farthest enemy within range
     if (unit.name === "Siege Ballista") {
-      let farthestEnemy = enemies[0];
-      let farthestDistance = this.getDistance(unit, enemies[0]);
+      let farthestEnemyInRange = null;
+      let farthestDistance = -1;
 
       for (const enemy of enemies) {
         const distance = this.getDistance(unit, enemy);
-        if (distance > farthestDistance) {
+        if (distance <= unit.stats.range && distance > farthestDistance) {
           farthestDistance = distance;
-          farthestEnemy = enemy;
+          farthestEnemyInRange = enemy;
         }
       }
       
-      return farthestEnemy;
+      // If no enemy in range, target the closest one to move towards
+      if (!farthestEnemyInRange) {
+        let closestEnemy = enemies[0];
+        let closestDistance = this.getDistance(unit, enemies[0]);
+
+        for (const enemy of enemies) {
+          const distance = this.getDistance(unit, enemy);
+          if (distance < closestDistance) {
+            closestDistance = distance;
+            closestEnemy = enemy;
+          }
+        }
+        return closestEnemy;
+      }
+      
+      return farthestEnemyInRange;
     }
 
     // Default targeting logic
