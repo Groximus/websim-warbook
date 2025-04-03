@@ -63,6 +63,13 @@ const ABILITIES = {
     chainDamagePercentage: 0.5,
     maxChains: 2
   },
+  hugeArrow: {
+    name: "Huge Arrow", 
+    chance: 100, 
+    damage: 65, 
+    type: "physical", 
+    duration: 2.8
+  }
 };
 
 const createUnit = (name, cost, stats, abilities, level = 1) => ({
@@ -189,5 +196,16 @@ export const UNITS = {
       range: 66,
       size: "small"
     }, ["walk", "flamingSword"], 2)
+  },
+  siege: {
+    ballista: createUnit("Siege Ballista", 200, {
+      movementSpeed: 30,
+      baseHealth: 120,
+      health: 120,
+      armor: 15,
+      protection: 15,
+      range: 400,
+      size: "medium"
+    }, ["walk", "hugeArrow"], 2)
   }
 };

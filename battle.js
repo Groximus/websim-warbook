@@ -97,6 +97,12 @@ export class Battle {
         actions: {
           "Flaming Sword": { sprite: 'demonwarrior-attack.webp', triggerTime: 0.4 }
         }
+      },
+      "Siege Ballista": {
+        idle: 'siegeballista.webp',
+        actions: {
+          "Huge Arrow": { sprite: 'siegeballista-attack.webp', triggerTime: 0.4 }
+        }
       }
     };
 
@@ -215,6 +221,11 @@ export class Battle {
         action: new Audio('https://file.garden/ZvNeJ8o8RW_wobQz/Warbook/demon-atk.mp3'),
         damage: new Audio('https://file.garden/ZvNeJ8o8RW_wobQz/Warbook/demon-hurt.mp3'),
         death: new Audio('https://file.garden/ZvNeJ8o8RW_wobQz/Warbook/demon-dead.mp3')
+      },
+      "Siege Ballista": {
+        action: new Audio('https://file.garden/ZvNeJ8o8RW_wobQz/Warbook/crossbowman-atk.mp3'),
+        damage: new Audio('https://file.garden/ZvNeJ8o8RW_wobQz/Warbook/crossbowman-hurt.mp3'),
+        death: new Audio('https://file.garden/ZvNeJ8o8RW_wobQz/Warbook/crossbowman-dead.mp3')
       }
     };
 
@@ -771,6 +782,23 @@ export class Battle {
 
     if (enemies.length === 0) return null;
 
+    // Special targeting for Siege Ballista - always target the farthest enemy
+    if (unit.name === "Siege Ballista") {
+      let farthestEnemy = enemies[0];
+      let farthestDistance = this.getDistance(unit, enemies[0]);
+
+      for (const enemy of enemies) {
+        const distance = this.getDistance(unit, enemy);
+        if (distance > farthestDistance) {
+          farthestDistance = distance;
+          farthestEnemy = enemy;
+        }
+      }
+      
+      return farthestEnemy;
+    }
+
+    // Default targeting logic
     let closestEnemy = enemies[0];
     let closestDistance = this.getDistance(unit, enemies[0]);
 
@@ -932,6 +960,7 @@ export class Battle {
       "Poison Arrow": this.drawPoisonArrowEffect,
       Thrust: this.drawMeleeAttackEffect,
       "Huge Sword": this.drawMeleeAttackEffect,
+      "Huge Arrow": this.drawHugeArrowEffect,
       Flank: this.drawTeleportEffect,
       "Flaming Sword": this.drawFlamingSwordEffect
     };
@@ -1120,6 +1149,46 @@ export class Battle {
       this.ctx.moveTo(unit.currentTarget.x, unit.currentTarget.y);
       this.ctx.lineTo(target.x, target.y);
       this.ctx.stroke();
+    }
+  }
+
+  drawHugeArrowEffect(unit, progress) {
+    if (!unit.currentTarget) return;
+
+    const startX = unit.x;
+    const startY = unit.y;
+    const endX = unit.currentTarget.x;
+    const endY = unit.currentTarget.y;
+
+    const currentX = startX + (endX - startX) * progress;
+    const currentY = startY + (endY - startY) * progress;
+
+    // Draw arrow shaft
+    this.ctx.strokeStyle = '#8B4513';
+    this.ctx.lineWidth = 5;
+    this.ctx.beginPath();
+    this.ctx.moveTo(startX, startY);
+    this.ctx.lineTo(currentX, currentY);
+    this.ctx.stroke();
+
+    // Draw arrow head
+    if (progress > 0.7) {
+      const headSize = 15;
+      const angle = Math.atan2(endY - startY, endX - startX);
+      
+      this.ctx.fillStyle = '#8B4513';
+      this.ctx.beginPath();
+      this.ctx.moveTo(currentX, currentY);
+      this.ctx.lineTo(
+        currentX - headSize * Math.cos(angle - Math.PI/6),
+        currentY - headSize * Math.sin(angle - Math.PI/6)
+      );
+      this.ctx.lineTo(
+        currentX - headSize * Math.cos(angle + Math.PI/6),
+        currentY - headSize * Math.sin(angle + Math.PI/6)
+      );
+      this.ctx.closePath();
+      this.ctx.fill();
     }
   }
 
