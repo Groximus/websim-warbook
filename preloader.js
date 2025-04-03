@@ -26,9 +26,7 @@ const imageAssets = [
   'warbook splahs.jpg',
   'ogre-attack.webp',
   'demonwarrior-attack.webp',
-  'warbook-logo.png',
-  'siegeballista.webp',
-  'siegeballista-attack.webp'
+  'warbook-logo.png'
 ];
 
 const audioAssets = [

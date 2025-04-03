@@ -278,8 +278,7 @@ function initializeGame() {
       'Swamp Monster': 'swampmonster.webp',
       'Beast Slayer': 'beastslayer.webp',
       'Orc Ogre': 'ogre.webp', 
-      'Demon Warrior': 'demonwarrior.webp',
-      'Siege Ballista': 'siegeballista.webp'
+      'Demon Warrior': 'demonwarrior.webp'
     };
     return spriteMap[unitName];
   }
@@ -343,32 +342,23 @@ function initializeGame() {
     }
 
     function getUnitStatsText(unit) {
-      if (!unit || !unit.stats) {
-        return `Unit data not available`;
-      }
-      
       const stats = unit.stats;
 
       let statsText = `${unit.name}
-Level: ${unit.level || 1}
-Size: ${stats.size || 'unknown'}
-Movement Speed: ${stats.movementSpeed || 'N/A'}
-Health: ${stats.baseHealth || 'N/A'}
-Armor: ${stats.armor || 'N/A'}
-Magic Protection: ${stats.protection || 'N/A'}
-Attack Range: ${stats.range || 'N/A'}
+Level: ${unit.level}
+Size: ${stats.size}
+Movement Speed: ${stats.movementSpeed}
+Health: ${stats.baseHealth}
+Armor: ${stats.armor}
+Magic Protection: ${stats.protection}
+Attack Range: ${stats.range}
 
 Actions:`;
 
-      if (!stats.possibleActions || stats.possibleActions.length === 0) {
-        statsText += '\n\nNo action data available';
-        return statsText;
-      }
-
       statsText += stats.possibleActions.map(action => {
-        if (!action || action.name === 'Walk') return '';
+        if (action.name === 'Walk') return '';
 
-        let text = `\n\n${action.name} (${action.chance || 'unknown'}% chance)`;
+        let text = `\n\n${action.name} (${action.chance}% chance)`;
         if (action.duration) text += `\n  Duration: ${action.duration}s`;
         if (action.damage) text += `\n  Damage: ${action.damage}`;
         if (action.type) text += `\n  Type: ${action.type}`;
@@ -654,32 +644,23 @@ Actions:`;
     }
 
     function getUnitStatsText(unit) {
-      if (!unit || !unit.stats) {
-        return `Unit data not available`;
-      }
-      
       const stats = unit.stats;
 
       let statsText = `${unit.name}
-Level: ${unit.level || 1}
-Size: ${stats.size || 'unknown'}
-Movement Speed: ${stats.movementSpeed || 'N/A'}
-Health: ${stats.baseHealth || 'N/A'}
-Armor: ${stats.armor || 'N/A'}
-Magic Protection: ${stats.protection || 'N/A'}
-Attack Range: ${stats.range || 'N/A'}
+Level: ${unit.level}
+Size: ${stats.size}
+Movement Speed: ${stats.movementSpeed}
+Health: ${stats.baseHealth}
+Armor: ${stats.armor}
+Magic Protection: ${stats.protection}
+Attack Range: ${stats.range}
 
 Actions:`;
 
-      if (!stats.possibleActions || stats.possibleActions.length === 0) {
-        statsText += '\n\nNo action data available';
-        return statsText;
-      }
-
       statsText += stats.possibleActions.map(action => {
-        if (!action || action.name === 'Walk') return '';
+        if (action.name === 'Walk') return '';
 
-        let text = `\n\n${action.name} (${action.chance || 'unknown'}% chance)`;
+        let text = `\n\n${action.name} (${action.chance}% chance)`;
         if (action.duration) text += `\n  Duration: ${action.duration}s`;
         if (action.damage) text += `\n  Damage: ${action.damage}`;
         if (action.type) text += `\n  Type: ${action.type}`;
@@ -950,32 +931,23 @@ Actions:`;
     }
 
     function getUnitStatsText(unit) {
-      if (!unit || !unit.stats) {
-        return `Unit data not available`;
-      }
-      
       const stats = unit.stats;
 
       let statsText = `${unit.name}
-Level: ${unit.level || 1}
-Size: ${stats.size || 'unknown'}
-Movement Speed: ${stats.movementSpeed || 'N/A'}
-Health: ${stats.baseHealth || 'N/A'}
-Armor: ${stats.armor || 'N/A'}
-Magic Protection: ${stats.protection || 'N/A'}
-Attack Range: ${stats.range || 'N/A'}
+Level: ${unit.level}
+Size: ${stats.size}
+Movement Speed: ${stats.movementSpeed}
+Health: ${stats.baseHealth}
+Armor: ${stats.armor}
+Magic Protection: ${stats.protection}
+Attack Range: ${stats.range}
 
 Actions:`;
 
-      if (!stats.possibleActions || stats.possibleActions.length === 0) {
-        statsText += '\n\nNo action data available';
-        return statsText;
-      }
-
       statsText += stats.possibleActions.map(action => {
-        if (!action || action.name === 'Walk') return '';
+        if (action.name === 'Walk') return '';
 
-        let text = `\n\n${action.name} (${action.chance || 'unknown'}% chance)`;
+        let text = `\n\n${action.name} (${action.chance}% chance)`;
         if (action.duration) text += `\n  Duration: ${action.duration}s`;
         if (action.damage) text += `\n  Damage: ${action.damage}`;
         if (action.type) text += `\n  Type: ${action.type}`;
