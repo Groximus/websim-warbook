@@ -68,7 +68,7 @@ const ABILITIES = {
     chance: 100, 
     damage: 90, 
     type: "physical", 
-    duration: 4.2
+    duration: 4.7
   }
 };
 
