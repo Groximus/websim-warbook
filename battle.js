@@ -380,6 +380,11 @@ export class Battle {
       unit.stats.protection += talents.magical_resistances * 7;
     }
     
+    // Apply Rush Tactics talent (for all units)
+    if (talents.rush_tactics > 0) {
+      unit.stats.movementSpeed += talents.rush_tactics * 20;
+    }
+    
     // Apply Tougher Fighters talent (for units with range < 125)
     if (talents.tougher_fighters > 0 && unit.stats.range < 125) {
       const healthBonus = 1 + (talents.tougher_fighters * 0.1);
