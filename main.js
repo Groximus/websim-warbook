@@ -1672,6 +1672,24 @@ Actions:`;
         gameState.activeUnits.ai = [];
 
         const targetSocialData = socialDataMap[targetUsername];
+        
+        // Calculate gold rewards (same as online battles)
+        let goldReward = 0;
+        
+        if (battleResult === 'win') {
+          // Calculate 2% of opponent's army cost
+          const enemyArmyCost = battle.calculateEnemyArmyCost();
+          goldReward = Math.round(enemyArmyCost * 0.02);
+        } else {
+          // Reward for loss
+          goldReward = 10;
+        }
+        
+        // Add gold to player
+        gameState.playerGold += goldReward;
+        
+        // Add experience
+        addExperience(goldReward);
 
         if (battleResult === 'win') {
           // Remove targetUsername from player's following list
@@ -1684,48 +1702,48 @@ Actions:`;
           if (!socialData.followers.includes(targetUsername)) {
             socialData.followers.push(targetUsername);
           }
-
-          // Update player's social data
-          room.collection('social').update(socialData.id, {
-            following: socialData.following,
-            followers: socialData.followers,
-          }).catch(err => {
-            console.error('Error updating user\'s social data:', err);
-          });
-
-          // Update target user's social data
-          if (targetSocialData) {
-            // Remove player from target user's followers list
-            const followersIndex = targetSocialData.followers.indexOf(room.party.client.username);
-            if (followersIndex > -1) {
-              targetSocialData.followers.splice(followersIndex, 1);
-            }
-
-            // Add player to target user's following list
-            if (!targetSocialData.following.includes(room.party.client.username)) {
-              targetSocialData.following.push(room.party.client.username);
-            }
-
-            room.collection('social').update(targetSocialData.id, {
-              followers: targetSocialData.followers,
-              following: targetSocialData.following,
-            }).catch(err => {
-              console.error('Error updating target user\'s social data:', err);
-            });
-          } else {
-            // If target user's social data doesn't exist, create it
-            room.collection('social').create({
-              username: targetUsername,
-              followers: [],
-              following: [room.party.client.username]
-            }).then(data => {
-              socialDataMap[data.username] = data;
-            }).catch(err => {
-              console.error('Error creating target user\'s social data:', err);
-            });
-          }
         }
 
+        // Update player's social data
+        room.collection('social').update(socialData.id, {
+          following: socialData.following,
+          followers: socialData.followers,
+        }).catch(err => {
+          console.error('Error updating user\'s social data:', err);
+        });
+
+        // Update target user's social data
+        if (targetSocialData) {
+          // Remove player from target user's followers list
+          const followersIndex = targetSocialData.followers.indexOf(room.party.client.username);
+          if (followersIndex > -1) {
+            targetSocialData.followers.splice(followersIndex, 1);
+          }
+
+          // Add player to target user's following list
+          if (!targetSocialData.following.includes(room.party.client.username)) {
+            targetSocialData.following.push(room.party.client.username);
+          }
+
+          room.collection('social').update(targetSocialData.id, {
+            followers: targetSocialData.followers,
+            following: targetSocialData.following,
+          }).catch(err => {
+            console.error('Error updating target user\'s social data:', err);
+          });
+        } else {
+          // If target user's social data doesn't exist, create it
+          room.collection('social').create({
+            username: targetUsername,
+            followers: [],
+            following: [room.party.client.username]
+          }).then(data => {
+            socialDataMap[data.username] = data;
+          }).catch(err => {
+            console.error('Error creating target user\'s social data:', err);
+          });
+        }
+        
         // Update social lists
         updateSocialLists();
 
