@@ -97,6 +97,12 @@ export class Battle {
         actions: {
           "Flaming Sword": { sprite: 'demonwarrior-attack.webp', triggerTime: 0.4 }
         }
+      },
+      "Siege Ballista": {
+        idle: 'siegeballista.webp',
+        actions: {
+          "Huge Arrow": { sprite: 'siegeballista-attack.webp', triggerTime: 0.4 }
+        }
       }
     };
 
@@ -215,6 +221,11 @@ export class Battle {
         action: new Audio('https://file.garden/ZvNeJ8o8RW_wobQz/Warbook/demon-atk.mp3'),
         damage: new Audio('https://file.garden/ZvNeJ8o8RW_wobQz/Warbook/demon-hurt.mp3'),
         death: new Audio('https://file.garden/ZvNeJ8o8RW_wobQz/Warbook/demon-dead.mp3')
+      },
+      "Siege Ballista": {
+        action: new Audio('https://file.garden/ZvNeJ8o8RW_wobQz/Warbook/archer-atk.mp3'),
+        damage: new Audio('https://file.garden/ZvNeJ8o8RW_wobQz/Warbook/swordman-hurt.mp3'),
+        death: new Audio('https://file.garden/ZvNeJ8o8RW_wobQz/Warbook/swordman-dead.mp3')
       }
     };
 
@@ -771,6 +782,23 @@ export class Battle {
 
     if (enemies.length === 0) return null;
 
+    // If unit has targetFarthest property, find the farthest enemy
+    if (unit.stats.targetFarthest) {
+      let farthestEnemy = enemies[0];
+      let farthestDistance = this.getDistance(unit, enemies[0]);
+
+      for (const enemy of enemies) {
+        const distance = this.getDistance(unit, enemy);
+        if (distance > farthestDistance) {
+          farthestDistance = distance;
+          farthestEnemy = enemy;
+        }
+      }
+
+      return farthestEnemy;
+    }
+
+    // Original code for finding closest enemy
     let closestEnemy = enemies[0];
     let closestDistance = this.getDistance(unit, enemies[0]);
 

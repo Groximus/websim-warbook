@@ -278,7 +278,8 @@ function initializeGame() {
       'Swamp Monster': 'swampmonster.webp',
       'Beast Slayer': 'beastslayer.webp',
       'Orc Ogre': 'ogre.webp', 
-      'Demon Warrior': 'demonwarrior.webp'
+      'Demon Warrior': 'demonwarrior.webp',
+      'Siege Ballista': 'siegeballista.webp'
     };
     return spriteMap[unitName];
   }
