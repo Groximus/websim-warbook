@@ -6,7 +6,55 @@ import { preloadAssets } from './preloader.js';
 // Start preloading assets before initializing the game
 preloadAssets().then(() => {
   initializeGame();
+  initializeImagePreloader();
 });
+
+function initializeImagePreloader() {
+  const preloader = document.getElementById('image-preloader');
+  const imageAssets = [
+    'warbook-logo.jpg',
+    'orcwarrior-attack2.webp',
+    'crossbowman.webp',
+    'crossbowman-attack.webp',
+    'ogre.webp',
+    'orcwarrior-attack.webp',
+    'swordman-shield.webp',
+    'elfarcher.webp',
+    'elfarcher-attack.webp',
+    'orcwarrior.webp',
+    'bladedancer.webp',
+    'orcshaman-attack.webp',
+    'swordman.webp',
+    'Lancer-attack.webp',
+    'swampmonster.webp',
+    'demonwarrior.webp',
+    'swordman-attack.webp',
+    'Lancer.webp',
+    'swampmonster-attack.webp',
+    'beastslayer.webp',
+    'beastslayer-attack.webp',
+    'bladedancer-attack.webp',
+    'orcshaman.webp',
+    'warbook splahs.jpg',
+    'ogre-attack.webp',
+    'demonwarrior-attack.webp',
+    'warbook-logo.png',
+    'siegeballista.webp',
+    'siegeballista-attack.webp'
+  ];
+  
+  // Append each image to the preloader
+  imageAssets.forEach(src => {
+    const img = document.createElement('img');
+    img.src = src;
+    preloader.appendChild(img);
+  });
+  
+  // Hide the preloader after 10 seconds
+  setTimeout(() => {
+    preloader.classList.add('hidden');
+  }, 10000);
+}
 
 function initializeGame() {
   const gameState = new GameState();
