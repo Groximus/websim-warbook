@@ -223,9 +223,9 @@ export class Battle {
         death: new Audio('https://file.garden/ZvNeJ8o8RW_wobQz/Warbook/demon-dead.mp3')
       },
       "Siege Ballista": {
-        action: new Audio('https://file.garden/ZvNeJ8o8RW_wobQz/Warbook/crossbowman-atk.mp3'),
-        damage: new Audio('https://file.garden/ZvNeJ8o8RW_wobQz/Warbook/crossbowman-hurt.mp3'),
-        death: new Audio('https://file.garden/ZvNeJ8o8RW_wobQz/Warbook/crossbowman-dead.mp3')
+        action: new Audio('https://file.garden/ZvNeJ8o8RW_wobQz/Warbook/ballista-atk.mp3'),
+        damage: new Audio('https://file.garden/ZvNeJ8o8RW_wobQz/Warbook/ballista-hurt.mp3'),
+        death: new Audio('https://file.garden/ZvNeJ8o8RW_wobQz/Warbook/ballista-dead.mp3')
       }
     };
 
@@ -897,8 +897,10 @@ export class Battle {
 
       let sizeScale = 1;
       switch(unit.stats.size) {
-        case "medium": sizeScale = 1.5; break;
-        case "big": sizeScale = 2; break;
+        case "medium":
+          sizeScale = 1.5; break;
+        case "big":
+          sizeScale = 2; break;
       }
 
       // Apply followers battle size scaling

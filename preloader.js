@@ -52,6 +52,9 @@ const audioAssets = [
   'https://file.garden/ZvNeJ8o8RW_wobQz/Warbook/demon-atk.mp3',
   'https://file.garden/ZvNeJ8o8RW_wobQz/Warbook/demon-hurt.mp3',
   'https://file.garden/ZvNeJ8o8RW_wobQz/Warbook/demon-dead.mp3',
+  'https://file.garden/ZvNeJ8o8RW_wobQz/Warbook/ballista-atk.mp3',
+  'https://file.garden/ZvNeJ8o8RW_wobQz/Warbook/ballista-hurt.mp3',
+  'https://file.garden/ZvNeJ8o8RW_wobQz/Warbook/ballista-dead.mp3',
   'https://file.garden/ZvNeJ8o8RW_wobQz/Warbook/battlesong3.mp3'
 ];
 
