@@ -528,7 +528,33 @@ export class Battle {
     if (unit.currentTarget) {
       const dist = this.getDistance(unit, unit.currentTarget);
 
-      if (dist > unit.stats.range) {
+      // Special handling for Siege Ballista to attack as soon as any enemy is in range
+      if (unit.name === "Siege Ballista") {
+        const enemySide = unit.side === 'player' ? 'ai' : 'player';
+        const enemiesInRange = this.gameState.activeUnits[enemySide].some(enemy => 
+          this.getDistance(unit, enemy) <= unit.stats.range
+        );
+        
+        if (enemiesInRange) {
+          if (!unit.currentAction || unit.currentAction.name === "Walk") {
+            this.selectNewAction(unit);
+          }
+          if (unit.currentAction && unit.currentAction.name !== "Walk") {
+            if (!this.hasEffect(unit, "stun")) {
+              unit.currentAction.progress += deltaTime;
+            }
+
+            if (unit.currentAction.progress >= unit.currentAction.duration) {
+              this.executeAction(unit);
+              unit.currentAction = null;
+            }
+          }
+        } else {
+          this.moveTowardsTarget(unit, deltaTime);
+          unit.currentAction = { name: "Walk" };
+        }
+      } else if (dist > unit.stats.range) {
+        // Normal handling for other units
         if (unit.name === "Lancer") {
           this.moveTowardsTarget(unit, deltaTime);
         } else {
