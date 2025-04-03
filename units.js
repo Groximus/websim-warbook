@@ -88,8 +88,8 @@ export const UNITS = {
       movementSpeed: 55,
       baseHealth: 140,
       health: 140,
-      armor: 45,
-      protection: 20,
+      armor: 50,
+      protection: 30,
       range: 50,
       size: "small"
     }, ["walk", "slash", "shieldBash"]),
@@ -108,7 +108,7 @@ export const UNITS = {
       movementSpeed: 70,
       baseHealth: 160,
       health: 160,
-      armor: 50,
+      armor: 40,
       protection: 15,
       range: 90,
       size: "medium",
@@ -192,7 +192,7 @@ export const UNITS = {
       baseHealth: 166,
       health: 166,
       armor: 26,
-      protection: 36,
+      protection: 56,
       range: 66,
       size: "small"
     }, ["walk", "flamingSword"], 2)
