@@ -21,9 +21,8 @@ export class Battle {
       "poison": 3.0
     };
 
-    this.actionCheckInterval = 100; // 100ms
-    this.lastActionCheck = {};
-
+    this.actionCheckInterval = 200; // 200ms
+    
     this.unitSprites = {
       Knight: {
         idle: 'swordman.webp',
@@ -324,8 +323,8 @@ export class Battle {
         const unit = queue.splice(randomIndex, 1)[0];
         
         // Check if this is a followers battle from options
-        const baseDelay = this.options?.isFollowersBattle ? 3 : 75; 
-        const randomDelay = this.options?.isFollowersBattle ? 5 : 125; 
+        const baseDelay = this.options?.isFollowersBattle ? 3 : 125; 
+        const randomDelay = this.options?.isFollowersBattle ? 5 : 200; 
         const delay = baseDelay + Math.random() * randomDelay;
 
         setTimeout(() => {
@@ -354,7 +353,8 @@ export class Battle {
       currentTarget: null,
       currentAction: null,
       side,
-      effects: []
+      effects: [],
+      lastActionCheck: 0 // Track action check time for each unit individually
     };
 
     // Apply talents based on side
@@ -496,16 +496,14 @@ export class Battle {
   }
 
   updateUnit(unit, deltaTime) {
-    if (!this.lastActionCheck[unit]) {
-      this.lastActionCheck[unit] = 0;
-    }
-    this.lastActionCheck[unit] += deltaTime * 1000;
+    // Use unit's own lastActionCheck tracker instead of a shared object
+    unit.lastActionCheck += deltaTime * 1000;
 
     this.updateEffects(unit, deltaTime);
 
-    if (this.lastActionCheck[unit] >= this.actionCheckInterval) {
+    if (unit.lastActionCheck >= this.actionCheckInterval) {
       unit.currentTarget = this.findTarget(unit);
-      this.lastActionCheck[unit] = 0;
+      unit.lastActionCheck = 0;
     }
 
     if (unit.name === "Lancer" && unit.currentTarget) {
@@ -777,7 +775,7 @@ export class Battle {
     const index = this.gameState.activeUnits[side].indexOf(unit);
     if (index > -1) {
       this.gameState.activeUnits[side].splice(index, 1);
-      delete this.lastActionCheck[unit];
+      // No need to delete from lastActionCheck object anymore
     }
   }
 
