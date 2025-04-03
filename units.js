@@ -204,7 +204,7 @@ export const UNITS = {
       health: 100,
       armor: 15,
       protection: 15,
-      range: 500,
+      range: 550,
       size: "big"
     }, ["walk", "hugeArrow"], 3)
   }
