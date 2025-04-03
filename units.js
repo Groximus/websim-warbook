@@ -66,9 +66,9 @@ const ABILITIES = {
   hugeArrow: {
     name: "Huge Arrow", 
     chance: 100, 
-    damage: 65, 
+    damage: 90, 
     type: "physical", 
-    duration: 2.8
+    duration: 4.2
   }
 };
 
@@ -128,8 +128,8 @@ export const UNITS = {
 
     ranged: createUnit("Shaman", 130, {
       movementSpeed: 45,
-      baseHealth: 85,
-      health: 85,
+      baseHealth: 75,
+      health: 75,
       armor: 10,
       protection: 50,
       range: 225,
@@ -204,7 +204,7 @@ export const UNITS = {
       health: 120,
       armor: 15,
       protection: 15,
-      range: 400,
+      range: 500,
       size: "big"
     }, ["walk", "hugeArrow"], 3)
   }
