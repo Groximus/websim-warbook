@@ -367,12 +367,12 @@ Actions:`;
         if (action.chainDamage) text += `\n  Chains to nearby targets`;
         if (action.areaEffect) text += `\n  AOE attack: Hits all enemies in range`;
 
-        if (action.name === "Smashing Tree") {
-          text += `\n  Bonus damage:\n    +50% vs medium units\n    +100% vs small units`;
-        }
-
         if (action.name === "Huge Sword") {
           text += `\n  Bonus damage:\n    +100% vs medium units\n    +50% vs big units`;
+        }
+
+        if (action.name === "Smashing Tree") {
+          text += `\n  Bonus damage:\n    +50% vs medium units\n    +100% vs small units`;
         }
 
         if (unit.name === 'Lancer' && action.name === 'Charge') {
@@ -382,6 +382,10 @@ Actions:`;
         if (unit.name === 'Bladedancer' && action.name === 'Flank') {
           text += `\n  Teleports to the farthest enemy`;
           text += `\n  Charges: ${unit.actionCharges ? unit.actionCharges['Flank'] || 0 : 0}`;
+        }
+
+        if (unit.name === 'Siege Ballista') {
+          text += `\n  Always targets the farthest enemy`;
         }
 
         return text;
