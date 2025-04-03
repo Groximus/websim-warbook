@@ -31,6 +31,7 @@ const imageAssets = [
   'siegeballista-attack.webp'
 ];
 
+// audio preloaded all future sounds must be added here to be preloaded
 const audioAssets = [
   'https://file.garden/ZvNeJ8o8RW_wobQz/Warbook/swordman-atk.mp3',
   'https://file.garden/ZvNeJ8o8RW_wobQz/Warbook/swordman-hurt.mp3',
@@ -117,7 +118,19 @@ function preloadAudio(url) {
       resolve(url); // Resolve anyway to continue loading
     };
     audio.src = url;
+    audio.volume = 0.01; // Set to 1% volume
     audio.load();
+    
+    // Play the audio once at low volume for better preloading
+    audio.play().then(() => {
+      // Pause after a short moment
+      setTimeout(() => {
+        audio.pause();
+        audio.currentTime = 0;
+      }, 100);
+    }).catch(e => {
+      console.warn(`Could not autoplay audio for preloading: ${url}`, e);
+    });
   });
 }
 
