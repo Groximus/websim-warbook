@@ -2197,7 +2197,8 @@ Actions:`;
             medium_units_tactics: 0,
             small_units_frenzy: 0,
             ogre_protection: 0,
-            knights_training: 0
+            knights_training: 0,
+            rush_tactics: 0
           };
         }
       });
@@ -2226,7 +2227,8 @@ Actions:`;
                         (talentData?.medium_units_tactics || 0) +
                         (talentData?.small_units_frenzy || 0) +
                         (talentData?.ogre_protection || 0) +
-                        (talentData?.knights_training || 0);
+                        (talentData?.knights_training || 0) +
+                        (talentData?.rush_tactics || 0);
     const availableTalentPoints = Math.max(0, (heroData.level - 1) - spentPoints);
     talentPointsElement.textContent = availableTalentPoints;
     
@@ -2351,7 +2353,8 @@ Actions:`;
                         (talentData?.medium_units_tactics || 0) +
                         (talentData?.small_units_frenzy || 0) +
                         (talentData?.ogre_protection || 0) +
-                        (talentData?.knights_training || 0);
+                        (talentData?.knights_training || 0) +
+                        (talentData?.rush_tactics || 0);
     const availablePoints = Math.max(0, (heroData.level - 1) - spentPoints);
     
     modal.innerHTML = `
@@ -2449,6 +2452,16 @@ Actions:`;
           </div>
         </div>
         
+        <div class="talent-row">
+          <span class="talent-name">Rush Tactics:</span>
+          <span class="talent-description">Each point increases all units' movement speed by +20</span>
+          <div class="talent-controls">
+            <button class="talent-minus" data-talent="rush_tactics">-</button>
+            <span class="talent-value" id="rush_tactics-value">${talentData?.rush_tactics || 0}</span>
+            <button class="talent-plus" data-talent="rush_tactics">+</button>
+          </div>
+        </div>
+        
         <div class="talent-buttons">
           <button id="save-talents-button">Save</button>
           <button id="cancel-talents-button">Cancel</button>
@@ -2468,7 +2481,8 @@ Actions:`;
       medium_units_tactics: talentData?.medium_units_tactics || 0,
       small_units_frenzy: talentData?.small_units_frenzy || 0,
       ogre_protection: talentData?.ogre_protection || 0,
-      knights_training: talentData?.knights_training || 0
+      knights_training: talentData?.knights_training || 0,
+      rush_tactics: talentData?.rush_tactics || 0
     };
     
     // Current state during editing
@@ -2576,7 +2590,8 @@ Actions:`;
         medium_units_tactics: talents.medium_units_tactics,
         small_units_frenzy: talents.small_units_frenzy,
         ogre_protection: talents.ogre_protection,
-        knights_training: talents.knights_training
+        knights_training: talents.knights_training,
+        rush_tactics: talents.rush_tactics
       }).then(data => {
         talentData = data;
         console.log('Created new talent data:', talentData);
@@ -2595,7 +2610,8 @@ Actions:`;
         medium_units_tactics: talents.medium_units_tactics,
         small_units_frenzy: talents.small_units_frenzy,
         ogre_protection: talents.ogre_protection,
-        knights_training: talents.knights_training
+        knights_training: talents.knights_training,
+        rush_tactics: talents.rush_tactics
       }).then(() => {
         talentData.magical_resistances = talents.magical_resistances;
         talentData.tougher_fighters = talents.tougher_fighters;
@@ -2606,11 +2622,90 @@ Actions:`;
         talentData.small_units_frenzy = talents.small_units_frenzy;
         talentData.ogre_protection = talents.ogre_protection;
         talentData.knights_training = talents.knights_training;
+        talentData.rush_tactics = talents.rush_tactics;
         console.log('Updated talent data:', talentData);
         updateHeroStats(); // Update hero stats after saving
       }).catch(err => {
         console.error('Error updating talent data:', err);
       });
+    }
+  }
+
+  function applyTalents(unit, talents) {
+    // Apply Magical Resistances talent
+    if (talents.magical_resistances > 0) {
+      unit.stats.protection += talents.magical_resistances * 7;
+    }
+    
+    // Apply Tougher Fighters talent (for units with range < 125)
+    if (talents.tougher_fighters > 0 && unit.stats.range < 125) {
+      const healthBonus = 1 + (talents.tougher_fighters * 0.1);
+      unit.stats.baseHealth = Math.floor(unit.stats.baseHealth * healthBonus);
+      unit.stats.health = unit.stats.baseHealth;
+    }
+    
+    // Apply Marksmanship talent (for units with range >= 125)
+    if (talents.marksmanship > 0 && unit.stats.range >= 125) {
+      const rangeBonus = 1 + (talents.marksmanship * 0.05);
+      unit.stats.range = Math.floor(unit.stats.range * rangeBonus);
+    }
+    
+    // Apply Improve Armours talent (for all units)
+    if (talents.improve_armours > 0) {
+      unit.stats.armor += talents.improve_armours * 7;
+    }
+    
+    // Apply Medium Units Tactics talent (for medium-sized units)
+    if (talents.medium_units_tactics > 0 && unit.stats.size === "medium") {
+      const mediumBonus = 1 + (talents.medium_units_tactics * 0.05);
+      // Apply to health
+      unit.stats.baseHealth = Math.floor(unit.stats.baseHealth * mediumBonus);
+      unit.stats.health = unit.stats.baseHealth;
+      
+      // Apply to damage for all actions
+      unit.stats.possibleActions.forEach(action => {
+        if (action.damage) {
+          action.damage = Math.floor(action.damage * mediumBonus);
+        }
+      });
+    }
+    
+    // Apply Small Units Frenzy talent (for small-sized units)
+    if (talents.small_units_frenzy > 0 && unit.stats.size === "small") {
+      const damageFrenzyBonus = 1 + (talents.small_units_frenzy * 0.08);
+      const healthPenalty = 1 - (talents.small_units_frenzy * 0.08);
+      
+      // Apply damage bonus
+      unit.stats.possibleActions.forEach(action => {
+        if (action.damage) {
+          action.damage = Math.floor(action.damage * damageFrenzyBonus);
+        }
+      });
+      
+      // Apply health penalty
+      unit.stats.baseHealth = Math.floor(unit.stats.baseHealth * healthPenalty);
+      unit.stats.health = unit.stats.baseHealth;
+    }
+    
+    // Apply Ogre Protection talent (for Orc Ogre units)
+    if (talents.ogre_protection > 0 && unit.name === "Orc Ogre") {
+      unit.stats.armor += talents.ogre_protection * 10;
+      unit.stats.protection += talents.ogre_protection * 10;
+    }
+    
+    // Apply Knight's Training talent (for Knight units)
+    if (talents.knights_training > 0 && unit.name === "Knight") {
+      const durationReduction = 1 - (talents.knights_training * 0.1);
+      unit.stats.possibleActions.forEach(action => {
+        if (action.duration) {
+          action.duration *= durationReduction;
+        }
+      });
+    }
+    
+    // Apply Rush Tactics talent (for all units)
+    if (talents.rush_tactics > 0) {
+      unit.stats.movementSpeed += talents.rush_tactics * 20;
     }
   }
 
@@ -2653,6 +2748,10 @@ Actions:`;
     
     if (talents.knights_training > 0) {
       talentItems.push(`Knight SPD +${talents.knights_training * 10}%`);
+    }
+    
+    if (talents.rush_tactics > 0) {
+      talentItems.push(`Move Speed +${talents.rush_tactics * 20}`);
     }
     
     if (talentItems.length === 0) {
