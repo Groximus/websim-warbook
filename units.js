@@ -68,7 +68,7 @@ const ABILITIES = {
     chance: 100, 
     damage: 90, 
     type: "physical", 
-    duration: 5.1
+    duration: 5.3
   }
 };
 
@@ -200,8 +200,8 @@ export const UNITS = {
   siege: {
     ballista: createUnit("Siege Ballista", 200, {
       movementSpeed: 30,
-      baseHealth: 120,
-      health: 120,
+      baseHealth: 100,
+      health: 100,
       armor: 15,
       protection: 15,
       range: 500,
