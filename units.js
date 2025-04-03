@@ -130,8 +130,8 @@ export const UNITS = {
       movementSpeed: 45,
       baseHealth: 75,
       health: 75,
-      armor: 10,
-      protection: 50,
+      armor: 0,
+      protection: 25,
       range: 225,
       size: "small"
     }, ["walk", "lightningBolt", "chainLightning"]),
