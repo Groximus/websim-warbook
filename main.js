@@ -2186,8 +2186,7 @@ Actions:`;
     if (gameState.playerGold > 1000 && (!heroData || heroData.experience === 0)) {
       room.collection('hero')
         .filter({ username: room.party.client.username })
-        .getList()
-        .then(existingData => {
+        .subscribe(existingData => {
           if (existingData.length > 0) {
             heroData = existingData[0];
             updateHeroStats();
@@ -2197,8 +2196,7 @@ Actions:`;
       // Also check talents
       room.collection('talents')
         .filter({ username: room.party.client.username })
-        .getList()
-        .then(existingTalents => {
+        .subscribe(existingTalents => {
           if (existingTalents.length > 0) {
             talentData = existingTalents[0];
           }
