@@ -75,9 +75,21 @@ function createLoadingPopup() {
       <div class="loading-stats">
         <span id="loading-count">0</span>/<span id="loading-total"></span>
       </div>
+      <div id="loading-error" style="display: none; color: red; margin-top: 10px; font-weight: bold;">
+        Loading stuck. Refresh page
+      </div>
     </div>
   `;
   document.body.appendChild(popup);
+  
+  // Add a timeout to show error message if loading takes too long
+  setTimeout(() => {
+    const errorMessage = document.getElementById('loading-error');
+    if (errorMessage) {
+      errorMessage.style.display = 'block';
+    }
+  }, 5000);
+  
   return popup;
 }
 
