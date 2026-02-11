@@ -292,9 +292,34 @@ export class Battle {
 
   handleWheel(event) {
     event.preventDefault();
+
+    // Calculate zoom factor
     const zoomFactor = event.deltaY > 0 ? 0.9 : 1.1;
-    // Allow effectively infinite zoom (only protect against zero/negative)
-    this.zoomLevel = Math.max(0.01, this.zoomLevel * zoomFactor);
+    const oldZoom = this.zoomLevel;
+    const newZoom = Math.max(0.01, oldZoom * zoomFactor);
+
+    // Mouse position in canvas coordinates
+    const rect = this.canvas.getBoundingClientRect();
+    const sx = event.clientX - rect.left;
+    const sy = event.clientY - rect.top;
+
+    // Current transform is:
+    // translate(centerX + panX, centerY + panY)
+    // scale(zoomLevel)
+    // translate(-centerX, -centerY)
+    const centerX = this.canvas.width / 2;
+    const centerY = this.canvas.height / 2;
+
+    // Compute world coordinates under the cursor before zoom
+    const wx = (sx - centerX - this.panX) / oldZoom + centerX;
+    const wy = (sy - centerY - this.panY) / oldZoom + centerY;
+
+    // Apply new zoom
+    this.zoomLevel = newZoom;
+
+    // Adjust pan so that (wx, wy) stays under the same screen position (sx, sy)
+    this.panX = sx - centerX - this.zoomLevel * (wx - centerX);
+    this.panY = sy - centerY - this.zoomLevel * (wy - centerY);
   }
 
   handleMouseDown(event) {
