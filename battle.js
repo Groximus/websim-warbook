@@ -6,12 +6,27 @@ export class Battle {
     this.lastTimestamp = 0;
     this.onBattleEnd = options.onBattleEnd || function() {};
 
-    // Zoom handling
+    // Zoom & pan handling
     this.zoomLevel = 1;
-    this.minZoom = 0.5;
-    this.maxZoom = 2;
     this.handleWheel = this.handleWheel.bind(this);
     this.canvas.addEventListener('wheel', this.handleWheel, { passive: false });
+
+    // Pan state
+    this.panX = 0;
+    this.panY = 0;
+    this.isDragging = false;
+    this.dragButton = null; // 0 = left, 1 = middle
+    this.lastMouseX = 0;
+    this.lastMouseY = 0;
+
+    // Mouse handlers for panning
+    this.handleMouseDown = this.handleMouseDown.bind(this);
+    this.handleMouseMove = this.handleMouseMove.bind(this);
+    this.handleMouseUp = this.handleMouseUp.bind(this);
+
+    this.canvas.addEventListener('mousedown', this.handleMouseDown);
+    this.canvas.addEventListener('mousemove', this.handleMouseMove);
+    window.addEventListener('mouseup', this.handleMouseUp);
     this.isOnlineBattle = options.isOnlineBattle || false;
     this.isFollowersBattle = options.isFollowersBattle || false;
     this.sizeScale = this.isFollowersBattle ? 0.25 : 1;
@@ -264,6 +279,9 @@ export class Battle {
       this.backgroundMusic.currentTime = 0;
       document.removeEventListener('visibilitychange', this.handleVisibilityChange);
       this.canvas.removeEventListener('wheel', this.handleWheel);
+      this.canvas.removeEventListener('mousedown', this.handleMouseDown);
+      this.canvas.removeEventListener('mousemove', this.handleMouseMove);
+      window.removeEventListener('mouseup', this.handleMouseUp);
       originalOnBattleEnd(result);
     };
 
@@ -275,7 +293,39 @@ export class Battle {
   handleWheel(event) {
     event.preventDefault();
     const zoomFactor = event.deltaY > 0 ? 0.9 : 1.1;
-    this.zoomLevel = Math.min(this.maxZoom, Math.max(this.minZoom, this.zoomLevel * zoomFactor));
+    // Allow effectively infinite zoom (only protect against zero/negative)
+    this.zoomLevel = Math.max(0.01, this.zoomLevel * zoomFactor);
+  }
+
+  handleMouseDown(event) {
+    // Left button (0) and middle button (1) start panning
+    if (event.button === 0 || event.button === 1) {
+      this.isDragging = true;
+      this.dragButton = event.button;
+      this.lastMouseX = event.clientX;
+      this.lastMouseY = event.clientY;
+    }
+  }
+
+  handleMouseMove(event) {
+    if (!this.isDragging) return;
+
+    const dx = event.clientX - this.lastMouseX;
+    const dy = event.clientY - this.lastMouseY;
+
+    this.lastMouseX = event.clientX;
+    this.lastMouseY = event.clientY;
+
+    // Pan in screen space so it feels natural regardless of zoom
+    this.panX += dx;
+    this.panY += dy;
+  }
+
+  handleMouseUp(event) {
+    if (this.isDragging && event.button === this.dragButton) {
+      this.isDragging = false;
+      this.dragButton = null;
+    }
   }
 
   updateAllVolumes() {
@@ -897,11 +947,13 @@ export class Battle {
   render() {
     this.ctx.clearRect(0, 0, this.canvas.width, this.canvas.height);
 
-    // Apply zoom transform around canvas center
+    // Apply zoom & pan transform around canvas center
     this.ctx.save();
     const centerX = this.canvas.width / 2;
     const centerY = this.canvas.height / 2;
-    this.ctx.translate(centerX, centerY);
+
+    // Pan in screen space, then zoom around center
+    this.ctx.translate(centerX + this.panX, centerY + this.panY);
     this.ctx.scale(this.zoomLevel, this.zoomLevel);
     this.ctx.translate(-centerX, -centerY);
 
