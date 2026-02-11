@@ -1011,14 +1011,9 @@ export class Battle {
       const sprite = this.getCurrentSprite(unit);
       if (sprite) {
         const flipX = side === 'ai' ? -1 : 1;
-        const outlineColor = side === 'player' ? '#00f000' : '#f00';
-
         this.ctx.save();
         this.ctx.translate(unit.x, unit.y);
         this.ctx.scale(flipX * sizeScale, sizeScale);
-
-        // Draw colored outline that follows the PNG transparency using a drop-shadow filter
-        this.ctx.filter = `drop-shadow(0 0 1px ${outlineColor})`;
         this.ctx.drawImage(
           sprite,
           -this.spriteSize.width / 2,
@@ -1026,17 +1021,6 @@ export class Battle {
           this.spriteSize.width,
           this.spriteSize.height
         );
-
-        // Draw the normal sprite on top without filter
-        this.ctx.filter = 'none';
-        this.ctx.drawImage(
-          sprite,
-          -this.spriteSize.width / 2,
-          -this.spriteSize.height / 2,
-          this.spriteSize.width,
-          this.spriteSize.height
-        );
-
         this.ctx.restore();
       } else {
         this.ctx.fillStyle = color;
