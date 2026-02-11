@@ -381,7 +381,10 @@ export class Battle {
           getAlpha(x, y - 1) === 0 ||
           getAlpha(x, y + 1) === 0
         ) {
-          const outlineRadius = 10;
+          // Reduced outline radius from 10 to 3 pixels for faster processing
+          // This maintains visible outlines while significantly reducing the number
+          // of pixels to process (from ~314 to ~28 per edge pixel)
+          const outlineRadius = 3;
           for (let oy = -outlineRadius; oy <= outlineRadius; oy++) {
             for (let ox = -outlineRadius; ox <= outlineRadius; ox++) {
               const distSq = ox * ox + oy * oy;
