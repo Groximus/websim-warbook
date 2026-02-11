@@ -83,14 +83,14 @@ function createLoadingPopup() {
   document.body.appendChild(popup);
   
   // Add a timeout to show error message if loading takes too long
-  setTimeout(() => {
+  const errorTimeout = setTimeout(() => {
     const errorMessage = document.getElementById('loading-error');
     if (errorMessage) {
       errorMessage.style.display = 'block';
     }
   }, 5000);
   
-  return popup;
+  return { popup, errorTimeout };
 }
 
 function updateLoadingProgress(item, loaded, total) {
@@ -148,7 +148,7 @@ function preloadAudio(url) {
 
 // Main preload function
 export function preloadAssets() {
-  const popup = createLoadingPopup();
+  const { popup, errorTimeout } = createLoadingPopup();
   const totalAssets = imageAssets.length + audioAssets.length;
   let loadedAssets = 0;
   
@@ -173,6 +173,9 @@ export function preloadAssets() {
   // Return a promise that resolves when all assets are loaded
   return Promise.all([...imagePromises, ...audioPromises])
     .then(() => {
+      // Clear the error timeout since loading completed successfully
+      clearTimeout(errorTimeout);
+      
       // Remove the loading popup when everything is loaded
       setTimeout(() => {
         popup.classList.add('fade-out');
