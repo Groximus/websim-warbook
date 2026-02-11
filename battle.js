@@ -130,14 +130,62 @@ export class Battle {
     this.sprites = {};
     for (const [unitType, spriteData] of Object.entries(this.unitSprites)) {
       this.sprites[unitType] = {
-        idle: new Image()
+        idle: null,
+        actions: {},
+        idleOutlines: { player: null, enemy: null },
+        actionOutlines: {}
       };
-      this.sprites[unitType].idle.src = spriteData.idle;
 
-      this.sprites[unitType].actions = {};
+      // Idle sprite with outlines
+      const idleImg = new Image();
+      idleImg.src = spriteData.idle;
+      this.sprites[unitType].idle = idleImg;
+
+      const idleOnLoad = () => {
+        this.sprites[unitType].idleOutlines.player = this.createOutlineCanvas(
+          idleImg,
+          { r: 0, g: 240, b: 0, a: 255 } // same green as player health bar
+        );
+        this.sprites[unitType].idleOutlines.enemy = this.createOutlineCanvas(
+          idleImg,
+          { r: 255, g: 0, b: 0, a: 255 } // same red as enemy health bar
+        );
+      };
+      if (idleImg.complete) {
+        idleOnLoad();
+      } else {
+        idleImg.onload = idleOnLoad;
+      }
+
+      // Action sprites with outlines
       for (const [actionName, actionData] of Object.entries(spriteData.actions)) {
-        this.sprites[unitType].actions[actionName] = new Image();
-        this.sprites[unitType].actions[actionName].src = actionData.sprite;
+        const actionImg = new Image();
+        actionImg.src = actionData.sprite;
+        if (!this.sprites[unitType].actionOutlines[actionName]) {
+          this.sprites[unitType].actionOutlines[actionName] = {
+            player: null,
+            enemy: null
+          };
+        }
+        this.sprites[unitType].actions[actionName] = actionImg;
+
+        const actionOnLoad = () => {
+          this.sprites[unitType].actionOutlines[actionName].player =
+            this.createOutlineCanvas(
+              actionImg,
+              { r: 0, g: 240, b: 0, a: 255 }
+            );
+          this.sprites[unitType].actionOutlines[actionName].enemy =
+            this.createOutlineCanvas(
+              actionImg,
+              { r: 255, g: 0, b: 0, a: 255 }
+            );
+        };
+        if (actionImg.complete) {
+          actionOnLoad();
+        } else {
+          actionImg.onload = actionOnLoad;
+        }
       }
     }
 
@@ -288,6 +336,74 @@ export class Battle {
     // Add visibility change handler
     this.handleVisibilityChange = this.handleVisibilityChange.bind(this);
     document.addEventListener('visibilitychange', this.handleVisibilityChange);
+  }
+
+  createOutlineCanvas(image, color) {
+    if (!image || !image.width || !image.height) return null;
+
+    const w = image.width;
+    const h = image.height;
+
+    const srcCanvas = document.createElement('canvas');
+    srcCanvas.width = w;
+    srcCanvas.height = h;
+    const sctx = srcCanvas.getContext('2d');
+    sctx.clearRect(0, 0, w, h);
+    sctx.drawImage(image, 0, 0, w, h);
+    const srcData = sctx.getImageData(0, 0, w, h);
+    const src = srcData.data;
+
+    const outCanvas = document.createElement('canvas');
+    outCanvas.width = w;
+    outCanvas.height = h;
+    const octx = outCanvas.getContext('2d');
+    const outData = octx.createImageData(w, h);
+    const out = outData.data;
+
+    const { r, g, b, a } = color;
+
+    const getAlpha = (x, y) => {
+      if (x < 0 || y < 0 || x >= w || y >= h) return 0;
+      const idx = (y * w + x) * 4 + 3;
+      return src[idx];
+    };
+
+    for (let y = 0; y < h; y++) {
+      for (let x = 0; x < w; x++) {
+        const idx = (y * w + x) * 4;
+        const alpha = src[idx + 3];
+        if (alpha === 0) continue;
+
+        // Check 4-neighborhood for transparent edge
+        if (
+          getAlpha(x - 1, y) === 0 ||
+          getAlpha(x + 1, y) === 0 ||
+          getAlpha(x, y - 1) === 0 ||
+          getAlpha(x, y + 1) === 0
+        ) {
+          const outlineRadius = 10;
+          for (let oy = -outlineRadius; oy <= outlineRadius; oy++) {
+            for (let ox = -outlineRadius; ox <= outlineRadius; ox++) {
+              const distSq = ox * ox + oy * oy;
+              if (distSq > outlineRadius * outlineRadius) continue;
+
+              const nx = x + ox;
+              const ny = y + oy;
+              if (nx < 0 || ny < 0 || nx >= w || ny >= h) continue;
+
+              const oIdx = (ny * w + nx) * 4;
+              out[oIdx] = r;
+              out[oIdx + 1] = g;
+              out[oIdx + 2] = b;
+              out[oIdx + 3] = a;
+            }
+          }
+        }
+      }
+    }
+
+    octx.putImageData(outData, 0, 0);
+    return outCanvas;
   }
 
   handleWheel(event) {
@@ -969,6 +1085,24 @@ export class Battle {
     return sprites.idle;
   }
 
+  getOutlineSprite(unit, side) {
+    const unitType = unit.name;
+    const sprites = this.sprites[unitType];
+    if (!sprites) return null;
+
+    const isPlayer = side === 'player';
+
+    if (unit.currentAction && unit.currentAction.name !== "Walk") {
+      const outlinesForAction =
+        sprites.actionOutlines && sprites.actionOutlines[unit.currentAction.name];
+      if (outlinesForAction) {
+        return isPlayer ? outlinesForAction.player : outlinesForAction.enemy;
+      }
+    }
+
+    return isPlayer ? sprites.idleOutlines.player : sprites.idleOutlines.enemy;
+  }
+
   render() {
     this.ctx.clearRect(0, 0, this.canvas.width, this.canvas.height);
 
@@ -996,7 +1130,6 @@ export class Battle {
     for (const unit of allUnits) {
       const side = this.gameState.activeUnits.player.includes(unit) ? 'player' : 'ai';
       const color = side === 'player' ? '#90EE90' : '#8B0000';
-      const healthColor = side === 'player' ? '#00f000' : '#f00';
 
       let sizeScale = 1;
       switch(unit.stats.size) {
@@ -1010,13 +1143,26 @@ export class Battle {
       sizeScale *= this.sizeScale;
 
       const sprite = this.getCurrentSprite(unit);
+      const outlineSprite = this.getOutlineSprite(unit, side);
+
       if (sprite) {
         const flipX = side === 'ai' ? -1 : 1;
         this.ctx.save();
         this.ctx.translate(unit.x, unit.y);
         this.ctx.scale(flipX * sizeScale, sizeScale);
 
-        // Draw unit sprite
+        // Draw per-pixel outline first
+        if (outlineSprite) {
+          this.ctx.drawImage(
+            outlineSprite,
+            -this.spriteSize.width / 2,
+            -this.spriteSize.height / 2,
+            this.spriteSize.width,
+            this.spriteSize.height
+          );
+        }
+
+        // Draw actual sprite on top
         this.ctx.drawImage(
           sprite,
           -this.spriteSize.width / 2,
@@ -1024,32 +1170,12 @@ export class Battle {
           this.spriteSize.width,
           this.spriteSize.height
         );
-
-        // Draw 1px outline around sprite using health bar colors
-        this.ctx.strokeStyle = healthColor;
-        // Compensate a bit for size scaling so outline stays close to 1px
-        this.ctx.lineWidth = 1 / sizeScale;
-        this.ctx.strokeRect(
-          -this.spriteSize.width / 2,
-          -this.spriteSize.height / 2,
-          this.spriteSize.width,
-          this.spriteSize.height
-        );
-
         this.ctx.restore();
       } else {
-        // Fallback: draw circle with outline
         this.ctx.fillStyle = color;
         this.ctx.beginPath();
-        const radius = 20 * sizeScale;
-        this.ctx.arc(unit.x, unit.y, radius, 0, Math.PI * 2);
+        this.ctx.arc(unit.x, unit.y, 20 * sizeScale, 0, Math.PI * 2);
         this.ctx.fill();
-
-        this.ctx.strokeStyle = healthColor;
-        this.ctx.lineWidth = 1;
-        this.ctx.beginPath();
-        this.ctx.arc(unit.x, unit.y, radius, 0, Math.PI * 2);
-        this.ctx.stroke();
       }
 
       // Scale HUD elements
@@ -1080,6 +1206,7 @@ export class Battle {
         this.ctx.fillStyle = '#500';
         this.ctx.fillRect(unit.x - healthBarWidth / 2, healthBarY, healthBarWidth, healthBarHeight);
 
+        const healthColor = side === 'player' ? '#00f000' : '#f00';
         this.ctx.fillStyle = healthColor;
         this.ctx.fillRect(
           unit.x - healthBarWidth / 2,
