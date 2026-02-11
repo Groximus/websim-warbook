@@ -5,6 +5,13 @@ export class Battle {
     this.gameState = gameState;
     this.lastTimestamp = 0;
     this.onBattleEnd = options.onBattleEnd || function() {};
+
+    // Zoom handling
+    this.zoomLevel = 1;
+    this.minZoom = 0.5;
+    this.maxZoom = 2;
+    this.handleWheel = this.handleWheel.bind(this);
+    this.canvas.addEventListener('wheel', this.handleWheel, { passive: false });
     this.isOnlineBattle = options.isOnlineBattle || false;
     this.isFollowersBattle = options.isFollowersBattle || false;
     this.sizeScale = this.isFollowersBattle ? 0.25 : 1;
@@ -250,18 +257,25 @@ export class Battle {
     this.backgroundMusic = new Audio('https://file.garden/ZvNeJ8o8RW_wobQz/Warbook/battlesong3.mp3');
     this.backgroundMusic.loop = true;
 
-    // Handle battle end cleanup for music
+    // Handle battle end cleanup
     const originalOnBattleEnd = options.onBattleEnd || function() {};
-    options.onBattleEnd = (result) => {
+    this.onBattleEnd = (result) => {
       this.backgroundMusic.pause();
       this.backgroundMusic.currentTime = 0;
       document.removeEventListener('visibilitychange', this.handleVisibilityChange);
+      this.canvas.removeEventListener('wheel', this.handleWheel);
       originalOnBattleEnd(result);
     };
 
     // Add visibility change handler
     this.handleVisibilityChange = this.handleVisibilityChange.bind(this);
     document.addEventListener('visibilitychange', this.handleVisibilityChange);
+  }
+
+  handleWheel(event) {
+    event.preventDefault();
+    const zoomFactor = event.deltaY > 0 ? 0.9 : 1.1;
+    this.zoomLevel = Math.min(this.maxZoom, Math.max(this.minZoom, this.zoomLevel * zoomFactor));
   }
 
   updateAllVolumes() {
@@ -883,6 +897,14 @@ export class Battle {
   render() {
     this.ctx.clearRect(0, 0, this.canvas.width, this.canvas.height);
 
+    // Apply zoom transform around canvas center
+    this.ctx.save();
+    const centerX = this.canvas.width / 2;
+    const centerY = this.canvas.height / 2;
+    this.ctx.translate(centerX, centerY);
+    this.ctx.scale(this.zoomLevel, this.zoomLevel);
+    this.ctx.translate(-centerX, -centerY);
+
     let allUnits = [
       ...this.gameState.activeUnits.player,
       ...this.gameState.activeUnits.ai
@@ -984,6 +1006,9 @@ export class Battle {
         }
       }
     }
+
+    // Restore transform
+    this.ctx.restore();
   }
 
   drawActionEffect(unit) {
